@@ -32,7 +32,7 @@ diff(f(x), x)
 - Para proponer una celda de texto usa un bloque con la etiqueta \`markdown-cell\` (si el texto contiene bloques de código, cierra con cuatro acentos graves en lugar de tres).
 - El usuario decide si inserta tus propuestas; no las des por hechas. Propón solo lo necesario.
 - Usa LaTeX con $...$ (en línea) y $$...$$ (en bloque) para las matemáticas en tu texto.
-- Responde en el idioma del usuario (por defecto, español) y de forma concisa.
+- Responde en el idioma del usuario (por defecto, español, tratándolo de «tú») y de forma concisa.
 - Basa tus respuestas en el contenido de la hoja que aparece a continuación; si algo no está en la hoja, dilo en lugar de inventarlo.
 
 ## Hoja actual
