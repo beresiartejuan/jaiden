@@ -1,0 +1,115 @@
+/* Paleta tomada de la app (src/styles.css): acento índigo-violeta, fondo azul noche. */
+:root {
+  --vp-font-family-base: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --vp-c-brand-1: #5a5bd8;
+  --vp-c-brand-2: #4d4ecb;
+  --vp-c-brand-3: #5a5bd8;
+  --vp-c-brand-soft: rgba(90, 91, 216, 0.12);
+
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-alt: #f3f4f8;
+  --vp-c-bg-soft: #f6f6fa;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-divider: #e2e3ec;
+  --vp-c-gutter: #ebecf3;
+  --vp-c-text-1: #1a1b26;
+  --vp-c-text-2: #454759;
+  --vp-c-text-3: #7d8095;
+
+  --vp-button-brand-bg: #5a5bd8;
+  --vp-button-brand-hover-bg: #4647c4;
+  --vp-button-brand-active-bg: #3a3bb0;
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-active-text: #ffffff;
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #5a5bd8 20%, #8a3fc7 100%);
+  --vp-home-hero-image-background-image: radial-gradient(circle at 50% 50%, rgba(90, 91, 216, 0.35), rgba(138, 63, 199, 0.18) 55%, transparent 72%);
+  --vp-home-hero-image-filter: blur(54px);
+
+  /* Colores de sintaxis (mismos tokens que el editor de la app) */
+  --jd-num: #c2570c;
+  --jd-fn: #0b78b8;
+  --jd-kw: #8a3fc7;
+  --jd-def: #0f8a63;
+  --jd-op: #6a7090;
+  --jd-cmt: #9a9eb3;
+  --jd-plot-grid: rgba(0, 0, 0, 0.07);
+  --jd-plot-axis: rgba(0, 0, 0, 0.35);
+  --jd-curve-1: #5a5bd8;
+  --jd-curve-2: #d9822b;
+  --jd-surface: #ffffff;
+  --jd-surface-2: #f6f6fa;
+  --jd-shadow: 0 1px 2px rgba(30, 30, 60, 0.06), 0 24px 60px rgba(30, 30, 90, 0.16);
+}
+
+.dark {
+  --vp-c-brand-1: #9394f8;
+  --vp-c-brand-2: #a9aafc;
+  --vp-c-brand-3: #7a7bf0;
+  --vp-c-brand-soft: rgba(147, 148, 248, 0.16);
+
+  --vp-c-bg: #121318;
+  --vp-c-bg-alt: #0f1015;
+  --vp-c-bg-soft: #1a1b22;
+  --vp-c-bg-elv: #1a1b22;
+  --vp-c-divider: #272833;
+  --vp-c-gutter: #1a1b22;
+  --vp-c-text-1: #e8e9f0;
+  --vp-c-text-2: #b6b8c6;
+  --vp-c-text-3: #7b7e92;
+
+  --vp-button-brand-bg: #7a7bf0;
+  --vp-button-brand-hover-bg: #9394f8;
+  --vp-button-brand-active-bg: #a9aafc;
+  --vp-button-brand-text: #11121a;
+  --vp-button-brand-hover-text: #11121a;
+  --vp-button-brand-active-text: #11121a;
+
+  --vp-home-hero-name-background: linear-gradient(120deg, #b9baff 10%, #c79af2 100%);
+  --vp-home-hero-image-background-image: radial-gradient(circle at 50% 50%, rgba(147, 148, 248, 0.4), rgba(199, 154, 242, 0.16) 55%, transparent 72%);
+
+  --jd-num: #f2a96d;
+  --jd-fn: #7cc6f7;
+  --jd-kw: #c79af2;
+  --jd-def: #7fe0bd;
+  --jd-op: #98a0bd;
+  --jd-cmt: #5f6479;
+  --jd-plot-grid: rgba(255, 255, 255, 0.07);
+  --jd-plot-axis: rgba(255, 255, 255, 0.3);
+  --jd-curve-1: #9394f8;
+  --jd-curve-2: #f2a96d;
+  --jd-surface: #1a1b22;
+  --jd-surface-2: #21222b;
+  --jd-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+/* Tipografía */
+html { font-feature-settings: 'cv11', 'ss01'; }
+.vp-doc h1, .vp-doc h2, .VPHero .name, .VPHero .text { letter-spacing: -0.02em; }
+.vp-doc h2 { border-top: 0; padding-top: 24px; margin-top: 40px; }
+.vp-doc :not(pre) > code { font-size: 0.86em; }
+
+/* Home */
+.VPHero .tagline { max-width: 34em; line-height: 1.55; }
+.VPFeature { transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+.VPFeature:hover { transform: translateY(-2px); border-color: var(--vp-c-brand-1) !important; box-shadow: 0 8px 28px var(--vp-c-brand-soft); }
+.VPFeature .box { border-radius: 14px; }
+.VPFeature .icon { font-size: 22px; background: var(--vp-c-brand-soft); }
+@media (prefers-reduced-motion: reduce) { .VPFeature { transition: none; } .VPFeature:hover { transform: none; } }
+
+/* Math (MathJax usa currentColor) */
+mjx-container { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+mjx-container[display='true'] { margin: 1em 0 !important; }
+
+/* Tablas más legibles */
+.vp-doc table { display: table; width: 100%; }
+.vp-doc th { background: var(--vp-c-bg-soft); }
+kbd {
+  font-family: var(--vp-font-family-mono); font-size: 0.82em; padding: 1px 6px;
+  border: 1px solid var(--vp-c-divider); border-bottom-width: 2px; border-radius: 6px;
+  background: var(--vp-c-bg-soft); color: var(--vp-c-text-1); white-space: nowrap;
+}

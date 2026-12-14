@@ -1,0 +1,284 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../api", () => ({
+  sampleFunction: vi.fn(async (a: { samples: number }) => ({
+    xs: [0, 1],
+    ys: [0, 1].slice(0, Math.min(2, a.samples)),
+  })),
+  integrateNumeric: vi.fn(async () => ({ value: 1.5, errorEstimate: 1e-9 })),
+}));
+
+import { integrateNumeric, sampleFunction } from "../api";
+import { DEFAULT_SETTINGS, type OutputItem, type Settings } from "../types";
+import { createEngine } from "./index";
+import { formatDecimal, splitTopLevel } from "./parse";
+
+const engine = createEngine();
+const S: Settings = { ...DEFAULT_SETTINGS };
+const run = async (src: string, s: Settings = S) => (await engine.runCell(src, s)).items;
+const one = async (src: string, s: Settings = S) => (await run(src, s))[0] as any;
+
+beforeEach(() => {
+  engine.reset();
+  vi.clearAllMocks();
+});
+
+describe("assignments", () => {
+  it("defines variables and uses them", async () => {
+    const [a, r] = (await run("a = 3\na^2 + 1")) as any[];
+    expect(a).toMatchObject({ kind: "assign", line: 1 });
+    expect(a.latex).toBe("a = 3");
+    expect(r.kind).toBe("result");
+    expect(r.text).toBe("10");
+  });
+
+  it("defines functions and uses them", async () => {
+    const [d, r] = (await run("f(x) = x^2 + 1\nf(3)")) as any[];
+    expect(d.kind).toBe("assign");
+    expect(d.latex).toMatch(/^f\\left\(x\\right\) = /);
+    expect(r.text).toBe("10");
+  });
+
+  it("functions combine with free symbols", async () => {
+    const items = await run("g(x) = x^2\ng(y)+1");
+    expect((items[1] as any).text).toBe("1+y^2");
+  });
+});
+
+describe("symbolic results", () => {
+  it("diff", async () => {
+    expect((await one("diff(x^3, x)")).text).toBe("3*x^2");
+  });
+  it("integrate", async () => {
+    const r = await one("integrate(x*sin(x), x)");
+    expect(r.text).toBe("sin(x)-x*cos(x)");
+    expect(r.latex).toContain("\\sin");
+    expect(r.inputLatex).toContain("\\int");
+  });
+  it("solve, factor, limit, sum, matrices", async () => {
+    expect((await one("solve(x^2-4, x)")).text).toBe("{2, -2}");
+    expect((await one("factor(x^2-1)")).text).toBe("(1+x)*(-1+x)");
+    expect((await one("limit(sin(x)/x, x, 0)")).text).toBe("1");
+    expect((await one("sum(k, k, 1, 10)")).text).toBe("55");
+    const m = await one("invert(matrix([1,2],[3,4]))");
+    expect(m.text).toBe("matrix([-2, 1], [3/2, -1/2])");
+    expect(m.latex.length).toBeGreaterThan(0);
+    expect((await one("defint(x^2, x, 0, 1)")).text).toMatch(/^0\.3333/);
+  });
+  it("unsolvable integral gives a nintegrate hint", async () => {
+    const items = await run("integrate(tan(x^3), x)");
+    expect(items).toHaveLength(1);
+    expect(items[0].kind).toBe("error");
+    expect((items[0] as any).message).toContain("nintegrate");
+  });
+});
+
+describe("plot", () => {
+  it("explicit variable and range", async () => {
+    const p = await one("plot(sin(x), cos(x), x, -pi, 5)");
+    expect(p).toMatchObject({ kind: "plot", variable: "x", xMin: -Math.PI, xMax: 5 });
+    expect(p.series.map((s: any) => s.label)).toEqual(["sin(x)", "cos(x)"]);
+    expect(sampleFunction).toHaveBeenCalledTimes(2);
+    expect(sampleFunction).toHaveBeenCalledWith(
+      expect.objectContaining({ expr: "sin(x)", var: "x", xMin: -Math.PI, xMax: 5, samples: S.plotSamples }),
+    );
+  });
+  it("variable only: default range", async () => {
+    const p = await one("plot(t^2, t)");
+    expect(p).toMatchObject({ variable: "t", xMin: S.plotXMin, xMax: S.plotXMax });
+    expect(sampleFunction).toHaveBeenCalledWith(expect.objectContaining({ expr: "t^2", var: "t" }));
+  });
+  it("no variable: x and default range, custom settings", async () => {
+    const p = await one("plot(x^2)", { ...S, plotXMin: -1, plotXMax: 2, plotSamples: 50 });
+    expect(p).toMatchObject({ variable: "x", xMin: -1, xMax: 2 });
+    expect(sampleFunction).toHaveBeenCalledWith(expect.objectContaining({ samples: 50 }));
+  });
+  it("expands user functions and variables", async () => {
+    await run("a = 2\nf(x) = a*x^2 + 1");
+    const p = await one("\n\nplot(f(x), x, 0, 1)".trim());
+    expect(p.kind).toBe("plot");
+    expect(p.series[0].label).toBe("f(x)");
+    expect(p.series[0].expr).toBe("1+2*x^2");
+    expect(p.series[0].latex).toContain("x^{2}");
+    expect(p.vars).toEqual({});
+  });
+  it("a user-assigned plot variable is not substituted", async () => {
+    await run("x = 5");
+    const p = await one("plot(x^2, x, 0, 1)");
+    expect(p.series[0].expr).toBe("x^2");
+  });
+  it("errors on symbols without numeric value", async () => {
+    const items = await run("plot(k*x, x, 0, 1)");
+    expect(items).toEqual([{ kind: "error", line: 1, message: "La variable 'k' no tiene valor numérico" }]);
+    expect(sampleFunction).not.toHaveBeenCalled();
+  });
+  it("rust syntax tweaks", async () => {
+    await run("plot(x^-2 + x!, x, 1, 2)");
+    const expr = (sampleFunction as any).mock.calls[0][0].expr as string;
+    expect(expr).not.toMatch(/\^-/);
+    expect(expr).not.toMatch(/\bfact\(/);
+  });
+});
+
+describe("nintegrate", () => {
+  it("numeric bounds", async () => {
+    const r = await one("nintegrate(sin(x), x, 0, pi/2)");
+    expect(r.kind).toBe("numeric");
+    expect(r.value).toBe(1.5);
+    expect(r.errorEstimate).toBe(1e-9);
+    expect(r.latex).toContain("\\int_{0}^{");
+    expect(r.latex).toContain("\\approx");
+    expect(integrateNumeric).toHaveBeenCalledWith({ expr: "sin(x)", var: "x", a: 0, b: Math.PI / 2, vars: {} });
+  });
+  it("infinite bounds", async () => {
+    await run("nintegrate(exp(-x^2), x, -inf, Infinity)");
+    expect(integrateNumeric).toHaveBeenCalledWith(expect.objectContaining({ a: "-inf", b: "inf" }));
+    await run("nintegrate(exp(-x), x, 0, infinity)");
+    expect(integrateNumeric).toHaveBeenLastCalledWith(expect.objectContaining({ a: 0, b: "inf" }));
+  });
+  it("unbound symbol errors", async () => {
+    const r = await one("nintegrate(k*x, x, 0, 1)");
+    expect(r.message).toBe("La variable 'k' no tiene valor numérico");
+  });
+});
+
+describe("line handling", () => {
+  it("errors do not stop later lines and keep source line numbers", async () => {
+    const items = await run("# comment\n\n1 +\n2 + 2\nsqrt(2");
+    expect(items.map((i: OutputItem) => [i.kind, i.line])).toEqual([
+      ["error", 3],
+      ["result", 4],
+      ["error", 5],
+    ]);
+    expect((items[0] as any).message).toMatch(/operando/);
+    expect((items[1] as any).text).toBe("4");
+  });
+  it("comments and blank lines yield nothing", async () => {
+    expect(await run("# hi\n   \n")).toEqual([]);
+  });
+  it("reports duration", async () => {
+    const out = await engine.runCell("1+1", S);
+    expect(out.durationMs).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("reset and completions", () => {
+  it("reset clears vars and functions", async () => {
+    await run("a = 3\nf(x) = x + a");
+    expect(engine.completions().map((c) => c.label)).toEqual(expect.arrayContaining(["a", "f"]));
+    engine.reset();
+    expect((await one("a")).text).toBe("a");
+    const items = await run("f(2)");
+    expect((items[0] as any).text).not.toBe("5");
+    expect(engine.completions().map((c) => c.label)).not.toContain("f");
+  });
+  it("completions include shortcuts and constants", () => {
+    const labels = engine.completions().map((c) => c.label);
+    expect(labels).toEqual(expect.arrayContaining(["plot", "nintegrate", "pi", "e", "diff", "integrate"]));
+  });
+});
+
+describe("decimals", () => {
+  it("shown when enabled and differs from exact", async () => {
+    const r = await one("sqrt(2)", { ...S, showDecimal: true, precision: 5 });
+    expect(r.decimal).toBe("1.4142");
+    expect((await one("1/3", { ...S, precision: 10 })).decimal).toBe("0.3333333333");
+  });
+  it("hidden when disabled", async () => {
+    expect((await one("sqrt(2)", { ...S, showDecimal: false })).decimal).toBeUndefined();
+  });
+  it("absent for integers and symbolic results", async () => {
+    expect((await one("2+3")).decimal).toBeUndefined();
+    expect((await one("x+sqrt(2)")).decimal).toBeUndefined();
+  });
+});
+
+describe("parse helpers", () => {
+  it("splitTopLevel", () => {
+    expect(splitTopLevel("f(a,b), [1,2], x")).toEqual(["f(a,b)", "[1,2]", "x"]);
+  });
+  it("formatDecimal", () => {
+    expect(formatDecimal("1.4142135623730950488", 5)).toBe("1.4142");
+    expect(formatDecimal("0.5000000000000000", 10)).toBe("0.5");
+    expect(formatDecimal("1.4142135623730950488", 18)).toBe("1.41421356237309504");
+  });
+});
+
+describe("imaginary unit", () => {
+  const J: Settings = { ...DEFAULT_SETTINGS, imaginaryUnit: "j" };
+  afterEach(() => {
+    engine.reset(); // restores unit "i"
+  });
+
+  it("defaults to i", async () => {
+    expect((await one("sqrt(-4)")).text).toBe("2*i");
+    expect((await one("i^2")).text).toBe("-1");
+  });
+
+  it("switches to j and back", async () => {
+    expect((await one("sqrt(-4)", J)).text).toBe("2*j");
+    expect((await one("sqrt(-4)", J)).latex).toBe("2 \\cdot j");
+    expect((await one("j^2", J)).text).toBe("-1");
+    const items = (await run("i = 3\ni + 1", J)) as any[];
+    expect(items[0].kind).toBe("assign");
+    expect(items[1].text).toBe("4");
+    // 'i' was a user variable under j; it is dropped (with a notice) when i becomes the unit again.
+    const back = (await run("sqrt(-4)")) as any[];
+    expect(back[0]).toMatchObject({ kind: "error", line: 0 });
+    expect(back[1].text).toBe("2*i");
+  });
+
+  it("solves with the current unit", async () => {
+    expect((await one("solve(y^2+1,y)", J)).text).toMatch(/j/);
+  });
+
+  it("rejects invalid or reserved units and keeps the previous one", async () => {
+    for (const bad of ["1x", "", "a b", "sin", "pi", "e", "plot"]) {
+      const items = await run("sqrt(-4)", { ...DEFAULT_SETTINGS, imaginaryUnit: bad });
+      expect(items[0]).toMatchObject({ kind: "error", line: 0 });
+      expect((items[0] as any).message).toContain(`La unidad imaginaria '${bad}' no es válida`);
+      expect((items[1] as any).text).toBe("2*i");
+    }
+  });
+
+  it("drops a user variable that clashes with the new unit", async () => {
+    await run("j = 5");
+    const items = (await run("j", J)) as any[];
+    expect(items[0]).toMatchObject({ kind: "error", line: 0 });
+    expect(items[1].text).toBe("j");
+    expect(engine.completions().filter((c) => c.label === "j" && c.type === "variable")).toHaveLength(0);
+  });
+
+  it("refuses to assign the current unit", async () => {
+    expect((await one("j = 2", J)).message).toMatch(/reservada/);
+    expect((await one("i = 2")).message).toMatch(/reservada/);
+  });
+
+  it("plot and nintegrate reject complex expressions", async () => {
+    const p = await one("plot(x + j, x)", J);
+    expect(p).toMatchObject({ kind: "error" });
+    expect(p.message).toMatch(/complejos \(contiene j\).*graficar/);
+    const n = await one("nintegrate(sqrt(-4)*x, x, 1, 2)", { ...DEFAULT_SETTINGS });
+    expect(n.message).toMatch(/complejos \(contiene i\).*integrar numéricamente/);
+    expect(sampleFunction).not.toHaveBeenCalled();
+    expect(integrateNumeric).not.toHaveBeenCalled();
+  });
+
+  it("does not mistake sin(x) for the unit i", async () => {
+    expect((await one("plot(sin(x), x)")).kind).toBe("plot");
+    expect((await one("nintegrate(sin(x), x, 0, 1)")).kind).toBe("numeric");
+  });
+
+  it("formats complex decimals with both units", async () => {
+    expect((await one("sqrt(-2)")).decimal).toBe("1.414213562*i");
+    expect((await one("(1+2*j)/(3-j)", J)).decimal).toBe("0.1+0.7*j");
+    expect((await one("-j", J)).decimal).toBeUndefined();
+  });
+
+  it("completions include the current unit", async () => {
+    const find = () => engine.completions().filter((c) => c.detail === "Unidad imaginaria");
+    expect(find().map((c) => c.label)).toEqual(["i"]);
+    await run("1", J);
+    expect(find().map((c) => c.label)).toEqual(["j"]);
+  });
+});

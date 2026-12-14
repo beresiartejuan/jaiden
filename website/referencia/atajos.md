@@ -1,0 +1,43 @@
+# Atajos de teclado
+
+En macOS, <kbd>Ctrl</kbd> equivale a <kbd>⌘</kbd>.
+
+## Archivo y hoja
+
+| Atajo | Acción |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>N</kbd> | Nueva hoja |
+| <kbd>Ctrl</kbd>+<kbd>O</kbd> | Abrir hoja (`.jaiden`) o Markdown |
+| <kbd>Ctrl</kbd>+<kbd>S</kbd> | Guardar |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Guardar como |
+| <kbd>Ctrl</kbd>+<kbd>P</kbd> | Exportar a PDF |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> | Ejecutar toda la hoja (reinicia el estado) |
+
+## Celdas de cálculo
+
+| Atajo | Acción |
+| --- | --- |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd> | Ejecuta la celda y pasa a la siguiente (crea una si no hay) |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Ejecuta y permanece en la celda |
+| <kbd>Alt</kbd>+<kbd>Enter</kbd> | Ejecuta e inserta una celda de cálculo debajo |
+| <kbd>Esc</kbd> | Sale del editor (la celda queda seleccionada) |
+
+## Celdas de texto
+
+| Atajo | Acción |
+| --- | --- |
+| Doble clic | Editar |
+| <kbd>Esc</kbd> o <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Renderizar y quedarse en la celda |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd> | Renderizar y pasar a la siguiente (crea una celda de cálculo si era la última) |
+
+## Gráficos
+
+| Gesto | Acción |
+| --- | --- |
+| Rueda | Zoom |
+| Arrastrar | Mover |
+| Doble clic | Restablecer vista |
+
+## Barra superior
+
+Los botones tienen sus atajos en la descripción emergente. **Exportar Markdown** y **Ajustes** no tienen atajo de teclado.

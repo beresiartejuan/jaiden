@@ -1,0 +1,512 @@
+<script lang="ts">
+  import { onMount, tick } from "svelte";
+  import { getCurrentWindow, type CloseRequestedEvent } from "@tauri-apps/api/window";
+  import { type Cell, type CellOutput, type CellType, type Sheet } from "./lib/types";
+  import { createEngine } from "./lib/engine";
+  import {
+    newCell,
+    newSheet,
+    openSheetDialog,
+    saveSheet,
+    saveSheetAsDialog,
+    exportMarkdownDialog,
+    pickPdfPath,
+  } from "./lib/sheet";
+  import { exportPdf, restartApp } from "./lib/api";
+  import { listen } from "@tauri-apps/api/event";
+  import { plotToPngBytes, preparePlotsForPrint } from "./lib/ui/plotExport";
+  import { ui, requestFocus, showToast, errMsg, onMemoryUsage } from "./lib/ui/state.svelte";
+  import TopBar from "./lib/components/TopBar.svelte";
+  import CellView from "./lib/components/Cell.svelte";
+  import Inserter from "./lib/components/Inserter.svelte";
+  import SettingsModal from "./lib/components/SettingsModal.svelte";
+  import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
+  import Toasts from "./lib/components/Toasts.svelte";
+
+  const engine = createEngine();
+
+  function welcome(): Sheet {
+    const s = newSheet("Bienvenida a Jaiden");
+    s.cells = [
+      newCell(
+        "markdown",
+        "# Bienvenida a Jaiden\n\nUn cuaderno de matemáticas ligero: escribe expresiones, obtén resultados **exactos** en LaTeX y grafica funciones.\n\nPor ejemplo, el teorema fundamental del cálculo: $$\\int_a^b f'(x)\\,dx = f(b) - f(a)$$\n\nAbajo, define una función y explórala simbólicamente. Las celdas comparten variables y funciones.",
+      ),
+      newCell("math", "# Define una función\nf(x) = x^3 - 3*x"),
+      newCell("math", "diff(f(x), x)\nintegrate(f(x), x)"),
+      newCell("math", "# Puntos críticos\nsolve(diff(f(x), x), x)"),
+      newCell("math", "plot(f(x), diff(f(x), x), x, -3, 3)"),
+      newCell("math", "# Integral numérica (el integrando de Gauss)\nnintegrate(e^(-x^2), x, -inf, inf)"),
+      newCell(
+        "markdown",
+        "## Atajos\n\n- **Shift+Enter**: ejecuta la celda y pasa a la siguiente\n- **Ctrl+Enter**: ejecuta y permanece en la celda\n- **Alt+Enter**: ejecuta e inserta una celda debajo\n- **Ctrl+Shift+Enter**: ejecuta toda la hoja\n- **Ctrl+S** guarda, **Ctrl+P** exporta a PDF, **Ctrl+O** abre, **Ctrl+N** crea una hoja nueva\n- En los gráficos: rueda para acercar, arrastra para mover, doble clic para restablecer\n\nHaz doble clic en un texto para editarlo; **Esc** o **Shift+Enter** lo renderiza.",
+      ),
+    ];
+    return s;
+  }
+
+  let sheet = $state<Sheet>(welcome());
+  let path = $state<string | null>(null);
+  let dirty = $state(false);
+  let outputs = $state<Record<string, CellOutput>>({});
+  let ran = $state<Record<string, string>>({});
+  let counters = $state<Record<string, number>>({});
+  let running = $state<Record<string, boolean>>({});
+  let execCount = 0;
+  let gen = 0;
+  let queue: Promise<void> = Promise.resolve();
+  let showSettings = $state(false);
+  let confirm = $state<{
+    title?: string;
+    message: string;
+    confirmLabel?: string;
+    altLabel?: string;
+    onalt?: () => void;
+    resolve: (ok: boolean) => void;
+  } | null>(null);
+  let restarting = false; // app restart in progress: let the window close
+  let closing = false; // a close-request flow (ask + save/discard) is in progress
+
+  const anyRunning = $derived(Object.keys(running).length > 0);
+  const snap = () => $state.snapshot(sheet) as Sheet;
+
+  // ---------- Tema y título de ventana ----------
+  $effect(() => {
+    document.documentElement.dataset.theme = sheet.settings.theme;
+  });
+  $effect(() => {
+    const t = `${sheet.title || "Sin título"}${dirty ? " •" : ""} — Jaiden`;
+    document.title = t;
+    try {
+      getCurrentWindow().setTitle(t).catch(() => {});
+    } catch {
+      /* fuera de Tauri */
+    }
+  });
+
+  // ---------- Ejecución ----------
+  function enqueue(fn: () => Promise<void>): Promise<void> {
+    queue = queue.then(fn).catch(() => {});
+    return queue;
+  }
+
+  async function execOne(cell: Cell, g: number) {
+    const src = cell.source;
+    const out: CellOutput = src.trim()
+      ? await engine.runCell(src, $state.snapshot(sheet.settings))
+      : { items: [], durationMs: 0 };
+    if (g !== gen) return;
+    outputs[cell.id] = out;
+    ran[cell.id] = src;
+    counters[cell.id] = ++execCount;
+  }
+
+  function runCell(id: string): Promise<void> {
+    const cell = sheet.cells.find((c) => c.id === id);
+    if (!cell || cell.type !== "math") return Promise.resolve();
+    const g = gen;
+    running[id] = true;
+    return enqueue(async () => {
+      try {
+        if (g === gen) await execOne(cell, g);
+      } finally {
+        delete running[id];
+      }
+    });
+  }
+
+  function runAll(): Promise<void> {
+    const g = gen;
+    const ids = sheet.cells.filter((c) => c.type === "math").map((c) => c.id);
+    for (const id of ids) running[id] = true;
+    return enqueue(async () => {
+      if (g === gen) engine.reset();
+      for (const id of ids) {
+        try {
+          const c = sheet.cells.find((x) => x.id === id);
+          if (c && g === gen) await execOne(c, g);
+        } finally {
+          delete running[id];
+        }
+      }
+    });
+  }
+
+  function loadSheet(s: Sheet, p: string | null, isDirty: boolean) {
+    gen++;
+    sheet = s;
+    path = p;
+    dirty = isDirty;
+    outputs = {};
+    ran = {};
+    counters = {};
+    running = {};
+    execCount = 0;
+    ui.selectedId = null;
+    requestFocus(null);
+    runAll();
+  }
+
+  // ---------- Archivo ----------
+  function confirmDiscard(): Promise<boolean> {
+    if (!dirty) return Promise.resolve(true);
+    if (confirm) return Promise.resolve(false); // another dialog is already open
+    return new Promise((resolve) => {
+      confirm = {
+        message: "La hoja tiene cambios sin guardar. Si continúas, se perderán.",
+        resolve: (ok) => {
+          confirm = null;
+          resolve(ok);
+        },
+      };
+    });
+  }
+
+  async function doNew() {
+    if (!(await confirmDiscard())) return;
+    loadSheet(newSheet("Sin título"), null, false);
+    if (sheet.cells.length === 0) sheet.cells.push(newCell("math"));
+  }
+
+  async function doOpen() {
+    if (!(await confirmDiscard())) return;
+    try {
+      const r = await openSheetDialog();
+      if (!r) return;
+      loadSheet(r.sheet, r.kind === "jaiden" ? r.path : null, false);
+    } catch (e) {
+      showToast(errMsg(e), "error");
+    }
+  }
+
+  /** Returns true only if the sheet was actually written (not cancelled, no error). */
+  async function doSaveAs(): Promise<boolean> {
+    try {
+      const p = await saveSheetAsDialog(snap(), sheet.title);
+      if (!p) return false;
+      path = p;
+      dirty = false;
+      showToast("Hoja guardada.", "success", 2200);
+      return true;
+    } catch (e) {
+      showToast(errMsg(e), "error");
+      return false;
+    }
+  }
+
+  /** Returns true only if the sheet was actually written (not cancelled, no error). */
+  async function doSave(): Promise<boolean> {
+    if (!path) return doSaveAs();
+    try {
+      await saveSheet(snap(), path);
+      dirty = false;
+      showToast("Hoja guardada.", "success", 2200);
+      return true;
+    } catch (e) {
+      showToast(errMsg(e), "error");
+      return false;
+    }
+  }
+
+  // ---------- Cierre de ventana (X, Alt+F4, cierre del SO) ----------
+  function askSaveBeforeClose(): Promise<"save" | "discard" | "cancel"> {
+    return new Promise((resolve) => {
+      confirm = {
+        title: "¿Guardar los cambios?",
+        message: `"${sheet.title || "Sin título"}" tiene cambios sin guardar.`,
+        confirmLabel: "Guardar",
+        altLabel: "No guardar",
+        resolve: (ok) => {
+          confirm = null;
+          resolve(ok ? "save" : "cancel");
+        },
+        onalt: () => {
+          confirm = null;
+          resolve("discard");
+        },
+      };
+    });
+  }
+
+  async function closeFlow() {
+    const choice = await askSaveBeforeClose();
+    if (choice === "cancel") return;
+    if (choice === "save" && !(await doSave())) return; // cancelled or failed: stay open
+    try {
+      // destroy() does not re-emit close-requested, so this cannot loop.
+      await getCurrentWindow().destroy();
+    } catch (e) {
+      showToast(errMsg(e), "error");
+    }
+  }
+
+  /** Restart (apply a new memory limit) through the same Guardar / No guardar / Cancelar flow. */
+  async function doRestart() {
+    if (closing || confirm) return;
+    closing = true;
+    try {
+      if (dirty) {
+        const choice = await askSaveBeforeClose();
+        if (choice === "cancel") return;
+        if (choice === "save" && !(await doSave())) return;
+      }
+      restarting = true; // app.restart() does not go through the close flow, but be safe
+      await restartApp();
+    } catch (e) {
+      restarting = false;
+      showToast(errMsg(e), "error");
+    } finally {
+      closing = false;
+    }
+  }
+
+  function onWindowCloseRequested(event: CloseRequestedEvent) {
+    if (restarting) return;
+    if (closing || confirm) {
+      event.preventDefault(); // already asking the user
+      return;
+    }
+    if (!dirty) return; // nothing unsaved: let the window close
+    event.preventDefault();
+    closing = true;
+    closeFlow().finally(() => {
+      closing = false;
+    });
+  }
+
+  async function doExport() {
+    try {
+      const outs = $state.snapshot(outputs) as Record<string, CellOutput>;
+      const p = await exportMarkdownDialog(snap(), outs, {
+        plotPng: (cellId, i) => {
+          const item = outs[cellId]?.items[i];
+          if (!item || item.kind !== "plot") return Promise.reject(new Error("Gráfico no disponible."));
+          return plotToPngBytes(item, { width: 1600, height: 900, theme: "light", key: `${cellId}:${i}` });
+        },
+      });
+      if (p) showToast("Markdown exportado.", "success", 2500);
+    } catch (e) {
+      showToast(errMsg(e), "error");
+    }
+  }
+
+  const nextFrames = (n: number) =>
+    new Promise<void>((resolve) => {
+      const step = (k: number) => (k <= 0 ? resolve() : requestAnimationFrame(() => step(k - 1)));
+      step(n);
+    });
+
+  async function doExportPdf() {
+    if (ui.printing) return;
+    let restore = () => {};
+    let delay = 0;
+    try {
+      const p = await pickPdfPath(sheet.title || "Sin título");
+      if (!p) return;
+      ui.printing = true;
+      document.documentElement.classList.add("printing");
+      await tick();
+      restore = await preparePlotsForPrint();
+      await nextFrames(2);
+      const r = await exportPdf(p);
+      if (r.direct) showToast(`PDF guardado en ${p}`, "success", 4500);
+      else {
+        delay = 1500;
+        showToast('Se abrió el diálogo de impresión: elige "Guardar como PDF".', "info", 6000);
+      }
+    } catch (e) {
+      showToast(errMsg(e), "error");
+    } finally {
+      if (delay) await new Promise((r) => setTimeout(r, delay));
+      restore();
+      document.documentElement.classList.remove("printing");
+      ui.printing = false;
+    }
+  }
+
+  // ---------- Edición de celdas ----------
+  function insertCell(index: number, type: CellType, source = ""): string {
+    const c = newCell(type, source);
+    sheet.cells.splice(index, 0, c);
+    dirty = true;
+    requestFocus(c.id);
+    return c.id;
+  }
+
+  function moveCell(i: number, dir: -1 | 1) {
+    const j = i + dir;
+    if (j < 0 || j >= sheet.cells.length) return;
+    const [c] = sheet.cells.splice(i, 1);
+    sheet.cells.splice(j, 0, c);
+    dirty = true;
+  }
+
+  function toggleType(c: Cell) {
+    c.type = c.type === "math" ? "markdown" : "math";
+    delete outputs[c.id];
+    delete ran[c.id];
+    delete counters[c.id];
+    dirty = true;
+    requestFocus(c.id);
+  }
+
+  function deleteCell(i: number) {
+    const [c] = sheet.cells.splice(i, 1);
+    delete outputs[c.id];
+    delete ran[c.id];
+    delete counters[c.id];
+    dirty = true;
+    const n = sheet.cells[Math.min(i, sheet.cells.length - 1)];
+    requestFocus(n ? n.id : null);
+  }
+
+  function dupCell(i: number) {
+    const c = sheet.cells[i];
+    insertCell(i + 1, c.type, c.source);
+  }
+
+  function onRun(i: number, mode: "stay" | "next" | "below") {
+    const c = sheet.cells[i];
+    if (c.type === "math") runCell(c.id);
+    if (mode === "below") insertCell(i + 1, "math");
+    else if (mode === "next") focusNext(i);
+  }
+
+  function focusNext(i: number) {
+    const n = sheet.cells[i + 1];
+    if (n) requestFocus(n.id);
+    else insertCell(i + 1, "math");
+  }
+
+  // ---------- Atajos ----------
+  onMount(() => {
+    let unlistenClose: (() => void) | null = null;
+    let mounted = true;
+    try {
+      getCurrentWindow()
+        .onCloseRequested(onWindowCloseRequested)
+        .then((u) => {
+          if (mounted) unlistenClose = u;
+          else u();
+        })
+        .catch(() => {});
+    } catch {
+      /* fuera de Tauri */
+    }
+
+    let unlistenMem: (() => void) | null = null;
+    try {
+      listen<{ currentMb: number; limitMb: number | null }>("memory-usage", (e) =>
+        onMemoryUsage(e.payload.currentMb, e.payload.limitMb),
+      )
+        .then((u) => {
+          if (mounted) unlistenMem = u;
+          else u();
+        })
+        .catch(() => {});
+    } catch {
+      /* fuera de Tauri */
+    }
+
+    const onkey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      let fn: (() => void) | null = null;
+      if (k === "n" && !e.shiftKey) fn = doNew;
+      else if (k === "o" && !e.shiftKey) fn = doOpen;
+      else if (k === "s") fn = e.shiftKey ? doSaveAs : doSave;
+      else if (k === "p" && !e.shiftKey) fn = doExportPdf;
+      else if (k === "enter" && e.shiftKey) fn = runAll;
+      if (fn) {
+        e.preventDefault();
+        fn();
+      }
+    };
+    window.addEventListener("keydown", onkey, true);
+    return () => {
+      mounted = false;
+      unlistenClose?.();
+      unlistenMem?.();
+      window.removeEventListener("keydown", onkey, true);
+    };
+  });
+</script>
+
+<div class="app">
+  <TopBar
+    bind:title={sheet.title}
+    {dirty}
+    theme={sheet.settings.theme}
+    running={anyRunning}
+    ontitle={() => (dirty = true)}
+    onnew={doNew}
+    onopen={doOpen}
+    onsave={doSave}
+    onsaveas={doSaveAs}
+    onexport={doExport}
+    onexportpdf={doExportPdf}
+    onrunall={runAll}
+    onsettings={() => (showSettings = true)}
+    ontheme={() => {
+      sheet.settings.theme = sheet.settings.theme === "dark" ? "light" : "dark";
+      dirty = true;
+    }}
+  />
+
+  <main class="scroll">
+    <div class="sheet">
+      <h1 class="print-title">{sheet.title || "Sin título"}</h1>
+      {#if sheet.cells.length === 0}
+        <Inserter always oninsert={(t) => insertCell(0, t)} />
+      {/if}
+      {#each sheet.cells as cell, i (cell.id)}
+        {#if i > 0}<Inserter oninsert={(t) => insertCell(i, t)} />{/if}
+        <CellView
+          {cell}
+          first={i === 0}
+          last={i === sheet.cells.length - 1}
+          output={outputs[cell.id]}
+          stale={cell.id in outputs && ran[cell.id] !== cell.source}
+          running={!!running[cell.id]}
+          execNum={counters[cell.id]}
+          autoRun={sheet.settings.autoRun}
+          completions={() => engine.completions()}
+          onchange={(v) => {
+            cell.source = v;
+            dirty = true;
+          }}
+          onrun={(m) => onRun(i, m)}
+          onmove={(d) => moveCell(i, d)}
+          ontoggle={() => toggleType(cell)}
+          ondup={() => dupCell(i)}
+          ondelete={() => deleteCell(i)}
+          onnext={() => focusNext(i)}
+        />
+      {/each}
+      {#if sheet.cells.length > 0}
+        <Inserter always oninsert={(t) => insertCell(sheet.cells.length, t)} />
+      {/if}
+    </div>
+  </main>
+</div>
+
+{#if showSettings}
+  <SettingsModal settings={sheet.settings} onclose={() => (showSettings = false)} onchange={() => (dirty = true)} onrestart={doRestart} />
+{/if}
+{#if confirm}
+  <ConfirmDialog
+    message={confirm.message}
+    onresult={confirm.resolve}
+    title={confirm.title}
+    confirmLabel={confirm.confirmLabel}
+    altLabel={confirm.altLabel}
+    onalt={confirm.onalt}
+  />
+{/if}
+<Toasts />
+
+<style>
+  .app { display: flex; flex-direction: column; height: 100vh; }
+  .scroll { flex: 1; overflow-y: auto; }
+  .sheet { max-width: 920px; margin: 0 auto; padding: 28px 24px 30vh; }
+</style>

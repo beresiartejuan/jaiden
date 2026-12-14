@@ -1,0 +1,94 @@
+// Shared types. This file is the frontend contract between engine/, sheet/,
+// components/ and App.svelte. Change only by agreement (see docs/ARCHITECTURE.md).
+
+export interface Settings {
+  /** Show decimal approximation next to the exact result. */
+  showDecimal: boolean;
+  /** Significant digits for decimal approximations. */
+  precision: number;
+  /** Number of samples per plotted series. */
+  plotSamples: number;
+  /** Default range when plot() is called without one. */
+  plotXMin: number;
+  plotXMax: number;
+  /** Run a cell automatically when it loses focus. */
+  autoRun: boolean;
+  /** Symbol for the imaginary unit √-1 (default "i"; "j" is common in engineering). */
+  imaginaryUnit: string;
+  theme: "dark" | "light";
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  showDecimal: true,
+  precision: 10,
+  plotSamples: 1000,
+  plotXMin: -10,
+  plotXMax: 10,
+  autoRun: false,
+  imaginaryUnit: "i",
+  theme: "dark",
+};
+
+export type CellType = "markdown" | "math";
+
+export interface Cell {
+  id: string;
+  type: CellType;
+  source: string;
+}
+
+export interface Sheet {
+  format: "jaiden";
+  version: 1;
+  title: string;
+  settings: Settings;
+  cells: Cell[];
+}
+
+// ---------- Engine output ----------
+
+export interface PlotSeries {
+  /** Expression as typed by the user, e.g. "f(x)". */
+  label: string;
+  /** LaTeX of the expanded expression (for the legend). */
+  latex: string;
+  /** Expanded expression in the Rust evaluator syntax (used to re-sample on zoom/pan). */
+  expr: string;
+  xs: number[];
+  /** null = undefined / non-finite: break the line here. */
+  ys: (number | null)[];
+}
+
+export type OutputItem =
+  /** Plain expression evaluated by Nerdamer. */
+  | { kind: "result"; line: number; inputLatex: string; latex: string; text: string; decimal?: string }
+  /** `a = 3` or `f(x) = x^2`. */
+  | { kind: "assign"; line: number; latex: string }
+  /** `plot(...)`. */
+  | {
+      kind: "plot";
+      line: number;
+      variable: string;
+      xMin: number;
+      xMax: number;
+      /** Numeric values of other variables used by the series (passed back to sampleFunction). */
+      vars: Record<string, number>;
+      series: PlotSeries[];
+    }
+  /** `nintegrate(...)`. */
+  | { kind: "numeric"; line: number; latex: string; value: number; errorEstimate: number }
+  | { kind: "error"; line: number; message: string };
+
+export interface CellOutput {
+  items: OutputItem[];
+  durationMs: number;
+}
+
+export interface MathEngine {
+  /** Clear all user variables and functions. */
+  reset(): void;
+  /** Run one math cell. Never throws: errors become `error` items (execution continues with the next line). */
+  runCell(source: string, settings: Settings): Promise<CellOutput>;
+  /** Names for autocompletion: Nerdamer builtins + shortcuts + user-defined vars/functions. */
+  completions(): { label: string; type: "function" | "variable" | "constant" | "keyword"; detail?: string }[];
+}

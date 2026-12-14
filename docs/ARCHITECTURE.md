@@ -1,0 +1,141 @@
+# Jaiden — Arquitectura
+
+Notebook de escritorio (Tauri 2 + Svelte 5 + TypeScript) que hace cómodo usar
+[Nerdamer](https://nerdamer.com) para cálculo simbólico, con gráficos 2D cuyo
+muestreo se hace en Rust.
+
+## Estructura
+
+```
+jaiden/
+├── src/                      # Frontend (Svelte + TS)
+│   ├── lib/
+│   │   ├── engine/           # Intérprete de celdas sobre Nerdamer (sin UI)
+│   │   ├── sheet/            # Modelo de hoja, serialización .jaiden / .md
+│   │   ├── components/       # Componentes Svelte
+│   │   └── api.ts            # Wrappers tipados de los comandos Tauri
+│   └── App.svelte
+└── src-tauri/                # Backend Rust
+    └── src/
+        ├── expr/             # Parser + evaluador de expresiones numéricas
+        ├── plot.rs           # Muestreo de funciones
+        ├── integrate.rs      # Integración numérica
+        └── files.rs          # Leer/escribir hojas
+```
+
+## Sintaxis de una celda de cálculo
+
+Una celda contiene varias líneas. Cada línea no vacía es una instrucción. No es un
+lenguaje nuevo: son expresiones de Nerdamer más tres atajos.
+
+| Línea                          | Efecto                                                    |
+|--------------------------------|-----------------------------------------------------------|
+| `a = 3`                        | Define variable (`nerdamer.setVar`)                       |
+| `f(x) = x^2 + 1`               | Define función (`nerdamer.setFunction`)                   |
+| `plot(f(x), sin(x), x, -5, 5)` | Gráfico 2D: N expresiones, variable, mínimo, máximo       |
+| `nintegrate(expr, x, a, b)`    | Integral definida numérica (en Rust)                      |
+| `# texto`                      | Comentario, se ignora                                     |
+| cualquier otra cosa            | `nerdamer(expr)` → se muestra en LaTeX (+ decimal opcional) |
+
+`diff(...)`, `integrate(...)`, `solve(...)`, `simplify(...)`, etc. son funciones
+nativas de Nerdamer y se usan tal cual.
+
+Las celdas se ejecutan en orden y comparten estado (variables y funciones).
+"Ejecutar todo" reinicia el estado de Nerdamer antes de empezar.
+
+## Contrato frontend ↔ Rust (comandos Tauri)
+
+Las expresiones que llegan a Rust son la salida de `nerdamer(...).toString()` ya
+expandida (sin funciones de usuario). Sintaxis soportada por el evaluador Rust:
+números (`2`, `2.5`, `1e-3`), variables, `+ - * / ^`, unario `-`, paréntesis,
+constantes `pi`, `e`, y funciones `sin cos tan sec csc cot asin acos atan sinh
+cosh tanh asinh acosh atanh exp log` (natural) `log10 sqrt abs floor ceil sign`.
+Variables extra (ej. `a`) llegan en el mapa `vars`.
+
+```ts
+sample_function(args: {
+  expr: string; var: string; xMin: number; xMax: number; samples: number;
+  vars: Record<string, number>;
+}): { xs: number[]; ys: (number | null)[] }   // null = indefinido/no finito → corta la línea
+
+integrate_numeric(args: {
+  expr: string; var: string; a: Bound; b: Bound; vars: Record<string, number>;
+}): { value: number; errorEstimate: number }
+// Bound = number | "inf" | "-inf"   (JSON no tiene Infinity)
+
+read_sheet(args: { path: string }): string          // contenido del archivo
+write_sheet(args: { path: string; contents: string }): void
+write_binary(body: Uint8Array, header "x-path": encodeURIComponent(path)): void  // PNG; crea carpetas
+export_pdf(args: { path: string }): { direct: boolean }
+// Linux: PDF directo vía webkit2gtk PrintOperation ("Print to File"), sin diálogo.
+// Otros SO: abre el diálogo de impresión del sistema (direct = false).
+```
+
+Errores: los comandos devuelven `Result<_, String>`; el mensaje se muestra en la celda.
+Los diálogos de abrir/guardar usan `@tauri-apps/plugin-dialog` desde el frontend.
+
+Los tipos compartidos del frontend están en `src/lib/types.ts` y los wrappers de
+comandos en `src/lib/api.ts`.
+
+## Formato de hoja `.jaiden` (JSON)
+
+```json
+{
+  "format": "jaiden",
+  "version": 1,
+  "title": "Mi hoja",
+  "settings": { "...": "ver Settings" },
+  "cells": [
+    { "id": "c1", "type": "markdown", "source": "# Título\nTexto con $x^2$" },
+    { "id": "c2", "type": "math", "source": "f(x) = x^2\ndiff(f(x), x)" }
+  ]
+}
+```
+
+Los resultados no se guardan: se recalculan al abrir.
+Exportar a Markdown: celdas markdown tal cual; celdas math como bloque de código
+` ```nerdamer ` seguido de los resultados en `$$...$$`.
+Los gráficos se exportan como PNG en `<nombre>_archivos/grafico-N.png` y se enlazan
+dentro del bloque de salida. Los PNG se dibujan con el mismo renderer que la
+pantalla (`src/lib/ui/plotRender.ts`).
+Exportar PDF: estilos `@media print` + clase `printing` en `<html>`; los canvas de
+gráficos se reemplazan por `<img>` en alta resolución durante la exportación.
+Importar Markdown: inverso (bloques ` ```nerdamer ` → celdas math, el resto → markdown).
+
+## Settings
+
+```ts
+interface Settings {
+  showDecimal: boolean;      // mostrar aproximación decimal junto al resultado exacto
+  precision: number;         // dígitos significativos del decimal (default 10)
+  plotSamples: number;       // default 1000
+  plotXMin: number;          // default -10 (cuando plot no trae rango)
+  plotXMax: number;          // default 10
+  autoRun: boolean;          // ejecutar celda al salir de ella
+  imaginaryUnit: string;     // símbolo de √−1 (default "i"); se aplica con
+                             // nerdamer.classes.instance.Parser.setImaginary
+                             // (NO importar 'nerdamer/parser': es otra instancia)
+  theme: "dark" | "light";
+}
+```
+
+## Límite de memoria
+
+Configuración **de la aplicación** (no de la hoja): `<app_config_dir>/config.json`
+(`~/.config/com.jaiden.app/config.json` en Linux) con `{ "memoryLimitMb": number | null }`.
+Mínimo 512 MB, máximo la RAM total. Lo gestiona `src-tauri/src/memory.rs`.
+
+- **Aplicación (solo Linux)**: `memory::startup()` corre antes de Tauri. Si el límite
+  configurado difiere del marcador `JAIDEN_MEM_SCOPE` (`none` o MB) con que se lanzó el
+  proceso, hace `exec` de
+  `systemd-run --user --scope --quiet -p MemoryHigh=<90%>M -p MemoryMax=<N>M -- <exe> <args>`
+  (sin límite: mismo comando sin `-p`, que escapa del scope limitado). Los procesos hijos
+  (WebKitWebProcess, red) heredan el cgroup. Guarda anti-bucle: marcador + `JAIDEN_MEM_HOPS`.
+  Si falta `systemd-run`/`systemctl --user`, arranca normal y `get_memory_config` informa `reason`.
+  La decisión es la función pura `memory::decide`.
+- **Comandos**: `get_memory_config`, `set_memory_config(limitMb)` (no reinicia),
+  `get_memory_usage`, `restart_app` (frontend lo invoca tras el diálogo Guardar / No guardar / Cancelar).
+- **Uso**: `memory.current`/`memory.max` del cgroup propio si hay límite; si no, suma de RSS
+  del proceso y descendientes. Un hilo emite el evento `memory-usage` cada 2 s; el frontend
+  avisa una vez al 85 % (se rearma por debajo del 75 %).
+- Si se alcanza el límite, el kernel puede matar el proceso web y la pantalla queda en blanco.

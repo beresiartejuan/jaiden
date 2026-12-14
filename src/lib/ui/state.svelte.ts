@@ -1,0 +1,55 @@
+export const ui = $state({
+  focusId: null as string | null,
+  focusTick: 0,
+  selectedId: null as string | null,
+  /** true while the sheet is being prepared/printed to PDF (markdown cells render, never edit). */
+  printing: false,
+});
+
+export function requestFocus(id: string | null) {
+  ui.focusId = id;
+  ui.focusTick++;
+}
+
+export interface Toast {
+  id: number;
+  kind: "error" | "info" | "success";
+  text: string;
+}
+
+export const toasts = $state<Toast[]>([]);
+let nextToast = 1;
+
+export function showToast(text: string, kind: Toast["kind"] = "info", ms = 5000) {
+  const id = nextToast++;
+  toasts.push({ id, kind, text });
+  setTimeout(() => dismissToast(id), ms);
+}
+
+export function dismissToast(id: number) {
+  const i = toasts.findIndex((t) => t.id === id);
+  if (i >= 0) toasts.splice(i, 1);
+}
+
+export function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+/** Latest `memory-usage` event from Rust (null until the first one arrives). */
+export const mem = $state({ currentMb: null as number | null, limitMb: null as number | null });
+
+let memWarned = false;
+/** One warning at >=85% of the limit; re-armed only after dropping below 75%. */
+export function onMemoryUsage(currentMb: number, limitMb: number | null) {
+  mem.currentMb = currentMb;
+  mem.limitMb = limitMb;
+  if (!limitMb) {
+    memWarned = false;
+    return;
+  }
+  const r = currentMb / limitMb;
+  if (r >= 0.85 && !memWarned) {
+    memWarned = true;
+    showToast("La memoria está al 85% del límite. Guarda tu trabajo.", "error", 8000);
+  } else if (r < 0.75) memWarned = false;
+}

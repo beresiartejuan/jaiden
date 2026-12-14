@@ -1,0 +1,86 @@
+# Hojas y exportación
+
+Una **hoja** es el documento completo: título, celdas y algunos ajustes. Se guarda como un archivo `.jaiden`.
+
+## Abrir y guardar
+
+| Acción | Atajo |
+| --- | --- |
+| Nueva hoja | <kbd>Ctrl</kbd>+<kbd>N</kbd> |
+| Abrir | <kbd>Ctrl</kbd>+<kbd>O</kbd> |
+| Guardar | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
+| Guardar como | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> |
+
+(En macOS, <kbd>⌘</kbd> en lugar de <kbd>Ctrl</kbd>.)
+
+- El **título** de la hoja se edita en la barra superior; un punto junto a él indica que hay **cambios sin guardar**. El título también aparece en la ventana.
+- Si la hoja tiene cambios y intentas abrir otra, crear una nueva o cerrar la ventana, Jaiden pregunta antes de descartar. Al cerrar ofrece *Guardar*, *No guardar* o *Cancelar*.
+- **Guardar** sobre una hoja que nunca se guardó equivale a *Guardar como*. La extensión `.jaiden` se agrega sola.
+- Una hoja importada desde Markdown no se puede sobrescribir como `.md`: al guardar se te pide un nombre `.jaiden`.
+- Al abrir una hoja, se **ejecuta completa** para recalcular los resultados, que nunca se guardan en el archivo.
+
+El formato del archivo es JSON; está descrito en [Formato .jaiden](/referencia/formato-jaiden).
+
+## Exportar a Markdown {#exportar-a-markdown}
+
+Botón **Exportar Markdown** de la barra superior. Genera un archivo `.md` con:
+
+- Las celdas de **texto** tal cual.
+- Cada celda de **cálculo** como un bloque de código <code>```nerdamer</code>, seguido de sus resultados entre las marcas `<!-- output -->` y `<!-- /output -->`, con las fórmulas en `$$...$$`.
+- Una cabecera `<!-- jaiden v1 -->` al principio.
+- Los **gráficos** como imágenes PNG, guardadas en una carpeta junto al archivo, con el nombre `<nombre>_archivos/grafico-N.png` (numerados desde 1), y enlazadas con rutas relativas. Las carpetas se crean si no existen.
+- Los errores como citas (`> ⚠️ Línea N: mensaje`).
+
+Un ejemplo de lo que se escribe:
+
+````markdown
+<!-- jaiden v1 -->
+
+# Mi hoja
+
+```nerdamer
+f(x) = x^3 - 3*x
+diff(f(x), x)
+plot(f(x), x, -3, 3)
+```
+
+<!-- output -->
+$$ f\left(x\right) = x^{3}-3 \cdot x $$
+
+$$ \frac{d}{dx} f\left(x\right) = 3 \cdot x^{2}-3 $$
+
+![Gráfico de f(x)](mi-hoja_archivos/grafico-1.png)
+<!-- /output -->
+````
+
+::: tip Compartir el resultado
+Lleva el `.md` **junto con** la carpeta `_archivos` si quieres que las imágenes se vean.
+:::
+
+### Importar Markdown
+
+Con **Abrir** puedes elegir un archivo `.md` o `.markdown`. Jaiden hace la operación inversa:
+
+- Cada bloque <code>```nerdamer</code> (o <code>```math-cell</code>) pasa a ser una celda de **cálculo**.
+- Los bloques `<!-- output -->…<!-- /output -->` se descartan (los resultados se recalculan).
+- El resto del texto pasa a celdas de **texto**; los demás bloques de código se conservan tal cual.
+- El título de la hoja es el nombre del archivo.
+
+Así puedes escribir una hoja entera en tu editor favorito y abrirla en Jaiden. Se abre como una hoja **sin ruta**: al guardar eliges un archivo `.jaiden`.
+
+## Exportar a PDF
+
+**Ctrl+P** o el botón **Exportar PDF**. Primero eliges dónde guardarlo (la extensión `.pdf` se agrega sola).
+
+Durante la exportación la hoja se muestra en **tema claro** con estilos de impresión, y los gráficos se reemplazan por imágenes de alta resolución para que salgan nítidos.
+
+El comportamiento depende del sistema:
+
+| Sistema | Qué ocurre |
+| --- | --- |
+| **Linux** | El PDF se escribe **directo** en la ruta elegida, sin diálogos, usando la impresión de WebKitGTK («Print to File», papel A4, márgenes de 8 mm). Aparece un aviso con la ruta. |
+| **macOS y Windows** | Se abre el **diálogo de impresión del sistema**; elige «Guardar como PDF». Jaiden te lo recuerda con un aviso. |
+
+::: warning Rutas
+En Linux, la ruta de exportación debe ser absoluta; el diálogo de guardado ya lo garantiza.
+:::

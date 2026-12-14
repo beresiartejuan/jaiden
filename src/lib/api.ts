@@ -1,0 +1,90 @@
+// Typed wrappers for the Tauri commands defined in src-tauri (see docs/ARCHITECTURE.md).
+import { invoke } from "@tauri-apps/api/core";
+
+export interface SampleResult {
+  xs: number[];
+  ys: (number | null)[];
+}
+
+export interface IntegrateResult {
+  value: number;
+  errorEstimate: number;
+}
+
+export function sampleFunction(args: {
+  expr: string;
+  var: string;
+  xMin: number;
+  xMax: number;
+  samples: number;
+  vars: Record<string, number>;
+}): Promise<SampleResult> {
+  return invoke<SampleResult>("sample_function", args);
+}
+
+/** JSON can't carry Infinity, so infinite bounds travel as strings. */
+export type Bound = number | "inf" | "-inf";
+
+export function integrateNumeric(args: {
+  expr: string;
+  var: string;
+  a: Bound;
+  b: Bound;
+  vars: Record<string, number>;
+}): Promise<IntegrateResult> {
+  return invoke<IntegrateResult>("integrate_numeric", args);
+}
+
+export function readSheet(path: string): Promise<string> {
+  return invoke<string>("read_sheet", { path });
+}
+
+export function writeSheet(path: string, contents: string): Promise<void> {
+  return invoke<void>("write_sheet", { path, contents });
+}
+
+/** Writes raw bytes (e.g. a PNG) atomically; creates missing parent folders. Sent as a raw IPC body. */
+export function writeBinary(path: string, bytes: Uint8Array): Promise<void> {
+  return invoke<void>("write_binary", bytes, { headers: { "x-path": encodeURIComponent(path) } });
+}
+
+export interface ExportPdfResult {
+  /** true: the PDF was written to `path`; false: the system print dialog was opened instead. */
+  direct: boolean;
+}
+
+export function exportPdf(path: string): Promise<ExportPdfResult> {
+  return invoke<ExportPdfResult>("export_pdf", { path });
+}
+
+export interface MemoryConfig {
+  /** Saved limit (applies after restart). */
+  limitMb: number | null;
+  supported: boolean;
+  applied: boolean;
+  /** Limit this process is actually running under. */
+  appliedLimitMb: number | null;
+  reason?: string | null;
+  totalRamMb: number;
+}
+
+export interface MemoryUsage {
+  currentMb: number;
+  limitMb: number | null;
+}
+
+export function getMemoryConfig(): Promise<MemoryConfig> {
+  return invoke<MemoryConfig>("get_memory_config");
+}
+
+export function setMemoryConfig(limitMb: number | null): Promise<void> {
+  return invoke<void>("set_memory_config", { limitMb });
+}
+
+export function getMemoryUsage(): Promise<MemoryUsage> {
+  return invoke<MemoryUsage>("get_memory_usage");
+}
+
+export function restartApp(): Promise<void> {
+  return invoke<void>("restart_app");
+}

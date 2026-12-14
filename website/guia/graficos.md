@@ -1,0 +1,64 @@
+# Gráficos
+
+Los gráficos 2D se crean con `plot` en una celda de cálculo. El **muestreo** de las curvas lo hace Rust (rápido, con refinamiento adaptativo) y el **dibujado** se hace en un `canvas` del navegador integrado.
+
+## Sintaxis
+
+```text
+plot(expr1, expr2, ..., variable, xMin, xMax)
+```
+
+```text
+f(x) = x^3 - 3*x
+plot(f(x), diff(f(x), x), x, -3, 3)
+```
+
+- Puedes graficar **varias expresiones** a la vez; cada una tiene su color y aparece en la leyenda (en LaTeX).
+- `variable`, `xMin` y `xMax` van al final. Si omites el rango, se usa el de los [ajustes](/guia/ajustes#graficos) (por defecto $[-10, 10]$); si omites la variable, es `x`.
+- Las funciones definidas con `f(x) = ...` se expanden antes de muestrear, así que `f(x)` funciona dentro de `plot`.
+- Otras variables que aparezcan (por ejemplo `a` en `a*sin(x)`) deben tener un **valor numérico** ya asignado: `a = 2` en una línea anterior.
+- Si una variable tiene el mismo nombre que la de graficación (por ejemplo, definiste `x = 3`), `plot(x^2, x)` igual grafica en función de `x`: el valor asignado se ignora solo para esa instrucción.
+
+Ver todas las formas en la [sintaxis](/guia/sintaxis#plot).
+
+## Interacción
+
+| Gesto | Efecto |
+| --- | --- |
+| Rueda del mouse | Zoom horizontal, centrado en el puntero |
+| Arrastrar | Mover la vista |
+| Doble clic | Restablecer la vista inicial |
+| Pasar el puntero | Muestra la posición y los valores de las curvas |
+| Botón «Restablecer vista» | Igual que el doble clic |
+
+Al hacer zoom o mover, Jaiden **vuelve a muestrear** las curvas en Rust sobre el nuevo rango (con un margen del 25 % a cada lado), así que obtienes detalle real y no una imagen ampliada. El nuevo muestreo ocurre unos instantes después de dejar de mover (con *debounce*).
+
+## Discontinuidades y dominios
+
+El muestreador de Rust detecta puntos donde la función no está definida o no es finita (`1/x` en $0$, `tan(x)` en $\pi/2$, `log(x)` para $x \le 0$, `sqrt` de negativos…). En esos puntos **corta la línea** en lugar de unir los lados con un trazo falso, y refina los bordes del dominio para que la curva llegue hasta donde existe.
+
+```text
+plot(1/x, tan(x), x, -5, 5)
+```
+
+## Exportar a PNG
+
+En la cabecera de cada gráfico hay dos botones:
+
+- **Copiar como imagen**: copia el PNG al portapapeles.
+- **Guardar PNG**: abre el diálogo de guardado (nombre sugerido `grafico.png`).
+
+La imagen se renderiza a 1600×900 con el mismo dibujador de la pantalla y respeta la vista actual (zoom y posición) y el tema activo.
+
+Al [exportar la hoja a Markdown](/guia/hojas-y-exportacion#exportar-a-markdown), todos los gráficos se guardan como PNG automáticamente (con el tema claro).
+
+## Qué funciones se pueden graficar
+
+La expresión se expande con Nerdamer y se pasa a un evaluador numérico en Rust. Ese evaluador soporta números, variables, `+ - * / ^`, paréntesis, las constantes `pi` y `e`, y un conjunto de funciones elementales (trigonométricas, hiperbólicas, exponencial, logaritmos, raíces, redondeos, `gamma`, `erf`, `min`, `max`, `mod`, `atan2`, …). La lista completa está en la [referencia de funciones](/referencia/funciones#graficos-e-integracion-numerica).
+
+Una expresión con funciones que solo existen en el motor simbólico (como `integrate` sin resolver) o con valores complejos **no se puede graficar**, y la celda muestra un error explicativo.
+
+## Límites
+
+- El número de muestras por curva va de 2 a 100 000 (por defecto, 1000; se cambia en los [ajustes](/guia/ajustes#graficos)).
+- Los gráficos son de funciones de **una variable** $y = f(x)$; no hay curvas paramétricas, ni 3D.
