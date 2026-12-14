@@ -31,6 +31,7 @@ futures-util = "0.3.34"
 keyring = "4"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "stream", "gzip", "json"] }
 url = "2"
+flate2 = "1"
 
 # PDF directo en Linux: PrintOperation de WebKitGTK (mismas versiones que usa wry).
 [target.'cfg(target_os = "linux")'.dependencies]

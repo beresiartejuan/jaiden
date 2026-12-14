@@ -134,25 +134,33 @@ pub fn validate_profile(p: &Profile) -> Result<Profile, String> {
     Ok(p)
 }
 
+#[cfg(test)]
 pub fn path_in(dir: &Path) -> std::path::PathBuf {
     dir.join("ai.json")
 }
 
+fn parse_stored(text: &str) -> Option<StoredConfig> {
+    serde_json::from_str(text).ok()
+}
+
+/// Lee `ai.json`. Si está corrupto se aparta (`ai.json.corrupt-<ts>`), se usa `ai.json.bak`
+/// o los valores por defecto, y se encola un aviso para el frontend.
 pub fn read_config(dir: &Path) -> StoredConfig {
-    std::fs::read_to_string(path_in(dir))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default()
+    let rec = crate::config::read_recovering(dir, "ai.json", parse_stored);
+    let cfg = rec.value.unwrap_or_default();
+    if rec.repaired {
+        let _ = write_config(dir, &cfg);
+    }
+    cfg
 }
 
 pub fn write_config(dir: &Path, cfg: &StoredConfig) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("No se pudo crear '{}': {e}", dir.display()))?;
     let mut cfg = cfg.clone();
     for p in &mut cfg.profiles {
         p.has_key = false;
     }
     let json = serde_json::to_string_pretty(&cfg).map_err(|e| e.to_string())?;
-    crate::files::write(&path_in(dir).to_string_lossy(), &json)
+    crate::config::write_with_backup(dir, "ai.json", &json, |t| parse_stored(t).is_some())
 }
 
 /// Inserta o actualiza (id vacío → nuevo id). Devuelve el perfil guardado.
@@ -279,6 +287,32 @@ mod tests {
         let text = std::fs::read_to_string(path_in(&dir)).unwrap();
         assert!(text.contains("\"baseUrl\"") && text.contains("\"authStyle\": \"bearer\""));
         assert_eq!(read_config(&dir).profiles.len(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn corrupt_ai_json_recovers_from_backup_or_defaults() {
+        let _l = crate::config::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = std::env::temp_dir().join(format!("jaiden-ai-corrupt-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut cfg = StoredConfig::default();
+        upsert(&mut cfg, &sample()).unwrap();
+        write_config(&dir, &cfg).unwrap();
+        let mut edit = cfg.clone();
+        edit.profiles[0].model = "otro".into();
+        write_config(&dir, &edit).unwrap(); // .bak = primera versión
+        crate::config::take_warnings();
+        std::fs::write(path_in(&dir), "{{ roto").unwrap();
+        let got = read_config(&dir);
+        assert_eq!(got.profiles.len(), 1);
+        assert_eq!(got.profiles[0].model, "x/y:free");
+        assert!(crate::config::take_warnings().iter().any(|w| w.contains("ai.json") && w.contains("restauró")));
+        assert!(std::fs::read_dir(&dir).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().starts_with("ai.json.corrupt-")));
+        // Sin copia buena → valores por defecto.
+        let _ = std::fs::remove_file(dir.join("ai.json.bak"));
+        std::fs::write(path_in(&dir), "nada").unwrap();
+        assert!(read_config(&dir).profiles.is_empty());
+        assert!(crate::config::take_warnings().iter().any(|w| w.contains("por defecto")));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -26,6 +26,11 @@ export function aiSetKey(profileId: string, key: string | null): Promise<void> {
   return invoke<void>("ai_set_key", { profileId, key });
 }
 
+/** Opt-in: keep keys in `<config>/keys.json` (NOT encrypted, only 0600 permissions). Moves existing keys. */
+export function aiSetKeyFileStorage(enabled: boolean): Promise<void> {
+  return invoke<void>("ai_set_key_file_storage", { enabled });
+}
+
 /** GET {base}/models (openai) or {base}/v1/models (anthropic). Sorted ids. */
 export function aiListModels(profileId: string): Promise<string[]> {
   return invoke<string[]>("ai_list_models", { profileId });

@@ -1,34 +1,25 @@
 //! Límite de memoria de toda la aplicación (proceso Rust + procesos de WebKit).
 //!
-//! Config global en `<app_config_dir>/config.json` (no va en la hoja). En Linux el
+//! Config global en `<app_config_dir>/config.json` (módulo `config`; no va en la hoja). En Linux el
 //! límite se aplica relanzando el proceso dentro de un scope de systemd con cgroup v2
 //! (`MemoryMax`); los procesos hijos (WebKitWebProcess, etc.) heredan el cgroup.
 
-use serde::{Deserialize, Serialize};
+use crate::config;
+use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-pub const MIN_LIMIT_MB: u64 = 512;
+pub const MIN_LIMIT_MB: u64 = config::MIN_LIMIT_MB;
 pub const IDENTIFIER: &str = "com.jaiden.app";
 pub const ENV_MARKER: &str = "JAIDEN_MEM_SCOPE";
 pub const ENV_HOPS: &str = "JAIDEN_MEM_HOPS";
 
 // ---------------------------------------------------------------- config
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
-#[serde(rename_all = "camelCase")]
-pub struct AppConfig {
-    #[serde(default)]
-    pub memory_limit_mb: Option<u64>,
-}
-
-/// Parsea `config.json`. Contenido inválido o límite fuera de rango → sin límite.
-pub fn parse_config(text: &str) -> AppConfig {
-    let mut c: AppConfig = serde_json::from_str(text).unwrap_or_default();
-    if matches!(c.memory_limit_mb, Some(v) if v < MIN_LIMIT_MB) {
-        c.memory_limit_mb = None;
-    }
-    c
+/// Límite configurado de la app (`config.json`): el guardado o, si nunca se configuró,
+/// 1 GB (sin límite si la RAM total no alcanza para 1 GB + 512 MB de margen).
+pub fn configured_limit(dir: &Path) -> Option<u64> {
+    config::load(dir).effective_memory_limit(total_ram_mb())
 }
 
 /// `null` o `MIN_LIMIT_MB..=total_mb`.
@@ -48,18 +39,6 @@ pub fn config_dir_manual() -> Option<PathBuf> {
         _ => PathBuf::from(std::env::var_os("HOME")?).join(".config"),
     };
     Some(base.join(IDENTIFIER))
-}
-
-pub fn read_config(dir: &Path) -> AppConfig {
-    std::fs::read_to_string(dir.join("config.json"))
-        .map(|t| parse_config(&t))
-        .unwrap_or_default()
-}
-
-pub fn write_config(dir: &Path, cfg: &AppConfig) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("No se pudo crear '{}': {e}", dir.display()))?;
-    let json = serde_json::to_string_pretty(cfg).map_err(|e| e.to_string())?;
-    crate::files::write(&dir.join("config.json").to_string_lossy(), &json)
 }
 
 // ---------------------------------------------------------------- /proc y cgroup
@@ -175,7 +154,7 @@ pub fn startup() {
 
     #[cfg(target_os = "linux")]
     {
-        let desired = config_dir_manual().map(|d| read_config(&d)).and_then(|c| c.memory_limit_mb);
+        let desired = config_dir_manual().and_then(|d| configured_limit(&d));
         // Solo comprobamos systemd si realmente hay algo que cambiar.
         let needs = decide(desired, marker_raw.as_deref(), true, hops) != Action::Proceed;
         if needs {
@@ -280,7 +259,7 @@ pub fn usage() -> MemoryUsage {
     }
 }
 
-fn total_ram_mb() -> u64 {
+pub fn total_ram_mb() -> u64 {
     std::fs::read_to_string("/proc/meminfo")
         .ok()
         .and_then(|t| parse_meminfo_total_mb(&t))
@@ -299,7 +278,7 @@ pub fn get_memory_config(app: tauri::AppHandle) -> Result<MemoryConfigInfo, Stri
     let supported = cfg!(target_os = "linux");
     let st = status();
     Ok(MemoryConfigInfo {
-        limit_mb: read_config(&config_dir(&app)?).memory_limit_mb,
+        limit_mb: configured_limit(&config_dir(&app)?),
         supported,
         applied: supported && st.reason.is_none(),
         applied_limit_mb: st.applied_limit_mb,
@@ -311,7 +290,11 @@ pub fn get_memory_config(app: tauri::AppHandle) -> Result<MemoryConfigInfo, Stri
 #[tauri::command]
 pub fn set_memory_config(app: tauri::AppHandle, limit_mb: Option<u64>) -> Result<(), String> {
     let limit = validate_limit(limit_mb, total_ram_mb())?;
-    write_config(&config_dir(&app)?, &AppConfig { memory_limit_mb: limit })
+    config::update(&config_dir(&app)?, |c| {
+        c.memory_limit_mb = Some(limit);
+        Ok(())
+    })
+    .map(|_| ())
 }
 
 #[tauri::command]
@@ -338,15 +321,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn config_parsing() {
-        assert_eq!(parse_config(r#"{"memoryLimitMb": 2048}"#).memory_limit_mb, Some(2048));
-        assert_eq!(parse_config(r#"{"memoryLimitMb": null}"#).memory_limit_mb, None);
-        assert_eq!(parse_config("{}").memory_limit_mb, None);
-        assert_eq!(parse_config("basura").memory_limit_mb, None);
-        assert_eq!(parse_config(r#"{"memoryLimitMb": 100}"#).memory_limit_mb, None);
-    }
-
-    #[test]
     fn validation() {
         assert_eq!(validate_limit(None, 8000), Ok(None));
         assert_eq!(validate_limit(Some(512), 8000), Ok(Some(512)));
@@ -356,10 +330,21 @@ mod tests {
     }
 
     #[test]
-    fn config_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("jaiden-cfg-{}", std::process::id()));
-        write_config(&dir, &AppConfig { memory_limit_mb: Some(1024) }).unwrap();
-        assert_eq!(read_config(&dir).memory_limit_mb, Some(1024));
+    fn default_limit_is_one_gb_unless_configured() {
+        let dir = std::env::temp_dir().join(format!("jaiden-mem-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let eff = |t: &str, ram: u64| {
+            std::fs::write(dir.join("config.json"), t).unwrap();
+            config::load(&dir).effective_memory_limit(ram)
+        };
+        assert_eq!(eff("{}", 16000), Some(1024), "nunca configurado");
+        assert_eq!(eff(r#"{"schemaVersion":2}"#, 16000), Some(1024));
+        assert_eq!(eff("{}", 1000), None, "RAM insuficiente");
+        assert_eq!(eff(r#"{"schemaVersion":2,"memoryLimitMb":null}"#, 16000), None, "null explícito");
+        assert_eq!(eff(r#"{"schemaVersion":2,"memoryLimitMb":2048}"#, 16000), Some(2048));
+        assert_eq!(eff("basura", 16000), Some(1024), "corrupto → por defecto");
+        assert_eq!(configured_limit(&dir.join("no-existe")).is_some(), total_ram_mb() >= 1536);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

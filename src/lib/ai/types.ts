@@ -31,8 +31,11 @@ export interface AiProfile {
 export interface AiConfig {
   profiles: AiProfile[];
   activeProfileId: string | null;
-  /** Where keys live: "keyring" (OS keychain) or "memory" (no keyring available; lost on exit). */
-  keyStorage: "keyring" | "memory";
+  /**
+   * Where keys live: "keyring" (OS keychain), "file" (opt-in keys.json, unencrypted, 0600)
+   * or "memory" (no keyring available; lost on exit).
+   */
+  keyStorage: "keyring" | "file" | "memory";
 }
 
 export interface AiChatMessage {

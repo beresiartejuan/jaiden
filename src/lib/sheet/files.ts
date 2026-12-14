@@ -40,16 +40,16 @@ export async function openSheetDialog(): Promise<{
   return { sheet: parseSheet(text), path, kind: "jaiden" };
 }
 
-/** Writes the sheet as .jaiden JSON. Refuses Markdown paths so a .md file is never overwritten with JSON. */
-export async function saveSheet(sheet: Sheet, path: string): Promise<void> {
+/** Writes the sheet as .jaiden JSON (gzip + compact when `compress`). Refuses Markdown paths so a .md file is never overwritten with JSON. */
+export async function saveSheet(sheet: Sheet, path: string, compress = false): Promise<void> {
   if (MARKDOWN_EXT_RE.test(path)) {
     throw new Error('Esta hoja se guarda como .jaiden. Usa "Guardar como" para elegir otro archivo.');
   }
-  await writeSheet(path, serializeSheet(sheet));
+  await writeSheet(path, serializeSheet(sheet, compress), compress);
 }
 
 /** Asks for a path, saves the sheet there (.jaiden extension enforced) and returns it; null if cancelled. */
-export async function saveSheetAsDialog(sheet: Sheet, defaultName?: string): Promise<string | null> {
+export async function saveSheetAsDialog(sheet: Sheet, defaultName?: string, compress = false): Promise<string | null> {
   const selected = await save({
     title: "Guardar hoja como",
     defaultPath: withExtension(sanitizeFileName(defaultName ?? sheet.title), JAIDEN_EXT),
@@ -58,7 +58,7 @@ export async function saveSheetAsDialog(sheet: Sheet, defaultName?: string): Pro
   if (!selected) return null;
 
   const path = withExtension(selected, JAIDEN_EXT);
-  await saveSheet(sheet, path);
+  await saveSheet(sheet, path, compress);
   return path;
 }
 
@@ -96,7 +96,8 @@ export async function exportMarkdownDialog(
       }
     }
   }
-  await writeSheet(path, exportMarkdown(sheet, outputs, { plotImage: (id, i) => images.get(`${id}:${i}`) }));
+  // Markdown is never compressed.
+  await writeSheet(path, exportMarkdown(sheet, outputs, { plotImage: (id, i) => images.get(`${id}:${i}`) }), false);
   return path;
 }
 

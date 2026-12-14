@@ -113,7 +113,15 @@ describe("saveSheet", () => {
 
     await saveSheet(sampleSheet(), "/x/Mi hoja.jaiden");
 
-    expect(writeMock).toHaveBeenCalledWith("/x/Mi hoja.jaiden", serializeSheet(sampleSheet()));
+    expect(writeMock).toHaveBeenCalledWith("/x/Mi hoja.jaiden", serializeSheet(sampleSheet()), false);
+  });
+
+  it("sends pretty JSON uncompressed by default and compact JSON when compressing", async () => {
+    writeMock.mockResolvedValue(undefined);
+    await saveSheet(sampleSheet(), "/x/a.jaiden", true);
+    expect(writeMock).toHaveBeenLastCalledWith("/x/a.jaiden", JSON.stringify(JSON.parse(serializeSheet(sampleSheet()))), true);
+    await saveSheet(sampleSheet(), "/x/a.jaiden", false);
+    expect(writeMock.mock.calls.at(-1)?.[1]).toContain("\n  ");
   });
 
   it("refuses to overwrite a Markdown file with JSON", async () => {
@@ -137,7 +145,16 @@ describe("saveSheetAsDialog", () => {
       }),
     );
     expect(path).toBe("/home/ana/nueva.jaiden");
-    expect(writeMock).toHaveBeenCalledWith("/home/ana/nueva.jaiden", serializeSheet(sampleSheet()));
+    expect(writeMock).toHaveBeenCalledWith("/home/ana/nueva.jaiden", serializeSheet(sampleSheet()), false);
+  });
+
+  it("sends compact JSON with compress=true when compressing", async () => {
+    saveMock.mockResolvedValue("/home/ana/c.jaiden");
+    writeMock.mockResolvedValue(undefined);
+    await saveSheetAsDialog(sampleSheet(), "x", true);
+    const compact = serializeSheet(sampleSheet(), true);
+    expect(compact).not.toContain("\n");
+    expect(writeMock).toHaveBeenCalledWith("/home/ana/c.jaiden", compact, true);
   });
 
   it("keeps an existing .jaiden extension", async () => {

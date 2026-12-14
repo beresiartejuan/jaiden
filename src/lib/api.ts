@@ -1,5 +1,6 @@
 // Typed wrappers for the Tauri commands defined in src-tauri (see docs/ARCHITECTURE.md).
 import { invoke } from "@tauri-apps/api/core";
+import type { AppConfig } from "./types";
 
 export interface SampleResult {
   xs: number[];
@@ -61,8 +62,23 @@ export function readSheet(path: string): Promise<string> {
   return invoke<string>("read_sheet", { path });
 }
 
-export function writeSheet(path: string, contents: string): Promise<void> {
-  return invoke<void>("write_sheet", { path, contents });
+/** `compress`: gzip the contents (send compact JSON in that case). Never for Markdown. */
+export function writeSheet(path: string, contents: string, compress = false): Promise<void> {
+  return invoke<void>("write_sheet", { path, contents, compress });
+}
+
+export function getAppConfig(): Promise<AppConfig> {
+  return invoke<AppConfig>("get_app_config");
+}
+
+/** Merges `patch` into config.json and returns the new config. Rejects invalid values. */
+export function setAppConfig(patch: Partial<AppConfig>): Promise<AppConfig> {
+  return invoke<AppConfig>("set_app_config", { patch });
+}
+
+/** Recovery notices (corrupt config.json / ai.json / keys.json). Drained: each is returned once. */
+export function takeConfigWarnings(): Promise<string[]> {
+  return invoke<string[]>("take_config_warnings");
 }
 
 /** Writes raw bytes (e.g. a PNG) atomically; creates missing parent folders. Sent as a raw IPC body. */

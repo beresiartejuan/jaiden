@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
-  import { DEFAULT_SETTINGS, type Settings } from "../types";
+  import { DEFAULT_SETTINGS, type Settings, type ThemePref } from "../types";
+  import { appConfig, updateAppConfig } from "../appConfig.svelte";
   import Modal from "./Modal.svelte";
   import AiSettings from "./AiSettings.svelte";
   import { refreshAiConfig } from "../ai/config.svelte";
@@ -67,8 +68,28 @@
   );
   const fmt = (v: number) => Math.round(v).toLocaleString("es");
 
+  // ---------- Aplicación: tema, compresión, predeterminados ----------
+  async function saveApp(patch: Parameters<typeof updateAppConfig>[0], ok?: string) {
+    try {
+      await updateAppConfig(patch);
+      if (ok) showToast(ok, "success", 2500);
+    } catch (e) {
+      showToast(errMsg(e), "error");
+    }
+  }
+  const themes: { v: ThemePref; l: string }[] = [
+    { v: "dark", l: "Oscuro" },
+    { v: "light", l: "Claro" },
+    { v: "system", l: "Sistema" },
+  ];
+  function useAsDefault() {
+    const { theme: _theme, ...defaults } = $state.snapshot(settings) as Settings;
+    saveApp({ sheetDefaults: defaults }, "Estos ajustes se usarán en las hojas nuevas.");
+  }
+
   function reset() {
-    Object.assign(settings, DEFAULT_SETTINGS);
+    const keepTheme = settings.theme;
+    Object.assign(settings, DEFAULT_SETTINGS, { theme: keepTheme });
     unitText = DEFAULT_SETTINGS.imaginaryUnit;
     onchange();
   }
@@ -144,21 +165,35 @@
     <input class="num" type="number" value={settings.plotXMax} onchange={(e) => num("plotXMax", e)} />
   </label>
 
-  <div class="grp">Apariencia</div>
   <div class="row">
-    <span class="lbl"><b>Tema</b><small>Se guarda junto con la hoja.</small></span>
-    <div class="seg">
-      <button class:on={settings.theme === "dark"} onclick={() => { settings.theme = "dark"; onchange(); }}>Oscuro</button>
-      <button class:on={settings.theme === "light"} onclick={() => { settings.theme = "light"; onchange(); }}>Claro</button>
-    </div>
+    <span class="lbl">
+      <b>Usar como predeterminado para hojas nuevas</b>
+      <small>Guarda los ajustes de cálculo y gráficos de arriba como punto de partida de cada hoja nueva (no cambia las hojas existentes).</small>
+    </span>
+    <button class="btn" onclick={useAsDefault}>Usar como predeterminado</button>
   </div>
 
   <div class="grp app">Aplicación</div>
   <p class="scope">Se aplica a toda la aplicación, no se guarda en la hoja.</p>
+  <div class="row">
+    <span class="lbl"><b>Tema</b><small>«Sistema» sigue la apariencia de tu sistema operativo.</small></span>
+    <div class="seg" role="radiogroup" aria-label="Tema">
+      {#each themes as t (t.v)}
+        <button class:on={appConfig.theme === t.v} role="radio" aria-checked={appConfig.theme === t.v} onclick={() => saveApp({ theme: t.v })}>{t.l}</button>
+      {/each}
+    </div>
+  </div>
+  <label class="row">
+    <span class="lbl">
+      <b>Comprimir las hojas al guardar</b>
+      <small>Las hojas .jaiden se guardan en gzip (mucho más pequeñas). Se abren igual, y <code>zcat hoja.jaiden</code> devuelve el JSON. Desactívalo si versionas las hojas con Git: sin comprimir los diffs se leen bien.</small>
+    </span>
+    <input class="sw" type="checkbox" checked={appConfig.compressSheets} onchange={(e) => saveApp({ compressSheets: e.currentTarget.checked })} />
+  </label>
   <label class="row">
     <span class="lbl">
       <b>Limitar memoria</b>
-      <small>Tope de RAM para Jaiden y su motor web (cgroup de systemd). Si se alcanza, el sistema puede cerrar el proceso del motor y la pantalla quedaría en blanco: guarda a menudo.</small>
+      <small>Tope de RAM para Jaiden y su motor web (cgroup de systemd). Por defecto es 1 GB (sin límite si tu equipo tiene menos de 1,5 GB de RAM). Si se alcanza, el sistema puede cerrar el proceso del motor y la pantalla quedaría en blanco: guarda a menudo.</small>
     </span>
     <input
       class="sw"
@@ -264,5 +299,6 @@
   .bar i.warn { background: var(--danger, #e5484d); }
   .status { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
   .status small.err { color: var(--danger, #e5484d); }
+  code { font-family: var(--font-mono); font-size: 12px; }
   .sw:disabled { opacity: 0.45; cursor: not-allowed; }
 </style>
