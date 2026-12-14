@@ -6,13 +6,15 @@
   import { showToast, errMsg } from "../ui/state.svelte";
   import { save } from "@tauri-apps/plugin-dialog";
   import { writeBinary } from "../api";
-  import { PALETTE, renderPlot, cssTheme, type PlotData, type PlotItem, type PlotTransform } from "../ui/plotRender";
+  import { PALETTE, renderPlot, cssTheme, zoomRange, type PlotData, type PlotItem, type PlotTransform } from "../ui/plotRender";
   import { plotKey, registerPlot, plotToPngBlob, plotToPngBytes, currentTheme } from "../ui/plotExport";
 
   let { item, cellId = "", index = 0 }: { item: PlotItem; cellId?: string; index?: number } = $props();
   const key = $derived(plotKey(cellId, index));
 
   const HEIGHT = 330;
+  /** Vertical drag distance (px) that switches a plot from automatic to manual y. */
+  const Y_DRAG_THRESHOLD = 3;
 
   type Data = PlotData;
 
@@ -22,8 +24,12 @@
   let data: Data[] = [];
   let x0 = 0;
   let x1 = 1;
+  /** Automatic y (fit to visible data) or manual [yMin, yMax]. Reactive: drives the toolbar button. */
+  let yAuto = $state(true);
+  let yMin = 0;
+  let yMax = 1;
   let hover: { mx: number; my: number } | null = null;
-  let drag: { px: number; a: number; b: number } | null = null;
+  let drag: { px: number; py: number; a: number; b: number; ya: number; yb: number } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let ver = 0;
   let mounted = false;
@@ -35,6 +41,7 @@
     x0 = item.xMin;
     x1 = item.xMax;
     if (!(x1 > x0)) x1 = x0 + 1;
+    yAuto = true;
     draw();
   }
 
@@ -49,7 +56,7 @@
     const ctx = canvas.getContext("2d")!;
     tr = renderPlot(
       ctx,
-      { x0, x1, data },
+      { x0, x1, data, yAuto, yMin, yMax },
       { width: w, height: HEIGHT, dpr, theme: cssTheme(canvas), hover: drag ? null : hover },
     );
   }
@@ -85,34 +92,65 @@
     return { mx: e.clientX - r.left, my: e.clientY - r.top };
   }
 
+  /**
+   * Wheel: plain = zoom X around the cursor; Shift = zoom Y only; Ctrl/Cmd (also trackpad pinch,
+   * which the browser reports as ctrlKey wheel events) = zoom both axes. Zooming Y makes it manual.
+   */
   function onwheel(e: WheelEvent) {
-    e.preventDefault();
-    const { mx } = localX(e);
-    const frac = Math.min(1, Math.max(0, (mx - tr.padL) / tr.pw));
-    const xc = x0 + frac * (x1 - x0);
-    const f = Math.exp(Math.max(-200, Math.min(200, e.deltaY)) * 0.0015);
-    let span = (x1 - x0) * f;
-    span = Math.min(1e9, Math.max(1e-9, span));
-    x0 = xc - frac * span;
-    x1 = x0 + span;
+    e.preventDefault(); // also stops Ctrl+wheel from page-zooming the webview
+    const ctrl = e.ctrlKey || e.metaKey;
+    const zoomX = ctrl || !e.shiftKey;
+    const zoomY = ctrl || e.shiftKey;
+    // Some platforms turn Shift+wheel into horizontal scrolling (deltaY 0, deltaX set).
+    let d = e.shiftKey && e.deltaY === 0 ? e.deltaX : e.deltaY;
+    if (e.deltaMode === 1) d *= 16; // line units
+    if (!d) return;
+    const f = Math.exp(Math.max(-200, Math.min(200, d)) * 0.0015);
+    const { mx, my } = localX(e);
+    const fx = (mx - tr.padL) / tr.pw;
+    const fy = (tr.padT + tr.ph - my) / tr.ph; // fraction from the bottom edge
+    if (zoomX) {
+      [x0, x1] = zoomRange(x0, x1, fx, f);
+      scheduleResample();
+    }
+    if (zoomY) {
+      // Start from the range currently shown, so the anchor stays under the cursor.
+      [yMin, yMax] = zoomRange(tr.y0, tr.y1, fy, f);
+      yAuto = false;
+    }
     draw();
-    scheduleResample();
   }
 
   function onpointerdown(e: PointerEvent) {
     if (e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
-    drag = { px: e.clientX, a: x0, b: x1 };
+    drag = { px: e.clientX, py: e.clientY, a: x0, b: x1, ya: tr.y0, yb: tr.y1 };
     canvas.style.cursor = "grabbing";
   }
 
   function onpointermove(e: PointerEvent) {
     if (drag) {
       const dx = ((e.clientX - drag.px) / tr.pw) * (drag.b - drag.a);
-      x0 = drag.a - dx;
-      x1 = drag.b - dx;
+      const nx0 = drag.a - dx;
+      const nx1 = drag.b - dx;
+      if (nx0 !== x0 || nx1 !== x1) {
+        x0 = nx0;
+        x1 = nx1;
+        scheduleResample();
+      }
+      // A vertical drag on an automatic plot switches to manual, starting from the range on screen.
+      if (yAuto && Math.abs(e.clientY - drag.py) >= Y_DRAG_THRESHOLD) {
+        yAuto = false;
+        drag.ya = tr.y0;
+        drag.yb = tr.y1;
+        drag.py = e.clientY;
+      }
+      if (!yAuto) {
+        const dy = ((e.clientY - drag.py) / tr.ph) * (drag.yb - drag.ya);
+        yMin = drag.ya + dy;
+        yMax = drag.yb + dy;
+      }
       draw();
-      scheduleResample();
     } else {
       hover = localX(e);
       draw();
@@ -126,6 +164,13 @@
 
   function onleave() {
     hover = null;
+    draw();
+  }
+
+  /** Toolbar: return the y axis to automatic fitting. */
+  function autoY() {
+    if (yAuto) return;
+    yAuto = true;
     draw();
   }
 
@@ -178,7 +223,7 @@
     reset();
     const unreg = registerPlot(key, {
       getItem: () => item,
-      getView: () => ({ x0, x1, data }),
+      getView: () => ({ x0, x1, data, yAuto, yMin, yMax }),
     });
     return () => {
       unreg();
@@ -197,7 +242,18 @@
         <span class="chip"><i style="background:{PALETTE[i % PALETTE.length]}"></i><Latex tex={s.latex || s.label} /></span>
       {/each}
     </div>
-    <div class="tools">
+    <div class="tools" class:manual={!yAuto}>
+      <button
+        class="yauto"
+        class:on={yAuto}
+        onclick={autoY}
+        aria-pressed={yAuto}
+        title="Ajuste automático del eje Y"
+        aria-label="Ajuste automático del eje Y"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg>
+        <span>Y auto</span>
+      </button>
       <button onclick={reset} title="Restablecer vista (doble clic)" aria-label="Restablecer vista"><Icon name="reset" size={15} /></button>
       <button onclick={copyPng} title="Copiar como imagen" aria-label="Copiar como imagen"><Icon name="copy" size={15} /></button>
       <button onclick={savePng} title="Guardar PNG" aria-label="Guardar PNG"><Icon name="image" size={15} /></button>
@@ -208,6 +264,7 @@
       bind:this={canvas}
       data-plot-key={key}
       style="height:{HEIGHT}px"
+      title="Rueda: zoom en X · Mayús+rueda: zoom en Y · Ctrl+rueda: zoom en X e Y · Arrastrar: desplazar · Doble clic: restablecer"
       {onpointerdown}
       {onpointermove}
       {onpointerup}
@@ -224,10 +281,12 @@
   .legend { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
   .chip { display: inline-flex; align-items: center; gap: 7px; padding: 2px 10px; border-radius: 999px; background: var(--surface-3); font-size: 13px; }
   .chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
-  .tools { display: flex; gap: 2px; opacity: 0.55; transition: opacity var(--t); }
-  .plot:hover .tools { opacity: 1; }
+  .tools { display: flex; gap: 2px; align-items: center; opacity: 0.55; transition: opacity var(--t); }
+  .plot:hover .tools, .tools.manual { opacity: 1; }
   .tools button { background: none; border: 0; color: var(--fg-2); padding: 5px; border-radius: 7px; display: grid; }
   .tools button:hover { background: var(--surface-3); color: var(--fg); }
+  .tools button.yauto { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1; margin-right: 4px; }
+  .tools button.yauto.on { color: var(--accent-strong); background: var(--accent-soft); }
   .cv { width: 100%; }
   canvas { display: block; width: 100%; cursor: crosshair; touch-action: none; }
 </style>

@@ -31,15 +31,16 @@ export interface PngOptions {
   theme: "light" | "dark";
   /** Draw a canvas legend with the series labels (default true). */
   legend?: boolean;
-  /** Registry key: use that plot's current (zoomed) view if it is mounted. */
+  /** Registry key: use that plot's current view (x/y zoom and pan) if it is mounted. */
   key?: string;
 }
 
 const SCALE = 2;
 
+/** View of a plot that is not mounted: full x range, automatic y range. */
 function defaultView(item: PlotItem): PlotView {
   const x1 = item.xMax > item.xMin ? item.xMax : item.xMin + 1;
-  return { x0: item.xMin, x1, data: item.series.map((s) => ({ xs: s.xs, ys: s.ys })) };
+  return { x0: item.xMin, x1, data: item.series.map((s) => ({ xs: s.xs, ys: s.ys })), yAuto: true };
 }
 
 export async function plotToPngBlob(item: PlotItem, o: PngOptions): Promise<Blob> {

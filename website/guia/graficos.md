@@ -25,13 +25,16 @@ Ver todas las formas en la [sintaxis](/guia/sintaxis#plot).
 
 | Gesto | Efecto |
 | --- | --- |
-| Rueda del mouse | Zoom horizontal, centrado en el puntero |
-| Arrastrar | Mover la vista |
-| Doble clic | Restablecer la vista inicial |
+| Rueda del mouse | Zoom horizontal (eje X), centrado en el puntero |
+| Mayús + rueda | Zoom vertical (eje Y), centrado en el puntero |
+| Ctrl + rueda (o pellizco en el touchpad) | Zoom en ambos ejes |
+| Arrastrar | Mover la vista (en vertical, pasa el eje Y a modo manual) |
+| Doble clic | Restablecer la vista inicial (X original e Y automático) |
+| Botón «Y auto» | Vuelve a ajustar el eje Y automáticamente a los datos visibles |
 | Pasar el puntero | Muestra la posición y los valores de las curvas |
 | Botón «Restablecer vista» | Igual que el doble clic |
 
-Al hacer zoom o mover, Jaiden **vuelve a muestrear** las curvas en Rust sobre el nuevo rango (con un margen del 25 % a cada lado), así que obtienes detalle real y no una imagen ampliada. El nuevo muestreo ocurre unos instantes después de dejar de mover (con *debounce*).
+Al hacer zoom o mover, Jaiden **vuelve a muestrear** las curvas en Rust sobre el nuevo rango (con un margen del 25 % a cada lado), así que obtienes detalle real y no una imagen ampliada. El zoom o desplazamiento solo en el eje Y no vuelve a muestrear: redibuja con los puntos que ya hay. El nuevo muestreo ocurre unos instantes después de dejar de mover (con *debounce*).
 
 ## Discontinuidades y dominios
 

@@ -34,7 +34,9 @@ En macOS, <kbd>Ctrl</kbd> equivale a <kbd>⌘</kbd>.
 
 | Gesto | Acción |
 | --- | --- |
-| Rueda | Zoom |
+| Rueda | Zoom en X |
+| Mayús + rueda | Zoom en Y |
+| Ctrl + rueda | Zoom en ambos ejes |
 | Arrastrar | Mover |
 | Doble clic | Restablecer vista |
 

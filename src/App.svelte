@@ -39,7 +39,7 @@
       newCell("math", "# Integral numérica (el integrando de Gauss)\nnintegrate(e^(-x^2), x, -inf, inf)"),
       newCell(
         "markdown",
-        "## Atajos\n\n- **Shift+Enter**: ejecuta la celda y pasa a la siguiente\n- **Ctrl+Enter**: ejecuta y permanece en la celda\n- **Alt+Enter**: ejecuta e inserta una celda debajo\n- **Ctrl+Shift+Enter**: ejecuta toda la hoja\n- **Ctrl+S** guarda, **Ctrl+P** exporta a PDF, **Ctrl+O** abre, **Ctrl+N** crea una hoja nueva\n- En los gráficos: rueda para acercar, arrastra para mover, doble clic para restablecer\n\nHaz doble clic en un texto para editarlo; **Esc** o **Shift+Enter** lo renderiza.",
+        "## Atajos\n\n- **Shift+Enter**: ejecuta la celda y pasa a la siguiente\n- **Ctrl+Enter**: ejecuta y permanece en la celda\n- **Alt+Enter**: ejecuta e inserta una celda debajo\n- **Ctrl+Shift+Enter**: ejecuta toda la hoja\n- **Ctrl+S** guarda, **Ctrl+P** exporta a PDF, **Ctrl+O** abre, **Ctrl+N** crea una hoja nueva\n- En los gráficos: rueda para acercar en X, **Mayús+rueda** en Y, **Ctrl+rueda** en ambos ejes, arrastra para mover, doble clic para restablecer\n\nHaz doble clic en un texto para editarlo; **Esc** o **Shift+Enter** lo renderiza.",
       ),
     ];
     return s;
@@ -56,16 +56,10 @@
   let gen = 0;
   let queue: Promise<void> = Promise.resolve();
   let showSettings = $state(false);
-  let confirm = $state<{
-    title?: string;
-    message: string;
-    confirmLabel?: string;
-    altLabel?: string;
-    onalt?: () => void;
-    resolve: (ok: boolean) => void;
-  } | null>(null);
+  type SaveChoice = "save" | "discard" | "cancel";
+  let confirm = $state<{ title: string; message: string; resolve: (choice: SaveChoice) => void } | null>(null);
   let restarting = false; // app restart in progress: let the window close
-  let closing = false; // a close-request flow (ask + save/discard) is in progress
+  let busy = false; // an unsaved-changes flow (ask + save) is in progress: no second one may start
 
   const anyRunning = $derived(Object.keys(running).length > 0);
   const snap = () => $state.snapshot(sheet) as Sheet;
@@ -148,28 +142,47 @@
   }
 
   // ---------- Archivo ----------
-  function confirmDiscard(): Promise<boolean> {
-    if (!dirty) return Promise.resolve(true);
-    if (confirm) return Promise.resolve(false); // another dialog is already open
+  /** Shows the Guardar / No guardar / Cancelar dialog. Escape and the close X resolve "cancel". */
+  function askSaveChanges(): Promise<SaveChoice> {
     return new Promise((resolve) => {
       confirm = {
-        message: "La hoja tiene cambios sin guardar. Si continúas, se perderán.",
-        resolve: (ok) => {
+        title: "¿Guardar los cambios?",
+        message: `"${sheet.title || "Sin título"}" tiene cambios sin guardar.`,
+        resolve: (choice) => {
           confirm = null;
-          resolve(ok);
+          resolve(choice);
         },
       };
     });
   }
 
+  /**
+   * Shared guard for Nuevo, Abrir, window close and restart.
+   * true = the caller may proceed (not dirty, "No guardar", or "Guardar" and the save succeeded).
+   * false = cancelled, save failed/cancelled, or another unsaved-changes flow is already running.
+   */
+  async function resolveUnsaved(): Promise<boolean> {
+    if (busy || confirm) return false;
+    if (!dirty) return true;
+    busy = true;
+    try {
+      const choice = await askSaveChanges();
+      if (choice === "cancel") return false;
+      if (choice === "discard") return true;
+      return await doSave();
+    } finally {
+      busy = false;
+    }
+  }
+
   async function doNew() {
-    if (!(await confirmDiscard())) return;
+    if (!(await resolveUnsaved())) return;
     loadSheet(newSheet("Sin título"), null, false);
     if (sheet.cells.length === 0) sheet.cells.push(newCell("math"));
   }
 
   async function doOpen() {
-    if (!(await confirmDiscard())) return;
+    if (!(await resolveUnsaved())) return;
     try {
       const r = await openSheetDialog();
       if (!r) return;
@@ -209,29 +222,8 @@
   }
 
   // ---------- Cierre de ventana (X, Alt+F4, cierre del SO) ----------
-  function askSaveBeforeClose(): Promise<"save" | "discard" | "cancel"> {
-    return new Promise((resolve) => {
-      confirm = {
-        title: "¿Guardar los cambios?",
-        message: `"${sheet.title || "Sin título"}" tiene cambios sin guardar.`,
-        confirmLabel: "Guardar",
-        altLabel: "No guardar",
-        resolve: (ok) => {
-          confirm = null;
-          resolve(ok ? "save" : "cancel");
-        },
-        onalt: () => {
-          confirm = null;
-          resolve("discard");
-        },
-      };
-    });
-  }
-
   async function closeFlow() {
-    const choice = await askSaveBeforeClose();
-    if (choice === "cancel") return;
-    if (choice === "save" && !(await doSave())) return; // cancelled or failed: stay open
+    if (!(await resolveUnsaved())) return; // cancelled or save failed: stay open
     try {
       // destroy() does not re-emit close-requested, so this cannot loop.
       await getCurrentWindow().destroy();
@@ -242,36 +234,26 @@
 
   /** Restart (apply a new memory limit) through the same Guardar / No guardar / Cancelar flow. */
   async function doRestart() {
-    if (closing || confirm) return;
-    closing = true;
+    if (busy || confirm) return;
     try {
-      if (dirty) {
-        const choice = await askSaveBeforeClose();
-        if (choice === "cancel") return;
-        if (choice === "save" && !(await doSave())) return;
-      }
+      if (!(await resolveUnsaved())) return;
       restarting = true; // app.restart() does not go through the close flow, but be safe
       await restartApp();
     } catch (e) {
       restarting = false;
       showToast(errMsg(e), "error");
-    } finally {
-      closing = false;
     }
   }
 
   function onWindowCloseRequested(event: CloseRequestedEvent) {
     if (restarting) return;
-    if (closing || confirm) {
+    if (busy || confirm) {
       event.preventDefault(); // already asking the user
       return;
     }
     if (!dirty) return; // nothing unsaved: let the window close
     event.preventDefault();
-    closing = true;
-    closeFlow().finally(() => {
-      closing = false;
-    });
+    closeFlow();
   }
 
   async function doExport() {
@@ -419,7 +401,7 @@
       else if (k === "enter" && e.shiftKey) fn = runAll;
       if (fn) {
         e.preventDefault();
-        fn();
+        if (!busy && !confirm) fn(); // never stack a second dialog or save flow
       }
     };
     window.addEventListener("keydown", onkey, true);
@@ -494,14 +476,7 @@
   <SettingsModal settings={sheet.settings} onclose={() => (showSettings = false)} onchange={() => (dirty = true)} onrestart={doRestart} />
 {/if}
 {#if confirm}
-  <ConfirmDialog
-    message={confirm.message}
-    onresult={confirm.resolve}
-    title={confirm.title}
-    confirmLabel={confirm.confirmLabel}
-    altLabel={confirm.altLabel}
-    onalt={confirm.onalt}
-  />
+  <ConfirmDialog title={confirm.title} message={confirm.message} onchoose={confirm.resolve} />
 {/if}
 <Toasts />
 

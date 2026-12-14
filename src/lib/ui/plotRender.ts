@@ -4,12 +4,24 @@ import type { OutputItem } from "../types";
 export type PlotItem = Extract<OutputItem, { kind: "plot" }>;
 export type PlotData = { xs: number[]; ys: (number | null)[] };
 
-/** Current view of a plot: x range plus the sampled data (may extend beyond the range). */
+/**
+ * Current view of a plot: x range plus the sampled data (may extend beyond the range).
+ * The y range is automatic (fitted to the visible data) unless `yAuto` is false, in which
+ * case [yMin, yMax] is used.
+ */
 export interface PlotView {
   x0: number;
   x1: number;
   data: PlotData[];
+  yAuto?: boolean;
+  yMin?: number;
+  yMax?: number;
 }
+
+/** Smallest allowed span, relative to max(1, |bound|). */
+export const MIN_SPAN_REL = 1e-12;
+/** Largest allowed span (absolute). */
+export const MAX_SPAN = 1e12;
 
 export interface PlotTheme {
   /** Fill color; null = transparent (on-screen, the card shows through). */
@@ -107,6 +119,72 @@ function fmt(v: number, step: number): string {
   return v.toFixed(dec);
 }
 
+function clampSpan(span: number, scale: number): number {
+  return Math.min(MAX_SPAN, Math.max(MIN_SPAN_REL * scale, span));
+}
+
+/**
+ * Orders the bounds and widens/narrows the span to the allowed limits.
+ * Returns null if a bound is not finite.
+ */
+export function normalizeRange(lo: number, hi: number): [number, number] | null {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
+  if (hi < lo) [lo, hi] = [hi, lo];
+  const scale = Math.max(1, Math.abs(lo), Math.abs(hi));
+  const span = clampSpan(hi - lo, scale);
+  if (span === hi - lo) return [lo, hi];
+  const c = (lo + hi) / 2;
+  return [c - span / 2, c + span / 2];
+}
+
+/**
+ * Zooms [lo, hi] by `factor` (<1 zooms in, >1 zooms out) keeping the point at fraction
+ * `frac` (0 = lo, 1 = hi) fixed. Invalid input leaves the range unchanged.
+ */
+export function zoomRange(lo: number, hi: number, frac: number, factor: number): [number, number] {
+  const r = normalizeRange(lo, hi);
+  if (!r || !Number.isFinite(frac) || !Number.isFinite(factor) || factor <= 0) return [lo, hi];
+  const [a, b] = r;
+  const f = Math.min(1, Math.max(0, frac));
+  const scale = Math.max(1, Math.abs(a), Math.abs(b));
+  const span = clampSpan((b - a) * factor, scale);
+  const anchor = a + f * (b - a);
+  const nlo = anchor - f * span;
+  return [nlo, nlo + span];
+}
+
+/** Y range shown for a view: the manual range when `yAuto` is off, otherwise the fitted one. */
+export function viewYRange(view: PlotView): [number, number] {
+  if (view.yAuto === false) {
+    const r = normalizeRange(view.yMin ?? NaN, view.yMax ?? NaN);
+    if (r) return r;
+  }
+  return fitY(view.data, view.x0, view.x1);
+}
+
+/**
+ * Clips the segment (x1,y1)-(x2,y2) to the horizontal band [lo, hi] (in canvas px).
+ * Returns the clipped endpoints [ax, ay, bx, by], or null if nothing is inside the band.
+ */
+export function clipSegmentY(
+  x1: number, y1: number, x2: number, y2: number, lo: number, hi: number,
+): [number, number, number, number] | null {
+  if ((y1 < lo && y2 < lo) || (y1 > hi && y2 > hi)) return null;
+  let t0 = 0;
+  let t1 = 1;
+  const dy = y2 - y1;
+  if (dy !== 0) {
+    let ta = (lo - y1) / dy;
+    let tb = (hi - y1) / dy;
+    if (ta > tb) [ta, tb] = [tb, ta];
+    t0 = Math.max(t0, ta);
+    t1 = Math.min(t1, tb);
+    if (t0 > t1) return null;
+  }
+  const dx = x2 - x1;
+  return [x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy];
+}
+
 /** Y range that fits the data visible in [x0, x1], ignoring extreme outliers. */
 export function fitY(data: PlotData[], x0: number, x1: number): [number, number] {
   const vals: number[] = [];
@@ -162,7 +240,8 @@ function layoutLegend(ctx: CanvasRenderingContext2D, labels: string[], maxW: num
 /** Draws the plot. Pure with respect to component state: everything comes from the arguments. */
 export function renderPlot(ctx: CanvasRenderingContext2D, view: PlotView, o: RenderOptions): PlotTransform {
   const { width, height, dpr, theme } = o;
-  const { x0, x1, data } = view;
+  const { data } = view;
+  const [x0, x1] = normalizeRange(view.x0, view.x1) ?? [0, 1];
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
   if (theme.bg) {
@@ -176,7 +255,7 @@ export function renderPlot(ctx: CanvasRenderingContext2D, view: PlotView, o: Ren
 
   const pw = width - PAD.l - PAD.r;
   const ph = height - padT - PAD.b;
-  const [y0, y1] = fitY(data, x0, x1);
+  const [y0, y1] = viewYRange({ ...view, x0, x1 });
   const tr: PlotTransform = { x0, x1, y0, y1, pw, ph, padL: PAD.l, padT };
   const tx = (x: number) => PAD.l + ((x - x0) / (x1 - x0)) * pw;
   const ty = (y: number) => padT + (1 - (y - y0) / (y1 - y0)) * ph;
@@ -248,11 +327,18 @@ export function renderPlot(ctx: CanvasRenderingContext2D, view: PlotView, o: Ren
   ctx.lineWidth = 2;
   const top = padT;
   const bot = padT + ph;
+  // Segments are clipped to a band one plot-height above and below the plot before
+  // drawing, so far-off-screen values (deep zoom) keep canvas coordinates numerically sane.
+  const bandLo = top - ph;
+  const bandHi = bot + ph;
   data.forEach((d, si) => {
     ctx.strokeStyle = PALETTE[si % PALETTE.length];
     ctx.beginPath();
     let pen = false;
-    let prev = 0;
+    let prevX = 0;
+    let prevY = 0;
+    let endX = NaN;
+    let endY = NaN;
     for (let i = 0; i < d.xs.length; i++) {
       const y = d.ys[i];
       if (y == null || !isFinite(y)) {
@@ -261,10 +347,25 @@ export function renderPlot(ctx: CanvasRenderingContext2D, view: PlotView, o: Ren
       }
       const px = tx(d.xs[i]);
       const py = ty(y);
-      if (pen && !((prev < top && py > bot) || (prev > bot && py < top))) ctx.lineTo(px, py);
-      else ctx.moveTo(px, py);
+      if (pen && !((prevY < top && py > bot) || (prevY > bot && py < top))) {
+        const c = clipSegmentY(prevX, prevY, px, py, bandLo, bandHi);
+        if (c) {
+          if (c[0] !== endX || c[1] !== endY) ctx.moveTo(c[0], c[1]);
+          ctx.lineTo(c[2], c[3]);
+          endX = c[2];
+          endY = c[3];
+        } else {
+          endX = NaN;
+          endY = NaN;
+        }
+      } else {
+        // Break: the next visible segment starts with its own moveTo.
+        endX = NaN;
+        endY = NaN;
+      }
       pen = true;
-      prev = py;
+      prevX = px;
+      prevY = py;
     }
     ctx.stroke();
   });
