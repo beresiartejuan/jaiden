@@ -50,9 +50,24 @@
     if (mounted) reset();
   });
 
+  /** Only plots near the viewport are drawn; the rest are marked dirty and drawn when they scroll into view. */
+  let visible = true;
+  let dirty = false;
+
   function draw() {
     if (!canvas || w < 20) return;
+    if (!visible) {
+      dirty = true;
+      return;
+    }
+    dirty = false;
     const dpr = window.devicePixelRatio || 1;
+    const cw = Math.round(w * dpr);
+    const ch = Math.round(HEIGHT * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
     const ctx = canvas.getContext("2d")!;
     tr = renderPlot(
       ctx,
@@ -207,16 +222,28 @@
 
   onMount(() => {
     mounted = true;
+    // Resize notifications are coalesced to one redraw per frame.
+    let roFrame = 0;
+    let pendingW = w;
     const ro = new ResizeObserver((entries) => {
-      const nw = Math.floor(entries[0].contentRect.width);
-      if (nw === w) return;
-      w = nw;
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(HEIGHT * dpr);
-      draw();
+      pendingW = Math.floor(entries[entries.length - 1].contentRect.width);
+      if (roFrame) return;
+      roFrame = requestAnimationFrame(() => {
+        roFrame = 0;
+        if (pendingW === w) return;
+        w = pendingW;
+        draw();
+      });
     });
     ro.observe(wrap);
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries[entries.length - 1].isIntersecting;
+        if (visible && dirty) draw();
+      },
+      { rootMargin: "300px 0px" },
+    );
+    io.observe(wrap);
     const mo = new MutationObserver(() => draw());
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     canvas.addEventListener("wheel", onwheel, { passive: false });
@@ -228,6 +255,8 @@
     return () => {
       unreg();
       ro.disconnect();
+      io.disconnect();
+      if (roFrame) cancelAnimationFrame(roFrame);
       mo.disconnect();
       clearTimeout(timer);
       canvas.removeEventListener("wheel", onwheel);

@@ -116,7 +116,11 @@
   .cell {
     position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     transition: border-color var(--t), box-shadow var(--t), background-color 240ms var(--ease); outline: none; overflow: hidden;
+    /* Off-screen cells skip style/layout/paint; the remembered size (`auto`) keeps the scrollbar stable. */
+    content-visibility: auto; contain-intrinsic-size: auto 140px;
   }
+  .cell.markdown { contain-intrinsic-size: auto 70px; }
+  @media print { .cell { content-visibility: visible; } }
   .cell.flash { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); animation: flash 1.8s var(--ease); }
   .cell.markdown { background: transparent; border-color: transparent; }
   .cell:hover { border-color: var(--border-strong); }

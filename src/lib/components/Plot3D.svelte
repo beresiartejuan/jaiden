@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import Latex from "./Latex.svelte";
   import Icon from "./Icon.svelte";
   import { showToast, errMsg } from "../ui/state.svelte";
@@ -8,47 +8,95 @@
   import { PALETTE } from "../ui/plotRender";
   import { GRADIENT, type Plot3DItem } from "../ui/plot3d";
   import { plotKey, registerPlot3D, currentTheme } from "../ui/plotExport";
-  import type { Scene3D } from "../ui/plot3dScene";
+  import type { Scene3D, SceneView } from "../ui/plot3dScene";
+  import { acquireLive, releaseLive, touchLive } from "../ui/plot3dPool";
 
   let { item, cellId = "", index = 0 }: { item: Plot3DItem; cellId?: string; index?: number } = $props();
   const key = $derived(plotKey(cellId, index));
 
   const HEIGHT = 380;
 
-  let canvas: HTMLCanvasElement;
+  // Only plots near the viewport own a WebGL context (see plot3dPool); the rest show a PNG snapshot.
+  let canvas = $state<HTMLCanvasElement>();
   let wrap: HTMLDivElement;
   let w = 0;
   let scene: Scene3D | null = null;
   let frame = 0;
   let mounted = false;
   let building = 0;
+  let visible = false;
+  let savedView: SceneView | null = null;
+  let lastSnap = "";
+  let snapTimer: ReturnType<typeof setTimeout> | undefined;
+  const uid = `p3d-${Math.random().toString(36).slice(2)}`;
   let wireframe = $state(false);
   let loadError = $state("");
+  /** True while this plot owns a renderer + canvas. */
+  let live = $state(false);
+  /** Bumped to force a fresh <canvas> (a disposed/lost context cannot be reused). */
+  let gen = $state(0);
+  let snapUrl = $state("");
   const several = $derived(item.series.length > 1);
+
+  /** Keeps a recent PNG so the plot can be shown after the renderer is released or its context lost. */
+  function captureSnap() {
+    if (!scene || !canvas) return;
+    try {
+      lastSnap = canvas.toDataURL("image/png");
+    } catch {
+      /* se conserva la anterior */
+    }
+  }
+
+  function noteRendered() {
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(captureSnap, 700);
+  }
 
   function schedule() {
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       scene?.render();
+      noteRendered();
     });
   }
 
   function applySize() {
     if (!scene || w < 20) return;
     scene.resize(w, HEIGHT, window.devicePixelRatio || 1);
+    noteRendered();
   }
 
-  /** (Re)creates the three.js scene for the current item. three.js is loaded on first use. */
+  function onLost(e: Event) {
+    e.preventDefault();
+    deactivate(true); // the GPU dropped our context: fall back to the last snapshot
+  }
+
+  function stopScene() {
+    clearTimeout(snapTimer);
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    if (!scene) return;
+    canvas?.removeEventListener("webglcontextlost", onLost);
+    savedView = scene.getView();
+    scene.dispose();
+    scene = null;
+  }
+
+  /** (Re)creates the three.js scene for the current item on a fresh canvas. three.js loads on first use. */
   async function build() {
     const my = ++building;
-    scene?.dispose();
-    scene = null;
+    stopScene();
+    gen++;
+    await tick();
+    if (my !== building || !mounted || !live || !canvas) return;
     try {
       const { createScene } = await import("../ui/plot3dScene");
-      if (my !== building || !mounted) return;
-      // A lost/disposed context needs a fresh canvas element, so only reuse it for the first scene.
+      if (my !== building || !mounted || !live || !canvas) return;
       scene = createScene(canvas, item, { theme: currentTheme(), wireframe, onInvalidate: schedule });
+      canvas.addEventListener("webglcontextlost", onLost);
+      if (savedView) scene.setView(savedView);
       loadError = "";
       applySize();
     } catch (e) {
@@ -56,9 +104,32 @@
     }
   }
 
+  function activate() {
+    if (live || !mounted) return;
+    live = true;
+    acquireLive(uid, () => deactivate());
+    build();
+  }
+
+  function deactivate(contextLost = false) {
+    if (!live) return;
+    if (!contextLost) captureSnap();
+    building++; // cancels a pending build
+    stopScene();
+    live = false;
+    snapUrl = lastSnap;
+    releaseLive(uid);
+  }
+
   $effect(() => {
     void item;
-    if (mounted) build();
+    if (!mounted) return;
+    if (live) build();
+    else {
+      lastSnap = "";
+      snapUrl = "";
+      if (visible) activate();
+    }
   });
 
   function toggleWire() {
@@ -67,12 +138,21 @@
   }
 
   function reset() {
-    scene?.resetView();
+    if (scene) scene.resetView();
+    else savedView = null;
   }
 
-  function snapshot(width: number, height: number, theme: "light" | "dark"): Promise<Blob> {
-    if (!scene) return Promise.reject(new Error("El gráfico 3D no está disponible."));
-    return scene.snapshot(width, height, theme);
+  /** Exports work for plots without a live renderer too: a temporary offscreen scene is built and freed. */
+  async function snapshot(width: number, height: number, theme: "light" | "dark"): Promise<Blob> {
+    if (scene) return scene.snapshot(width, height, theme);
+    const { createScene } = await import("../ui/plot3dScene");
+    const tmp = createScene(document.createElement("canvas"), item, { theme, wireframe });
+    try {
+      if (savedView) tmp.setView(savedView);
+      return await tmp.snapshot(width, height, theme);
+    } finally {
+      tmp.dispose();
+    }
   }
 
   const snap = (theme: "light" | "dark") => snapshot(1600, 900, theme);
@@ -107,26 +187,48 @@
 
   onMount(() => {
     mounted = true;
+    let roFrame = 0;
+    let pendingW = w;
     const ro = new ResizeObserver((entries) => {
-      const nw = Math.floor(entries[0].contentRect.width);
-      if (nw === w) return;
-      w = nw;
-      applySize();
+      pendingW = Math.floor(entries[entries.length - 1].contentRect.width);
+      if (roFrame) return;
+      roFrame = requestAnimationFrame(() => {
+        roFrame = 0;
+        if (pendingW === w) return;
+        w = pendingW;
+        applySize();
+      });
     });
     ro.observe(wrap);
-    const mo = new MutationObserver(() => scene?.setTheme(currentTheme()));
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries[entries.length - 1].isIntersecting;
+        if (visible) activate();
+        else deactivate();
+      },
+      { rootMargin: "250px 0px" },
+    );
+    io.observe(wrap);
+    const mo = new MutationObserver(() => {
+      scene?.setTheme(currentTheme());
+      if (!live) {
+        // The idle snapshot has the old theme: drop it (placeholder) until the plot is activated again.
+        lastSnap = "";
+        snapUrl = "";
+      }
+    });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const unreg = registerPlot3D(key, { snapshot });
-    build();
     return () => {
       mounted = false;
       building++;
       unreg();
       ro.disconnect();
+      io.disconnect();
       mo.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-      scene?.dispose();
-      scene = null;
+      if (roFrame) cancelAnimationFrame(roFrame);
+      stopScene();
+      releaseLive(uid);
     };
   });
 </script>
@@ -155,14 +257,33 @@
     </div>
   </div>
   <div class="cv" bind:this={wrap}>
-    <canvas
-      bind:this={canvas}
-      data-plot-key={key}
-      style="height:{HEIGHT}px"
-      title="Arrastra para rotar · Rueda: zoom · Clic derecho y arrastra: desplazar · Doble clic: restablecer vista"
-      ondblclick={reset}
-      oncontextmenu={(e) => e.preventDefault()}
-    ></canvas>
+    {#if live}
+      {#key gen}
+        <canvas
+          bind:this={canvas}
+          data-plot-key={key}
+          style="height:{HEIGHT}px"
+          title="Arrastra para rotar · Rueda: zoom · Clic derecho y arrastra: desplazar · Doble clic: restablecer vista"
+          ondblclick={reset}
+          onpointerdown={() => touchLive(uid)}
+          oncontextmenu={(e) => e.preventDefault()}
+        ></canvas>
+      {/key}
+    {:else}
+      <div
+        class="idle"
+        data-plot-key={key}
+        style="height:{HEIGHT}px"
+        role="button"
+        tabindex="0"
+        title="Haz clic para activar el gráfico 3D"
+        onclick={activate}
+        onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), activate())}
+      >
+        {#if snapUrl}<img src={snapUrl} alt="Vista previa del gráfico 3D" />{/if}
+        <span class="activate">Haz clic para activar</span>
+      </div>
+    {/if}
     {#if loadError}<div class="err">{loadError}</div>{/if}
   </div>
   <div class="hint">Arrastra para rotar · rueda para acercar · clic derecho para desplazar</div>
@@ -184,6 +305,11 @@
   .cv { width: 100%; position: relative; }
   canvas { display: block; width: 100%; cursor: grab; touch-action: none; }
   canvas:active { cursor: grabbing; }
+  .idle { position: relative; display: grid; place-items: center; width: 100%; cursor: pointer; border-radius: 8px; outline: none; }
+  .idle img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0.9; }
+  .idle:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+  .activate { position: relative; font-size: 12.5px; color: var(--fg-2); background: var(--surface-3); padding: 3px 12px; border-radius: 999px; }
+  .idle:hover .activate { color: var(--fg); }
   .err { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; color: var(--fg-2); font-size: 13px; }
   .hint { padding: 2px 6px 6px; font-size: 11.5px; color: var(--muted); }
 </style>

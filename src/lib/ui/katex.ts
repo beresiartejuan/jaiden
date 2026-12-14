@@ -16,7 +16,7 @@ export function renderLatex(src: string, display = false): string {
   } catch {
     html = `<code>${esc(src)}</code>`;
   }
-  if (cache.size > 800) cache.clear();
+  if (cache.size > 1500) cache.delete(cache.keys().next().value as string); // oldest first
   cache.set(key, html);
   return html;
 }
