@@ -197,7 +197,7 @@
 </script>
 
 <div class="ai">
-  <p class="scope">Se aplica a toda la aplicación, no se guarda en la hoja. El asistente no ejecuta celdas: solo lee la hoja y propone texto o celdas que vos insertás.</p>
+  <p class="scope">Se aplica a toda la aplicación, no se guarda en la hoja. El asistente no ejecuta celdas: solo lee la hoja y propone texto o celdas que tú insertas.</p>
 
   {#if config}
     <p class="store" class:warn={config.keyStorage !== "keyring"}>
@@ -234,7 +234,7 @@
         <button class="btn sm" onclick={() => open(p)}>Editar</button>
       </div>
     {:else}
-      <p class="muted">Todavía no hay perfiles. Creá uno desde una plantilla.</p>
+      <p class="muted">Todavía no hay perfiles. Crea uno desde una plantilla.</p>
     {/each}
   </div>
 
@@ -274,11 +274,11 @@
 
       <label class="f"><span>Modelo</span>
         <div class="inline">
-          <input type="text" class="mono" list="ai-models" bind:value={draft.model} spellcheck="false" autocomplete="off" placeholder="Elegí uno con «Listar modelos» o escribilo" />
+          <input type="text" class="mono" list="ai-models" bind:value={draft.model} spellcheck="false" autocomplete="off" placeholder="Elige uno con «Listar modelos» o escríbelo" />
           <button type="button" class="btn" disabled={busy !== ""} onclick={listModels}>{busy === "models" ? "Listando…" : "Listar modelos"}</button>
         </div>
         <datalist id="ai-models">{#each models as m (m)}<option value={m}></option>{/each}</datalist>
-        {#if models.length}<small>{models.length} modelos: escribí para filtrar la lista.</small>{/if}
+        {#if models.length}<small>{models.length} modelos: escribe para filtrar la lista.</small>{/if}
       </label>
 
       <div class="two">
@@ -298,7 +298,7 @@
           </div>
         {/each}
         <div><button type="button" class="btn sm" onclick={() => headers.push({ k: "", v: "" })}>+ Añadir cabecera</button></div>
-        <small>No pongas secretos aquí: usá el campo de llave.</small>
+        <small>No pongas secretos aquí: usa el campo de llave.</small>
       </div>
 
       {#if draft.authStyle !== "none"}
@@ -312,7 +312,7 @@
             </div>
           {:else}
             <div class="inline">
-              <input type="password" class="mono" bind:value={keyInput} autocomplete="off" spellcheck="false" placeholder={draft.hasKey ? "Nueva llave" : "Pegá tu llave"} aria-label="Llave de API" />
+              <input type="password" class="mono" bind:value={keyInput} autocomplete="off" spellcheck="false" placeholder={draft.hasKey ? "Nueva llave" : "Pega tu llave"} aria-label="Llave de API" />
               {#if draft.id}
                 <button type="button" class="btn" disabled={!keyInput.trim() || busy !== ""} onclick={saveKey}>Guardar llave</button>
               {/if}

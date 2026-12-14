@@ -5,7 +5,7 @@ import { activeProfile, aiState } from "./config.svelte";
 import type { AiChatEvent, AiChatMessage } from "./types";
 
 export const MAX_HISTORY = 20;
-export const RATE_LIMIT_MESSAGE = "El modelo está saturado o limitado (429). Reintentá en unos segundos o elegí otro modelo.";
+export const RATE_LIMIT_MESSAGE = "El modelo está saturado o limitado (429). Reintenta en unos segundos o elige otro modelo.";
 
 export interface ChatMessage {
   id: number;

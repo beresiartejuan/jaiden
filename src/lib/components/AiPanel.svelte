@@ -115,14 +115,14 @@
   }
 
   const SUGGESTIONS = [
-    "Explicá el resultado de la celda seleccionada",
+    "Explica el resultado de la celda seleccionada",
     "¿Hay errores en la hoja?",
-    "Proponé una celda para graficar f(x)",
+    "Propón una celda para graficar f(x)",
   ];
 
   const emptyText = $derived(
     reason === "no-profile"
-      ? "Conectá un modelo de IA para preguntar sobre tu hoja. Funciona con OpenRouter, OpenAI, Anthropic, Ollama y otros."
+      ? "Conecta un modelo de IA para preguntar sobre tu hoja. Funciona con OpenRouter, OpenAI, Anthropic, Ollama y otros."
       : reason === "no-key"
         ? `El perfil «${profile?.name}» todavía no tiene una llave de API.`
         : reason === "no-model"
@@ -182,7 +182,7 @@
     <div class="list" bind:this={list} onscroll={onScroll} role="log" aria-live="polite" aria-label="Conversación">
       {#if chat.messages.length === 0}
         <div class="hello">
-          <p>Preguntame sobre tu hoja. Puedo explicar resultados, buscar errores y proponer celdas; no ejecuto nada: vos decidís qué insertar.</p>
+          <p>Pregúntame sobre tu hoja. Puedo explicar resultados, buscar errores y proponer celdas; no ejecuto nada: tú decides qué insertar.</p>
           <div class="chips">
             {#each SUGGESTIONS as s (s)}
               <button class="chip" onclick={() => submit(s)}>{s}</button>
@@ -215,7 +215,7 @@
         bind:this={input}
         bind:value={chat.draft}
         rows="1"
-        placeholder="Escribí tu pregunta…  (Enter envía, Shift+Enter nueva línea)"
+        placeholder="Escribe tu pregunta…  (Enter envía, Shift+Enter nueva línea)"
         aria-label="Mensaje para el asistente"
         spellcheck="true"
         onkeydown={onInputKey}
