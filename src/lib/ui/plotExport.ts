@@ -112,7 +112,7 @@ export function currentTheme(): "light" | "dark" {
  */
 export async function preparePlotsForPrint(): Promise<() => void> {
   const undo: (() => void)[] = [];
-  const canvases = document.querySelectorAll<HTMLCanvasElement>("canvas[data-plot-key]");
+  const canvases = document.querySelectorAll<HTMLElement>("[data-plot-key]");
   for (const cv of canvases) {
     const k = cv.dataset.plotKey ?? "";
     const entry = live.get(k);

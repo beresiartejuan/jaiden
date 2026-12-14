@@ -15,7 +15,7 @@ import {
   type CompletionResult,
 } from "@codemirror/autocomplete";
 import { markdown } from "@codemirror/lang-markdown";
-import { tags } from "@lezer/highlight";
+import { tags, tagHighlighter, highlightCode } from "@lezer/highlight";
 
 const KEYWORDS = new Set(["plot", "plot3d", "nintegrate"]);
 const CONSTS = new Set(["pi", "e", "inf"]);
@@ -184,3 +184,34 @@ export function buildExtensions(opts: {
 }
 
 export { EditorState, EditorView };
+
+const staticHighlighter = tagHighlighter([
+  { tag: tags.number, class: "tk-num" },
+  { tag: tags.function(tags.variableName), class: "tk-fn" },
+  { tag: tags.keyword, class: "tk-kw" },
+  { tag: tags.definition(tags.variableName), class: "tk-def" },
+  { tag: tags.operator, class: "tk-op" },
+  { tag: tags.punctuation, class: "tk-op" },
+  { tag: tags.atom, class: "tk-const" },
+  { tag: tags.comment, class: "tk-cmt" },
+]);
+
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Syntax-highlighted HTML (no CodeMirror view) of math source: a cheap stand-in until the cell is edited. */
+export function staticMathHtml(src: string): string {
+  const tree = mathLang.parser.parse(src);
+  let out = "";
+  highlightCode(
+    src,
+    tree,
+    staticHighlighter,
+    (text, cls) => {
+      out += cls ? `<span class="${cls}">${escHtml(text)}</span>` : escHtml(text);
+    },
+    () => {
+      out += "\n";
+    },
+  );
+  return out;
+}

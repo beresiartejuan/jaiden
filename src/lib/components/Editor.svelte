@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { EditorState, EditorView, buildExtensions, type Completion, type EditorHandlers } from "../ui/editor";
+  import { tick } from "svelte";
+  import { EditorState, EditorView, buildExtensions, staticMathHtml, type Completion, type EditorHandlers } from "../ui/editor";
 
   let {
     value,
@@ -30,12 +31,14 @@
 
   let host: HTMLDivElement;
   let view: EditorView | undefined;
+  // Math cells start as a static highlighted <pre>; the CodeMirror view is built on first interaction
+  // (a sheet with hundreds of cells would otherwise create hundreds of views up front).
+  // svelte-ignore state_referenced_locally
+  let active = $state(lang !== "math");
+  const staticHtml = $derived(active ? "" : staticMathHtml(value));
 
-  export function focus() {
-    view?.focus();
-  }
-
-  onMount(() => {
+  function create() {
+    if (view) return;
     const handlers = (): EditorHandlers => ({
       shiftEnter: onshiftenter,
       ctrlEnter: onctrlenter,
@@ -52,6 +55,19 @@
         extensions: buildExtensions({ lang, placeholder, completions, handlers }),
       }),
     });
+  }
+
+  export async function focus() {
+    if (!active) {
+      active = true;
+      await tick(); // removes the static <pre>
+    }
+    create();
+    view?.focus();
+  }
+
+  onMount(() => {
+    if (active) create();
     return () => view?.destroy();
   });
 
@@ -63,8 +79,36 @@
   });
 </script>
 
-<div class="editor" bind:this={host}></div>
+<div class="editor" bind:this={host}>
+  {#if !active}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_element_to_interactive_role -->
+    <pre
+      class="cm-static"
+      tabindex="0"
+      role="textbox"
+      aria-label="Editor de cálculo"
+      onmousedown={(e) => {
+        e.preventDefault();
+        focus();
+      }}
+      onfocus={() => focus()}
+    >{#if value}{@html staticHtml}{:else}<span class="ph">{placeholder ?? ""}</span>{/if}</pre>
+  {/if}
+</div>
 
 <style>
   .editor { min-width: 0; }
+  .cm-static {
+    margin: 0; padding: 10px 14px; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.65; color: var(--fg);
+    white-space: pre; overflow: auto; outline: none; cursor: text; min-height: calc(1.65em + 20px);
+  }
+  .cm-static .ph { color: var(--muted); opacity: 0.7; }
+  .cm-static :global(.tk-num) { color: var(--syn-num); }
+  .cm-static :global(.tk-fn) { color: var(--syn-fn); }
+  .cm-static :global(.tk-kw) { color: var(--syn-kw); font-weight: 600; }
+  .cm-static :global(.tk-def) { color: var(--syn-def); font-weight: 600; }
+  .cm-static :global(.tk-op) { color: var(--syn-op); }
+  .cm-static :global(.tk-const) { color: var(--syn-const); }
+  .cm-static :global(.tk-cmt) { color: var(--syn-cmt); font-style: italic; }
+  @media print { .cm-static { display: none; } }
 </style>

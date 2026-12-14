@@ -42,7 +42,15 @@ export interface SceneOptions {
   onInvalidate?: () => void;
 }
 
+/** Camera position and orbit target, to keep the user's view when a scene is rebuilt. */
+export interface SceneView {
+  pos: [number, number, number];
+  target: [number, number, number];
+}
+
 export interface Scene3D {
+  getView(): SceneView;
+  setView(v: SceneView): void;
   /** Draws one frame now. */
   render(): void;
   resize(width: number, height: number, dpr: number): void;
@@ -246,6 +254,15 @@ export function createScene(canvas: HTMLCanvasElement, item: Plot3DItem, opts: S
       wires.visible = on;
       invalidate();
     },
+    getView() {
+      return { pos: camera.position.toArray() as [number, number, number], target: controls.target.toArray() as [number, number, number] };
+    },
+    setView(v) {
+      camera.position.fromArray(v.pos);
+      controls.target.fromArray(v.target);
+      controls.update();
+      invalidate();
+    },
     resetView() {
       camera.position.copy(HOME_POS);
       controls.target.copy(HOME_TARGET);
@@ -279,6 +296,8 @@ export function createScene(canvas: HTMLCanvasElement, item: Plot3DItem, opts: S
       controls.dispose();
       disposeObject(scene);
       renderer.dispose();
+      // Frees the GPU context right away: browsers cap live WebGL contexts (~16) and drop the oldest.
+      renderer.forceContextLoss();
     },
   };
 }
