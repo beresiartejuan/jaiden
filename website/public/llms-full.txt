@@ -2,6 +2,17 @@
 
 > Versión de texto plano de la documentación de Jaiden (https://beresiartejuan.github.io/jaiden/), generada a partir de los archivos fuente del sitio. Un índice con enlaces está en https://beresiartejuan.github.io/jaiden/llms.txt.
 
+## Documentación
+
+Fuente: https://beresiartejuan.github.io/jaiden/documentacion/
+
+Esta es toda la documentación de Jaiden, en un mismo sitio, dividida en seis partes: **Empezar**, **Usar Jaiden**, **Asistente de IA**, **Aprende Nerdamer**, **Referencia** y **Desarrollo**. Elige una tarjeta o usa la barra lateral para moverte entre ellas.
+
+**¿Nunca usaste Nerdamer? Empieza por el tutorial**
+[Aprende Nerdamer](https://beresiartejuan.github.io/jaiden/tutorial/) explica desde cero el motor de álgebra que hay detrás de Jaiden. No necesitas saber programar: los ejemplos se pueden pegar tal cual en una celda de cálculo.
+
+---
+
 ## Introducción
 
 Fuente: https://beresiartejuan.github.io/jaiden/guia/introduccion

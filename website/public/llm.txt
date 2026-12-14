@@ -4,6 +4,10 @@
 
 Versión completa en texto plano para modelos: https://beresiartejuan.github.io/jaiden/llms-full.txt
 
+## Documentación
+
+- [Documentación](https://beresiartejuan.github.io/jaiden/documentacion/): índice de toda la documentación, por secciones: empezar, usar Jaiden, asistente de IA, Nerdamer, referencia y desarrollo.
+
 ## Guía
 
 - [Introducción](https://beresiartejuan.github.io/jaiden/guia/introduccion): qué es Jaiden, para qué sirve y qué no es.

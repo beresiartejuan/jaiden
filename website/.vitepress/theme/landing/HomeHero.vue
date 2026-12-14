@@ -23,7 +23,7 @@ import HeroScene from './HeroScene.vue'
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16" /></svg>
           Descargar
         </a>
-        <a class="btn ghost" href="/jaiden/guia/introduccion">Ver documentación
+        <a class="btn ghost" href="/jaiden/documentacion/">Ver documentación
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6l6 6-6 6" /></svg>
         </a>
       </div>

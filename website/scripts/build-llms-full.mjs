@@ -15,6 +15,7 @@ const BASE = 'https://beresiartejuan.github.io/jaiden'
 
 // Orden de aparición en llms-full.txt (rutas relativas a website/).
 const SOURCES = [
+  'documentacion/index.md',
   'guia/introduccion.md',
   'tutorial/index.md',
   'tutorial/basico.md',

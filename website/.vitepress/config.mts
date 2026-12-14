@@ -2,6 +2,65 @@ import { defineConfig } from 'vitepress'
 
 const REPO = 'https://github.com/beresiartejuan/jaiden'
 
+// Una sola barra lateral para toda la documentación. El grupo que contiene la página
+// actual se abre solo (VitePress expande los grupos con el enlace activo).
+const DOCS_SIDEBAR = [
+  { text: 'Inicio de la documentación', link: '/documentacion/' },
+  {
+    text: 'Empezar',
+    collapsed: false,
+    items: [
+      { text: 'Introducción', link: '/guia/introduccion' },
+      { text: 'Descargar', link: '/guia/descargar' },
+      { text: 'Primeros pasos', link: '/guia/primeros-pasos' },
+    ],
+  },
+  {
+    text: 'Usar Jaiden',
+    collapsed: true,
+    items: [
+      { text: 'Celdas', link: '/guia/celdas' },
+      { text: 'Sintaxis', link: '/guia/sintaxis' },
+      { text: 'Gráficos', link: '/guia/graficos' },
+      { text: 'Hojas y exportación', link: '/guia/hojas-y-exportacion' },
+      { text: 'Ajustes', link: '/guia/ajustes' },
+      { text: 'Asistente de IA', link: '/guia/asistente' },
+      { text: 'Conectar un servicio de IA', link: '/guia/asistente-configuracion' },
+    ],
+  },
+  {
+    text: 'Aprende Nerdamer',
+    collapsed: true,
+    items: [
+      { text: 'Qué es Nerdamer', link: '/tutorial/' },
+      { text: 'Lo básico', link: '/tutorial/basico' },
+      { text: 'Álgebra', link: '/tutorial/algebra' },
+      { text: 'Cálculo', link: '/tutorial/calculo' },
+      { text: 'Matrices y complejos', link: '/tutorial/matrices-y-complejos' },
+      { text: 'Gráficos', link: '/tutorial/graficos' },
+      { text: 'Errores comunes', link: '/tutorial/errores-comunes' },
+    ],
+  },
+  {
+    text: 'Referencia',
+    collapsed: true,
+    items: [
+      { text: 'Funciones', link: '/referencia/funciones' },
+      { text: 'Atajos de teclado', link: '/referencia/atajos' },
+      { text: 'Formato .jaiden', link: '/referencia/formato-jaiden' },
+    ],
+  },
+  {
+    text: 'Desarrollo',
+    collapsed: true,
+    items: [
+      { text: 'Arquitectura', link: '/desarrollo/arquitectura' },
+      { text: 'Contribuir', link: '/desarrollo/contribuir' },
+      { text: 'Compilar desde el código', link: '/guia/instalacion' },
+    ],
+  },
+]
+
 export default defineConfig({
   lang: 'es',
   title: 'Jaiden',
@@ -33,68 +92,18 @@ export default defineConfig({
     siteTitle: 'Jaiden',
     nav: [
       { text: 'Descargar', link: '/#descargar' },
-      { text: 'Guía', link: '/guia/introduccion', activeMatch: '/guia/' },
-      { text: 'Aprende Nerdamer', link: '/tutorial/', activeMatch: '/tutorial/' },
-      { text: 'Referencia', link: '/referencia/funciones', activeMatch: '/referencia/' },
-      { text: 'Desarrollo', link: '/desarrollo/arquitectura', activeMatch: '/desarrollo/' },
+      {
+        text: 'Documentación',
+        link: '/documentacion/',
+        activeMatch: '^/(documentacion|guia|tutorial|referencia|desarrollo)/',
+      },
     ],
     sidebar: {
-      '/guia/': [
-        {
-          text: 'Empezar',
-          items: [
-            { text: 'Introducción', link: '/guia/introduccion' },
-            { text: 'Descargar', link: '/guia/descargar' },
-            { text: 'Compilar desde el código', link: '/guia/instalacion' },
-            { text: 'Primeros pasos', link: '/guia/primeros-pasos' },
-          ],
-        },
-        {
-          text: 'Usar Jaiden',
-          items: [
-            { text: 'Celdas', link: '/guia/celdas' },
-            { text: 'Sintaxis', link: '/guia/sintaxis' },
-            { text: 'Gráficos', link: '/guia/graficos' },
-            { text: 'Hojas y exportación', link: '/guia/hojas-y-exportacion' },
-            { text: 'Asistente de IA', link: '/guia/asistente' },
-            { text: 'Conectar un servicio de IA', link: '/guia/asistente-configuracion' },
-            { text: 'Ajustes', link: '/guia/ajustes' },
-          ],
-        },
-      ],
-      '/tutorial/': [
-        {
-          text: 'Aprende Nerdamer',
-          items: [
-            { text: 'Qué es Nerdamer', link: '/tutorial/' },
-            { text: 'Lo básico', link: '/tutorial/basico' },
-            { text: 'Álgebra', link: '/tutorial/algebra' },
-            { text: 'Cálculo', link: '/tutorial/calculo' },
-            { text: 'Matrices y complejos', link: '/tutorial/matrices-y-complejos' },
-            { text: 'Gráficos', link: '/tutorial/graficos' },
-            { text: 'Errores comunes', link: '/tutorial/errores-comunes' },
-          ],
-        },
-      ],
-      '/referencia/': [
-        {
-          text: 'Referencia',
-          items: [
-            { text: 'Funciones', link: '/referencia/funciones' },
-            { text: 'Atajos de teclado', link: '/referencia/atajos' },
-            { text: 'Formato .jaiden', link: '/referencia/formato-jaiden' },
-          ],
-        },
-      ],
-      '/desarrollo/': [
-        {
-          text: 'Desarrollo',
-          items: [
-            { text: 'Arquitectura', link: '/desarrollo/arquitectura' },
-            { text: 'Contribuir', link: '/desarrollo/contribuir' },
-          ],
-        },
-      ],
+      '/documentacion/': DOCS_SIDEBAR,
+      '/guia/': DOCS_SIDEBAR,
+      '/tutorial/': DOCS_SIDEBAR,
+      '/referencia/': DOCS_SIDEBAR,
+      '/desarrollo/': DOCS_SIDEBAR,
     },
     socialLinks: [{ icon: 'github', link: REPO }],
     editLink: {
