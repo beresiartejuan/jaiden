@@ -1,6 +1,6 @@
 // Sheet model: creation, JSON (.jaiden) serialization and validation.
 import { DEFAULT_SETTINGS } from "../types";
-import type { Cell, CellType, Settings, Sheet } from "../types";
+import type { Cell, CellType, Settings, Sheet, SheetDefaults } from "../types";
 
 const DEFAULT_TITLE = "Sin título";
 const FORMAT = "jaiden" as const;
@@ -15,21 +15,23 @@ export function newCell(type: CellType, source = ""): Cell {
 }
 
 /** Builds a sheet from a list of cells, guaranteeing at least one cell. */
-export function makeSheet(title: string, cells: Cell[]): Sheet {
+export function makeSheet(title: string, cells: Cell[], defaults?: Partial<SheetDefaults>): Sheet {
   return {
     format: FORMAT,
     version: VERSION,
     title,
-    settings: { ...DEFAULT_SETTINGS },
+    settings: { ...DEFAULT_SETTINGS, ...defaults },
     cells: cells.length > 0 ? cells : [newCell("math")],
   };
 }
 
-export function newSheet(title: string = DEFAULT_TITLE): Sheet {
-  return makeSheet(title, [newCell("math")]);
+/** `defaults`: app-level sheet defaults (config.json) applied to the new sheet. */
+export function newSheet(title: string = DEFAULT_TITLE, defaults?: Partial<SheetDefaults>): Sheet {
+  return makeSheet(title, [newCell("math")], defaults);
 }
 
-export function serializeSheet(sheet: Sheet): string {
+/** Pretty JSON (git-friendly) by default; `compact` for the gzip-compressed format. */
+export function serializeSheet(sheet: Sheet, compact = false): string {
   const out = {
     format: FORMAT,
     version: VERSION,
@@ -37,7 +39,7 @@ export function serializeSheet(sheet: Sheet): string {
     settings: { ...DEFAULT_SETTINGS, ...sheet.settings },
     cells: sheet.cells.map((c) => ({ id: c.id, type: c.type, source: c.source })),
   };
-  return JSON.stringify(out, null, 2);
+  return compact ? JSON.stringify(out) : JSON.stringify(out, null, 2);
 }
 
 export function parseSheet(text: string): Sheet {

@@ -29,6 +29,25 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
 };
 
+/** Per-sheet settings that can be set as app-wide defaults for new sheets (everything but the theme). */
+export type SheetDefaults = Omit<Settings, "theme">;
+
+export type ThemePref = "dark" | "light" | "system";
+
+/** App-level configuration owned by Rust (`config.json`, see docs/ARCHITECTURE.md). */
+export interface AppConfig {
+  schemaVersion: number;
+  /** Effective memory limit (MB); null = no limit. */
+  memoryLimitMb: number | null;
+  theme: ThemePref;
+  /** Write .jaiden files as gzip. */
+  compressSheets: boolean;
+  /** Settings applied to new sheets. */
+  sheetDefaults: SheetDefaults;
+  /** Most recent first, at most 10. */
+  recentFiles: string[];
+}
+
 export type CellType = "markdown" | "math";
 
 export interface Cell {

@@ -23,6 +23,11 @@ describe("newCellId / newCell / newSheet", () => {
     expect(sheet.cells[0]).toMatchObject({ type: "math", source: "" });
   });
 
+  it("applies app-level sheet defaults to new sheets", () => {
+    const sheet = newSheet("X", { precision: 20, imaginaryUnit: "j", autoRun: true });
+    expect(sheet.settings).toEqual({ ...DEFAULT_SETTINGS, precision: 20, imaginaryUnit: "j", autoRun: true });
+  });
+
   it("uses the given title", () => {
     expect(newSheet("Mi hoja").title).toBe("Mi hoja");
   });

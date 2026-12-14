@@ -1,5 +1,6 @@
 
 mod ai;
+mod config;
 mod expr;
 mod files;
 mod memory;
@@ -13,6 +14,7 @@ pub fn run() {
     tauri::Builder::default()
         .manage(ai::AiState::new())
         .setup(|app| {
+            ai::init(app.handle());
             memory::start_monitor(app.handle().clone());
             Ok(())
         })
@@ -25,6 +27,9 @@ pub fn run() {
             files::write_sheet,
             files::write_binary,
             pdf::export_pdf,
+            config::get_app_config,
+            config::set_app_config,
+            config::take_config_warnings,
             memory::get_memory_config,
             memory::set_memory_config,
             memory::get_memory_usage,
@@ -34,6 +39,7 @@ pub fn run() {
             ai::ai_delete_profile,
             ai::ai_set_active_profile,
             ai::ai_set_key,
+            ai::ai_set_key_file_storage,
             ai::ai_list_models,
             ai::ai_test_connection,
             ai::ai_chat,

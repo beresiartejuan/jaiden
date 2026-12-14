@@ -21,6 +21,7 @@ use tauri::Manager;
 use tauri::async_runtime::{JoinHandle, spawn, spawn_blocking};
 use wire::{AiChatEvent, ChatMessage};
 
+const KEYS_IN_FILE: &str = "aiKeysInFile";
 const SHORT_TIMEOUT: Duration = Duration::from_secs(60);
 
 // ------------------------------------------------------------------ estado
@@ -86,8 +87,9 @@ pub struct AiConfig {
 }
 
 fn build_config(st: &AiState, mut cfg: StoredConfig) -> AiConfig {
+    let active = cfg.active_profile_id.clone();
     for p in &mut cfg.profiles {
-        p.has_key = st.0.keys.has(&p.id);
+        p.has_key = st.0.keys.resolve(&p.id, active.as_deref() == Some(p.id.as_str())).is_some();
     }
     AiConfig { profiles: cfg.profiles, active_profile_id: cfg.active_profile_id, key_storage: st.0.keys.storage() }
 }
@@ -164,10 +166,43 @@ pub async fn ai_set_key(
     let (st, dir) = (state.inner().clone(), config_dir(&app)?);
     blocking(move || {
         find_profile(&dir, &profile_id)?;
-        st.0.keys.set(&profile_id, key.as_deref());
-        Ok(())
+        st.0.keys.set(&profile_id, key.as_deref())
     })
     .await?
+}
+
+/// Activa/desactiva el archivo local de claves (`keys.json`, sin cifrar, permisos 0600).
+#[tauri::command]
+pub async fn ai_set_key_file_storage(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AiState>,
+    enabled: bool,
+) -> Result<(), String> {
+    let (st, dir) = (state.inner().clone(), config_dir(&app)?);
+    blocking(move || {
+        st.0.keys.set_file_mode(enabled)?;
+        crate::config::update(&dir, |c| {
+            c.extra.insert(KEYS_IN_FILE.into(), serde_json::Value::Bool(enabled));
+            Ok(())
+        })
+        .map(|_| ())
+    })
+    .await?
+}
+
+/// Clave guardada del perfil, o `JAIDEN_AI_KEY` si es el perfil activo y no tiene una.
+fn key_for(st: &AiState, dir: &std::path::Path, id: &str) -> Option<String> {
+    let active = config::read_config(dir).active_profile_id.as_deref() == Some(id);
+    st.0.keys.resolve(id, active)
+}
+
+/// Aplica al almacén de claves la preferencia de archivo local (al arrancar).
+pub fn init(app: &tauri::AppHandle) {
+    let state = app.state::<AiState>();
+    if let Ok(dir) = config_dir(app) {
+        let on = crate::config::load(&dir).extra.get(KEYS_IN_FILE).and_then(|v| v.as_bool()).unwrap_or(false);
+        state.0.keys.configure(dir, on);
+    }
 }
 
 // ------------------------------------------------------------------ red
@@ -307,7 +342,7 @@ pub async fn ai_list_models(
     let (p, key) = {
         let st = st.clone();
         blocking(move || find_profile(&dir, &profile_id).map(|p| {
-            let k = st.0.keys.get(&p.id);
+            let k = key_for(&st, &dir, &p.id);
             (p, k)
         }))
         .await??
@@ -325,7 +360,7 @@ pub async fn ai_test_connection(
     let (p, key) = {
         let st = st.clone();
         blocking(move || find_profile(&dir, &profile_id).map(|p| {
-            let k = st.0.keys.get(&p.id);
+            let k = key_for(&st, &dir, &p.id);
             (p, k)
         }))
         .await??
@@ -363,7 +398,7 @@ pub async fn ai_chat(
         let st = st.clone();
         let id = request.profile_id.clone();
         blocking(move || find_profile(&dir, &id).map(|p| {
-            let k = st.0.keys.get(&p.id);
+            let k = key_for(&st, &dir, &p.id);
             (p, k)
         }))
         .await??

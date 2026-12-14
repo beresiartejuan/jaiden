@@ -1,11 +1,16 @@
 //! Lectura y escritura de hojas `.jaiden` / `.md` en disco.
 
 use std::fs;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 
 const MAX_SIZE: u64 = 20 * 1024 * 1024;
+/// Tope del contenido descomprimido de una hoja (defensa contra bombas de descompresión).
+pub const MAX_DECOMPRESSED: u64 = 50 * 1024 * 1024;
+const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
 
+/// Lee una hoja. Si el archivo empieza por la firma gzip (`1f 8b`) se descomprime
+/// (máximo [`MAX_DECOMPRESSED`]); si no, se lee como UTF-8 tal cual.
 pub fn read(path: &str) -> Result<String, String> {
     let meta = fs::metadata(path).map_err(|e| format!("No se pudo leer '{path}': {e}"))?;
     if !meta.is_file() {
@@ -14,7 +19,33 @@ pub fn read(path: &str) -> Result<String, String> {
     if meta.len() > MAX_SIZE {
         return Err(format!("El archivo '{path}' es demasiado grande (máximo 20 MB)"));
     }
-    fs::read_to_string(path).map_err(|e| format!("No se pudo leer '{path}': {e}"))
+    let bytes = fs::read(path).map_err(|e| format!("No se pudo leer '{path}': {e}"))?;
+    if bytes.starts_with(&GZIP_MAGIC) {
+        let text = gunzip_limited(&bytes, MAX_DECOMPRESSED).map_err(|e| format!("No se pudo leer '{path}': {e}"))?;
+        return Ok(text);
+    }
+    String::from_utf8(bytes)
+        .map_err(|_| format!("No se pudo leer '{path}': el archivo no es texto UTF-8 válido"))
+}
+
+/// Descomprime gzip con un tope de salida.
+pub fn gunzip_limited(bytes: &[u8], limit: u64) -> Result<String, String> {
+    let mut out = Vec::new();
+    flate2::read::GzDecoder::new(bytes)
+        .take(limit + 1)
+        .read_to_end(&mut out)
+        .map_err(|e| format!("archivo comprimido dañado ({e})"))?;
+    if out.len() as u64 > limit {
+        return Err(format!("el contenido descomprimido supera {} MB", limit / (1024 * 1024)));
+    }
+    String::from_utf8(out).map_err(|_| "el contenido no es texto UTF-8 válido".to_string())
+}
+
+/// gzip con el nivel por defecto.
+pub fn gzip(text: &str) -> Result<Vec<u8>, String> {
+    let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    enc.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+    enc.finish().map_err(|e| e.to_string())
 }
 
 /// Escritura atómica: archivo temporal en el mismo directorio + `rename`.
@@ -24,6 +55,15 @@ pub fn write(path: &str, contents: &str) -> Result<(), String> {
 
 /// Igual que [`write`] pero para bytes arbitrarios (PNG, etc.).
 pub fn write_bytes(path: &str, contents: &[u8]) -> Result<(), String> {
+    write_impl(path, contents, false)
+}
+
+/// Como [`write_bytes`] pero el archivo se crea con permisos 0600 (solo el dueño) en Unix.
+pub fn write_private(path: &str, contents: &[u8]) -> Result<(), String> {
+    write_impl(path, contents, true)
+}
+
+fn write_impl(path: &str, contents: &[u8], private: bool) -> Result<(), String> {
     let target = Path::new(path);
     let name = target
         .file_name()
@@ -36,11 +76,25 @@ pub fn write_bytes(path: &str, contents: &[u8]) -> Result<(), String> {
     };
     let tmp = dir.join(format!(".{name}.{}.tmp", std::process::id()));
     let result = (|| -> std::io::Result<()> {
-        let mut f = fs::File::create(&tmp)?;
+        let mut opts = fs::OpenOptions::new();
+        opts.write(true).create(true).truncate(true);
+        #[cfg(unix)]
+        if private {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let _ = private;
+        let mut f = opts.open(&tmp)?;
         f.write_all(contents)?;
         f.sync_all()?;
         drop(f);
-        fs::rename(&tmp, target)
+        fs::rename(&tmp, target)?;
+        // fsync del directorio para que el rename sobreviva a un corte de luz.
+        #[cfg(unix)]
+        if let Ok(d) = fs::File::open(dir) {
+            let _ = d.sync_all();
+        }
+        Ok(())
     })();
     if let Err(e) = result {
         let _ = fs::remove_file(&tmp);
@@ -55,8 +109,17 @@ pub async fn read_sheet(path: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub async fn write_sheet(path: String, contents: String) -> Result<(), String> {
-    write(&path, &contents)
+pub async fn write_sheet(path: String, contents: String, compress: Option<bool>) -> Result<(), String> {
+    write_sheet_impl(&path, &contents, compress.unwrap_or(false))
+}
+
+/// `compress`: gzip del texto (el frontend envía JSON compacto en ese caso). El Markdown nunca se comprime.
+pub fn write_sheet_impl(path: &str, contents: &str, compress: bool) -> Result<(), String> {
+    if compress {
+        write_bytes(path, &gzip(contents)?)
+    } else {
+        write(path, contents)
+    }
 }
 
 /// Decodifica `%XX` (lo que produce `encodeURIComponent` en el frontend).
@@ -146,6 +209,72 @@ mod tests {
         let f = fs::File::create(&p).unwrap();
         f.set_len(MAX_SIZE + 1).unwrap();
         assert!(read(p.to_str().unwrap()).unwrap_err().contains("demasiado grande"));
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    fn sample_sheet_json(pretty: bool) -> String {
+        let cells: Vec<_> = (0..200)
+            .map(|i| serde_json::json!({"id": format!("c{i}"), "type": "math", "source": format!("f{i}(x) = x^{i} + sin(x)\ndiff(f{i}(x), x)")}))
+            .collect();
+        let v = serde_json::json!({"format": "jaiden", "version": 1, "title": "Prueba ñandú", "settings": {"precision": 10}, "cells": cells});
+        if pretty { serde_json::to_string_pretty(&v).unwrap() } else { serde_json::to_string(&v).unwrap() }
+    }
+
+    #[test]
+    fn gzip_roundtrip_and_autodetect() {
+        let d = tmpdir("gz");
+        let p = d.join("hoja.jaiden");
+        let ps = p.to_str().unwrap();
+        let json = sample_sheet_json(false);
+        write_sheet_impl(ps, &json, true).unwrap();
+        let raw = fs::read(&p).unwrap();
+        assert_eq!(&raw[..2], &[0x1f, 0x8b]);
+        assert_eq!(read(ps).unwrap(), json);
+        // Sin comprimir sigue funcionando y se detecta solo.
+        write_sheet_impl(ps, &json, false).unwrap();
+        assert_eq!(fs::read(&p).unwrap(), json.as_bytes());
+        assert_eq!(read(ps).unwrap(), json);
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn compression_shrinks_sample_sheet() {
+        let pretty = sample_sheet_json(true);
+        let compact = sample_sheet_json(false);
+        let gz = gzip(&compact).unwrap();
+        eprintln!("pretty={} compact={} gzip={}", pretty.len(), compact.len(), gz.len());
+        assert!(gz.len() * 4 < pretty.len(), "gzip debería ser <25% del JSON con sangría");
+    }
+
+    #[test]
+    fn rejects_decompression_bombs_and_corrupt_gzip() {
+        let d = tmpdir("bomb");
+        let p = d.join("bomba.jaiden");
+        let big = "a".repeat((MAX_DECOMPRESSED + 10) as usize);
+        fs::write(&p, gzip(&big).unwrap()).unwrap();
+        assert!(read(p.to_str().unwrap()).unwrap_err().contains("supera 50 MB"));
+        // Justo en el límite se acepta.
+        let ok = "a".repeat(MAX_DECOMPRESSED as usize);
+        fs::write(&p, gzip(&ok).unwrap()).unwrap();
+        assert_eq!(read(p.to_str().unwrap()).unwrap().len() as u64, MAX_DECOMPRESSED);
+        // Truncado: error claro, no pánico.
+        let mut gz = gzip("hola mundo hola mundo").unwrap();
+        gz.truncate(gz.len() / 2);
+        fs::write(&p, gz).unwrap();
+        assert!(read(p.to_str().unwrap()).unwrap_err().contains("dañado"));
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn private_write_is_0600() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = tmpdir("priv");
+        let p = d.join("keys.json");
+        write_private(p.to_str().unwrap(), b"{}").unwrap();
+        assert_eq!(fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+        write_private(p.to_str().unwrap(), b"{\"a\":1}").unwrap();
+        assert_eq!(fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
         fs::remove_dir_all(&d).unwrap();
     }
 

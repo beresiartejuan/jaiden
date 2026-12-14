@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { aiDeleteProfile, aiListModels, aiSaveProfile, aiSetActiveProfile, aiSetKey, aiTestConnection } from "../ai/api";
+  import { aiDeleteProfile, aiListModels, aiSaveProfile, aiSetActiveProfile, aiSetKey, aiSetKeyFileStorage, aiTestConnection } from "../ai/api";
   import { aiState, refreshAiConfig } from "../ai/config.svelte";
   import { AI_PRESETS, hostOf, profileFromPreset } from "../ai/presets";
   import type { AiAuthStyle, AiProfile, AiProtocol, AiTestResult } from "../ai/types";
@@ -175,6 +175,16 @@
     }
   }
 
+  async function setFileStorage(on: boolean) {
+    try {
+      await aiSetKeyFileStorage(on);
+      await refreshAiConfig();
+      showToast(on ? "Llaves guardadas en un archivo local sin cifrar." : "Archivo local de llaves desactivado.", "info", 3500);
+    } catch (e) {
+      showToast(errMsg(e), "error");
+    }
+  }
+
   const protocols: { v: AiProtocol; l: string }[] = [
     { v: "openai", l: "OpenAI (chat/completions)" },
     { v: "anthropic", l: "Anthropic (messages)" },
@@ -190,13 +200,26 @@
   <p class="scope">Se aplica a toda la aplicación, no se guarda en la hoja. El asistente no ejecuta celdas: solo lee la hoja y propone texto o celdas que vos insertás.</p>
 
   {#if config}
-    <p class="store" class:warn={config.keyStorage === "memory"}>
+    <p class="store" class:warn={config.keyStorage !== "keyring"}>
       {#if config.keyStorage === "keyring"}
         Las llaves se guardan en el llavero del sistema.
+      {:else if config.keyStorage === "file"}
+        Las llaves se guardan en un archivo local (<code>keys.json</code> en la carpeta de configuración). <b>No está cifrado</b>: solo lo protegen los permisos del archivo (0600, únicamente tu usuario). Cualquiera con acceso a tu cuenta o a una copia de seguridad podría leerlas.
       {:else}
         Las llaves viven solo en memoria: no hay llavero disponible y se pierden al cerrar Jaiden.
       {/if}
     </p>
+    {#if config.keyStorage === "memory"}
+      <p class="store warn">
+        Si prefieres no volver a escribirlas, puedes guardarlas en un archivo local <b>sin cifrar</b> (solo protegido por permisos 0600). Úsalo únicamente en un equipo que controles.
+        <button class="btn sm" onclick={() => setFileStorage(true)}>Guardar en archivo local</button>
+      </p>
+    {:else if config.keyStorage === "file"}
+      <p class="store">
+        <button class="btn sm" onclick={() => setFileStorage(false)}>Dejar de usar el archivo local</button>
+      </p>
+    {/if}
+    <p class="store">También puedes definir la variable de entorno <code>JAIDEN_AI_KEY</code>: se usa como llave del perfil activo cuando este no tiene una guardada.</p>
   {:else if aiState.failed}
     <p class="store warn">No se pudo leer la configuración del asistente.</p>
   {/if}

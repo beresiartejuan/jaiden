@@ -20,7 +20,8 @@ jaiden/
         ├── expr/             # Parser + evaluador de expresiones numéricas
         ├── plot.rs           # Muestreo de funciones
         ├── integrate.rs      # Integración numérica
-        └── files.rs          # Leer/escribir hojas
+        ├── files.rs          # Leer/escribir hojas (atómico, gzip opcional)
+        └── config.rs         # Configuración de la app (config.json) + lectura robusta
 ```
 
 ## Sintaxis de una celda de cálculo
@@ -63,8 +64,9 @@ integrate_numeric(args: {
 }): { value: number; errorEstimate: number }
 // Bound = number | "inf" | "-inf"   (JSON no tiene Infinity)
 
-read_sheet(args: { path: string }): string          // contenido del archivo
-write_sheet(args: { path: string; contents: string }): void
+read_sheet(args: { path: string }): string          // contenido del archivo (gzip detectado y descomprimido)
+write_sheet(args: { path: string; contents: string; compress?: boolean }): void
+// compress=true → Rust guarda gzip(contents); el frontend envía JSON compacto en ese caso.
 write_binary(body: Uint8Array, header "x-path": encodeURIComponent(path)): void  // PNG; crea carpetas
 export_pdf(args: { path: string }): { direct: boolean }
 // Linux: PDF directo vía webkit2gtk PrintOperation ("Print to File"), sin diálogo.
@@ -92,6 +94,19 @@ comandos en `src/lib/api.ts`.
 }
 ```
 
+### Compresión (gzip)
+
+Con `compressSheets` (por defecto **sí**, ver "Configuración de la aplicación") `write_sheet`
+guarda el JSON **compacto** comprimido con gzip (crate `flate2`, nivel por defecto). La
+extensión sigue siendo `.jaiden`. `read_sheet` detecta la firma gzip (`1f 8b`) y descomprime
+con un tope de **50 MB** de salida (defensa contra bombas de descompresión; el archivo en
+disco puede pesar como máximo 20 MB); los `.jaiden` en JSON plano se siguen leyendo igual.
+El Markdown nunca se comprime. Una hoja típica baja a ~10-15 % del JSON con sangría.
+
+- Recuperar el JSON a mano: `zcat hoja.jaiden` (o `gunzip -c hoja.jaiden`).
+- Para versionar hojas con Git conviene **desactivar la compresión** (Ajustes → Aplicación):
+  sin comprimir se guarda JSON con sangría y los diffs se leen bien.
+
 Los resultados no se guardan: se recalculan al abrir.
 Exportar a Markdown: celdas markdown tal cual; celdas math como bloque de código
 ` ```nerdamer ` seguido de los resultados en `$$...$$`.
@@ -115,15 +130,61 @@ interface Settings {
   imaginaryUnit: string;     // símbolo de √−1 (default "i"); se aplica con
                              // nerdamer.classes.instance.Parser.setImaginary
                              // (NO importar 'nerdamer/parser': es otra instancia)
-  theme: "dark" | "light";
+  theme: "dark" | "light";    // se lee/escribe por compatibilidad de archivo, pero se IGNORA al mostrar:
+                             // el tema es de la aplicación (ver "Configuración de la aplicación")
 }
 ```
 
+Los valores iniciales de una hoja nueva salen de `config.json → sheetDefaults` (todos los campos
+menos `theme`); Ajustes → "Usar como predeterminado para hojas nuevas" los actualiza.
+
+## Configuración de la aplicación
+
+`<app_config_dir>/config.json` (`~/.config/com.jaiden.app/config.json` en Linux), propiedad de
+Rust (`src-tauri/src/config.rs`); el frontend la carga al arrancar en `src/lib/appConfig.svelte.ts`.
+
+```jsonc
+{
+  "schemaVersion": 2,
+  "memoryLimitMb": 1024,        // ausente = nunca configurado (rige 1024); null = sin límite
+  "theme": "system",            // "dark" | "light" | "system"
+  "compressSheets": true,       // .jaiden en gzip
+  "sheetDefaults": {            // Settings menos theme
+    "showDecimal": true, "precision": 10, "plotSamples": 1000,
+    "plotXMin": -10, "plotXMax": 10, "autoRun": false, "imaginaryUnit": "i"
+  },
+  "recentFiles": []             // máx. 10 rutas, la más reciente primero
+}
+```
+
+- **Migración**: un archivo sin `schemaVersion` es v1 (`{ "memoryLimitMb": n|null }`). Al leerlo se
+  interpreta (v1 `null` = sin límite explícito; v1 fuera de rango = sin límite, como antes) y se
+  reescribe como v2 conservando la v1 en `config.json.bak`. Una `schemaVersion` mayor que la
+  conocida se respeta (no se degrada).
+- **Validación por campo**: cada campo inválido vuelve a su valor por defecto sin tocar el resto, y
+  se avisa al frontend. Las **claves desconocidas se conservan** al reescribir (también las que usa
+  Rust internamente, p. ej. `aiKeysInFile`) y no se envían al frontend.
+- **Robustez**: escritura atómica (`files::write`: tmp + fsync + rename + fsync del directorio) y
+  copia `config.json.bak` del último archivo válido antes de cada escritura. Si el archivo no se
+  puede interpretar se renombra a `config.json.corrupt-<unix-ts>`, se carga el `.bak` (o los
+  valores por defecto), se reescribe y se encola **un aviso** que el frontend recoge una sola vez
+  con `take_config_warnings` (toast "La configuración estaba dañada; se restauró ..."). Lo mismo
+  vale para `ai.json` (`config::read_recovering` / `write_with_backup` son genéricos) y
+  `keys.json` (se aparta sin copia de seguridad para no duplicar secretos).
+- **Comandos**: `get_app_config` → config con `memoryLimitMb` ya resuelto; `set_app_config(patch)`
+  fusiona (objetos anidados como `sheetDefaults` se fusionan campo a campo), valida todo antes de
+  aplicar y devuelve la config nueva; `take_config_warnings`. `get_memory_config` /
+  `set_memory_config` siguen existiendo (escriben `memoryLimitMb` en este mismo archivo).
+- **Tema**: `"system"` sigue `prefers-color-scheme`. El tema ya no se guarda por hoja.
+- `recentFiles` se actualiza al abrir/guardar; aún no hay interfaz que lo muestre.
+
 ## Límite de memoria
 
-Configuración **de la aplicación** (no de la hoja): `<app_config_dir>/config.json`
-(`~/.config/com.jaiden.app/config.json` en Linux) con `{ "memoryLimitMb": number | null }`.
-Mínimo 512 MB, máximo la RAM total. Lo gestiona `src-tauri/src/memory.rs`.
+Configuración **de la aplicación** (no de la hoja): campo `memoryLimitMb` de `config.json`.
+Mínimo 512 MB, máximo la RAM total. **Por defecto 1 GB**: si el usuario nunca lo configuró (archivo
+o campo ausente) el límite es 1024 MB, salvo que la RAM total sea < 1536 MB (entonces sin límite);
+`null` explícito significa "sin límite". Lo gestiona `src-tauri/src/memory.rs` (el archivo,
+`config.rs`).
 
 - **Aplicación (solo Linux)**: `memory::startup()` corre antes de Tauri. Si el límite
   configurado difiere del marcador `JAIDEN_MEM_SCOPE` (`none` o MB) con que se lanzó el
@@ -150,7 +211,7 @@ con el frontend: `src/lib/ai/types.ts` y `src/lib/ai/api.ts`.
 ai/
 ├── mod.rs      # Estado (cliente reqwest único, claves, peticiones en curso) y comandos Tauri
 ├── config.rs   # Perfil, validación, ai.json (escritura atómica con files::write)
-├── keys.rs     # Claves: llavero del SO + respaldo en memoria; redacción
+├── keys.rs     # Claves: llavero del SO / keys.json (opt-in, 0600) / memoria; JAIDEN_AI_KEY; redacción
 ├── sse.rs      # Parser SSE incremental (CRLF, data multilínea, cortes de UTF-8)
 └── wire.rs     # Dialectos openai/anthropic: petición, mapeo de eventos, errores
 ```
@@ -162,9 +223,17 @@ ai/
   Authorization / x-api-key / content-type / anthropic-version. Se quitan las `/` finales de la URL.
 - **Claves** (solo escritura desde el frontend; ningún comando las devuelve): crate `keyring` 4
   (feature `v1`: Secret Service por D-Bus en Linux, Keychain, Credential Manager), servicio
-  `com.jaiden.app`, usuario `ai-profile:<id>`. Si el llavero no está disponible (o falla al
-  guardar) se usa un mapa en memoria de la sesión y `keyStorage` pasa a `"memory"`. Las claves se
-  reemplazan por `***` en cualquier texto de error.
+  `com.jaiden.app`, usuario `ai-profile:<id>`. `keyStorage` (en `ai_get_config`):
+  - `"keyring"`: llavero del SO (principal).
+  - `"memory"`: no hay llavero (o falló al guardar): mapa en memoria, se pierde al cerrar.
+  - `"file"`: **opt-in** ("Guardar en archivo local", comando `ai_set_key_file_storage(enabled)`, solo
+    se ofrece cuando no hay llavero). `<app_config_dir>/keys.json` = `{ "<profileId>": "<clave>" }`,
+    creado con permisos **0600** (Unix) y escritura atómica. **No está cifrado**: la UI lo advierte
+    de forma explícita. Al activarlo se mueven las claves de la sesión al archivo; al desactivarlo
+    vuelven al llavero/memoria y se borra el archivo. La preferencia vive en `config.json` (`aiKeysInFile`).
+  - Variable de entorno **`JAIDEN_AI_KEY`**: se usa como clave del perfil *activo* cuando este no tiene
+    ninguna guardada (útil en CI/uso avanzado). Cuenta como `hasKey` y se redacta como cualquier clave.
+  Las claves se reemplazan por `***` en cualquier texto de error y nunca se registran ni se devuelven.
 - **Dialectos**: `openai` → `POST {base}/chat/completions` (base con `/v1`);
   `anthropic` → `POST {base}/v1/messages` con `anthropic-version` (base sin `/v1`). Autenticación
   por `authStyle` (`bearer`, `x-api-key`, `none`) y cabeceras extra del perfil. No se envían

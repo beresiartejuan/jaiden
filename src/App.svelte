@@ -12,7 +12,8 @@
     exportMarkdownDialog,
     pickPdfPath,
   } from "./lib/sheet";
-  import { exportPdf, restartApp } from "./lib/api";
+  import { exportPdf, restartApp, takeConfigWarnings } from "./lib/api";
+  import { appConfig, loadAppConfig, resolveTheme, rememberRecent, updateAppConfig } from "./lib/appConfig.svelte";
   import { listen } from "@tauri-apps/api/event";
   import { plotToPngBytes, preparePlotsForPrint } from "./lib/ui/plotExport";
   import { ui, requestFocus, showToast, errMsg, onMemoryUsage, flashCell } from "./lib/ui/state.svelte";
@@ -71,8 +72,11 @@
   const snap = () => $state.snapshot(sheet) as Sheet;
 
   // ---------- Tema y título de ventana ----------
+  // The theme is app-level (config.json); sheet.settings.theme is only kept for file compatibility.
+  let systemDark = $state(true);
+  const theme = $derived(resolveTheme(appConfig.theme, systemDark));
   $effect(() => {
-    document.documentElement.dataset.theme = sheet.settings.theme;
+    document.documentElement.dataset.theme = theme;
   });
   $effect(() => {
     const t = `${sheet.title || "Sin título"}${dirty ? " •" : ""} — Jaiden`;
@@ -183,7 +187,7 @@
 
   async function doNew() {
     if (!(await resolveUnsaved())) return;
-    loadSheet(newSheet("Sin título"), null, false);
+    loadSheet(newSheet("Sin título", appConfig.sheetDefaults), null, false);
     if (sheet.cells.length === 0) sheet.cells.push(newCell("math"));
   }
 
@@ -193,6 +197,7 @@
       const r = await openSheetDialog();
       if (!r) return;
       loadSheet(r.sheet, r.kind === "jaiden" ? r.path : null, false);
+      rememberRecent(r.path);
     } catch (e) {
       showToast(errMsg(e), "error");
     }
@@ -201,9 +206,10 @@
   /** Returns true only if the sheet was actually written (not cancelled, no error). */
   async function doSaveAs(): Promise<boolean> {
     try {
-      const p = await saveSheetAsDialog(snap(), sheet.title);
+      const p = await saveSheetAsDialog(snap(), sheet.title, appConfig.compressSheets);
       if (!p) return false;
       path = p;
+      rememberRecent(p);
       dirty = false;
       showToast("Hoja guardada.", "success", 2200);
       return true;
@@ -217,7 +223,7 @@
   async function doSave(): Promise<boolean> {
     if (!path) return doSaveAs();
     try {
-      await saveSheet(snap(), path);
+      await saveSheet(snap(), path, appConfig.compressSheets);
       dirty = false;
       showToast("Hoja guardada.", "success", 2200);
       return true;
@@ -394,6 +400,10 @@
     showToast("Celda insertada (sin ejecutar).", "success", 2000);
   }
 
+  function onScheme(e: MediaQueryListEvent) {
+    systemDark = e.matches;
+  }
+
   // ---------- Atajos ----------
   onMount(() => {
     let unlistenClose: (() => void) | null = null;
@@ -410,7 +420,23 @@
       /* fuera de Tauri */
     }
 
-    refreshAiConfig();
+    // Config first (new-sheet defaults), then show any recovery notice once.
+    try {
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      systemDark = mq.matches;
+      mq.addEventListener("change", onScheme);
+    } catch {
+      /* sin matchMedia */
+    }
+    Promise.all([loadAppConfig(), refreshAiConfig()]).then(async () => {
+      // The welcome sheet is still untouched: give it the user's defaults too.
+      if (!dirty && path === null) Object.assign(sheet.settings, appConfig.sheetDefaults);
+      try {
+        for (const w of await takeConfigWarnings()) showToast(w, "info", 12000);
+      } catch {
+        /* fuera de Tauri */
+      }
+    });
 
     let unlistenMem: (() => void) | null = null;
     try {
@@ -447,6 +473,11 @@
     };
     window.addEventListener("keydown", onkey, true);
     return () => {
+      try {
+        window.matchMedia("(prefers-color-scheme: dark)").removeEventListener("change", onScheme);
+      } catch {
+        /* nada */
+      }
       mounted = false;
       unlistenClose?.();
       unlistenMem?.();
@@ -459,7 +490,7 @@
   <TopBar
     bind:title={sheet.title}
     {dirty}
-    theme={sheet.settings.theme}
+    {theme}
     running={anyRunning}
     ontitle={() => (dirty = true)}
     onnew={doNew}
@@ -476,8 +507,7 @@
     onai={toggleAi}
     {aiOpen}
     ontheme={() => {
-      sheet.settings.theme = sheet.settings.theme === "dark" ? "light" : "dark";
-      dirty = true;
+      updateAppConfig({ theme: theme === "dark" ? "light" : "dark" }).catch((e) => showToast(errMsg(e), "error"));
     }}
   />
 
