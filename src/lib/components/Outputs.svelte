@@ -23,6 +23,9 @@
         <div class="main"><Latex tex={eq(item)} display /></div>
         {#if item.decimal}<span class="pill mono" title="Aproximación decimal">≈ {item.decimal}</span>{/if}
       </div>
+      {#if item.note}
+        <div class="note"><span class="ic"><Icon name="info" size={14} /></span><span>{item.note}</span></div>
+      {/if}
     {:else if item.kind === "assign"}
       <div class="row assign"><Latex tex={item.latex} display /></div>
     {:else if item.kind === "numeric"}
@@ -59,5 +62,7 @@
   .ic { display: grid; align-self: center; }
   .ln { font-weight: 650; white-space: nowrap; }
   .msg { color: var(--fg); font-family: var(--font-mono); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .note { display: flex; gap: 7px; align-items: flex-start; margin-top: -4px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .note .ic { padding-top: 1px; }
   .dur { align-self: flex-end; font-size: 10.5px; color: var(--muted); opacity: 0.7; }
 </style>

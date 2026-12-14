@@ -2,7 +2,7 @@
   import { onMount, tick } from "svelte";
   import { getCurrentWindow, type CloseRequestedEvent } from "@tauri-apps/api/window";
   import { type Cell, type CellOutput, type CellType, type Sheet } from "./lib/types";
-  import { createEngine } from "./lib/engine";
+  import { createEngine, isCancelled } from "./lib/engine";
   import {
     newCell,
     newSheet,
@@ -57,6 +57,10 @@
   let ran = $state<Record<string, string>>({});
   let counters = $state<Record<string, number>>({});
   let running = $state<Record<string, boolean>>({});
+  /** Cell whose computation is in progress in the engine (not just queued), and whether it is slow. */
+  let executingId: string | null = null;
+  let slowId = $state<string | null>(null);
+  let slowTimer: ReturnType<typeof setTimeout> | undefined;
   let execCount = 0;
   let gen = 0;
   let queue: Promise<void> = Promise.resolve();
@@ -94,11 +98,28 @@
     return queue;
   }
 
+  const SLOW_MS = 5000;
+  const STOP_MSG =
+    "Se detuvo el cálculo. Las variables se reiniciaron; vuelve a ejecutar las celdas anteriores o usa Ejecutar todo.";
+
   async function execOne(cell: Cell, g: number) {
     const src = cell.source;
-    const out: CellOutput = src.trim()
-      ? await engine.runCell(src, $state.snapshot(sheet.settings))
-      : { items: [], durationMs: 0 };
+    let out: CellOutput = { items: [], durationMs: 0 };
+    if (src.trim()) {
+      executingId = cell.id;
+      slowTimer = setTimeout(() => {
+        if (executingId === cell.id) slowId = cell.id;
+      }, SLOW_MS);
+      try {
+        out = await engine.runCell(src, $state.snapshot(sheet.settings));
+      } catch (e) {
+        if (isCancelled(e)) return; // stopRun() already wrote the output
+        out = { items: [{ kind: "error", line: 0, message: errMsg(e) }], durationMs: 0 };
+      } finally {
+        clearTimeout(slowTimer);
+        if (executingId === cell.id) executingId = slowId = null;
+      }
+    }
     if (g !== gen) return;
     outputs[cell.id] = out;
     ran[cell.id] = src;
@@ -136,8 +157,36 @@
     });
   }
 
+  /**
+   * Stop button (cell or top bar): cancels the computation in progress and everything queued.
+   * The engine restarts empty, so every previous output is marked stale (they no longer match
+   * the engine state) and the user is told to run the cells again.
+   */
+  function stopRun() {
+    if (!anyRunning) return;
+    const id = executingId;
+    gen++; // queued cells are skipped
+    engine.cancel();
+    clearTimeout(slowTimer);
+    executingId = slowId = null;
+    running = {};
+    ran = {};
+    const cell = id ? sheet.cells.find((c) => c.id === id) : undefined;
+    if (cell) {
+      outputs[cell.id] = { items: [{ kind: "error", line: 0, message: STOP_MSG }], durationMs: 0 };
+      ran[cell.id] = cell.source;
+    }
+    showToast(STOP_MSG, "info", 8000);
+  }
+
   function loadSheet(s: Sheet, p: string | null, isDirty: boolean) {
     gen++;
+    if (executingId) {
+      // A long computation from the previous sheet would delay the new one: drop it.
+      engine.cancel();
+      clearTimeout(slowTimer);
+      executingId = slowId = null;
+    }
     sheet = s;
     path = p;
     dirty = isDirty;
@@ -500,6 +549,7 @@
     onexport={doExport}
     onexportpdf={doExportPdf}
     onrunall={runAll}
+    onstop={stopRun}
     onsettings={() => {
       settingsSection = undefined;
       showSettings = true;
@@ -527,6 +577,8 @@
           output={outputs[cell.id]}
           stale={cell.id in outputs && ran[cell.id] !== cell.source}
           running={!!running[cell.id]}
+          slow={slowId === cell.id}
+          onstop={stopRun}
           execNum={counters[cell.id]}
           autoRun={sheet.settings.autoRun}
           completions={() => engine.completions()}

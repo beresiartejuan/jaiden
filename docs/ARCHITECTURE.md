@@ -10,7 +10,7 @@ muestreo se hace en Rust.
 jaiden/
 ├── src/                      # Frontend (Svelte + TS)
 │   ├── lib/
-│   │   ├── engine/           # Intérprete de celdas sobre Nerdamer (sin UI)
+│   │   ├── engine/           # Intérprete de celdas sobre Nerdamer (sin UI), corre en un Web Worker
 │   │   ├── sheet/            # Modelo de hoja, serialización .jaiden / .md
 │   │   ├── components/       # Componentes Svelte
 │   │   └── api.ts            # Wrappers tipados de los comandos Tauri
@@ -45,6 +45,73 @@ nativas de Nerdamer y se usan tal cual.
 
 Las celdas se ejecutan en orden y comparten estado (variables y funciones).
 "Ejecutar todo" reinicia el estado de Nerdamer antes de empezar.
+
+**Nombres protegidos.** `nombre = ...` y `nombre(x) = ...` se rechazan si `nombre` es una función
+de Nerdamer (lista leída en tiempo de ejecución con `nerdamer.functions().system`), una constante
+reservada (`nerdamer.isReserved`: `e`, `pi`, la unidad imaginaria actual) o un comando de Jaiden
+(`plot`, `plot3d`, `nintegrate`, `inf`, `infinity`). Mensaje: "No puedes usar 'sin' como nombre: es
+una función de Nerdamer." Excepción: los nombres de una letra (`C`, `S`, que Nerdamer usa para las
+integrales de Fresnel) se permiten como variables.
+
+**Errores en español.** `engine/errors.ts` traduce los mensajes de Nerdamer con una tabla de
+expresiones regulares (`ERROR_RULES`) sobre las plantillas del catálogo inglés de Nerdamer
+(`node_modules/nerdamer/output/core/errors.js`, `EnglishErrorMessages`), explicando el porqué
+(matriz singular, división por cero, número de argumentos con el uso correcto, paréntesis sin
+cerrar con su posición, desigualdades en `solve`, sistemas con infinitas soluciones, ...). Lo que
+no está en la tabla se muestra como "Nerdamer no pudo evaluar esta línea: <texto original>". Los
+errores de Rust ya vienen en español y pasan sin tocar.
+
+**Resultados sin evaluar.** Cuando Nerdamer no sabe calcular algo devuelve la llamada tal cual
+(`limit(x^-1, x, 0, both)`). Eso no es un error: el ítem `result` lleva una nota opcional `note`
+(`engine/notes.ts`) que se muestra discreta bajo el resultado, p. ej. "Nerdamer no pudo calcular
+este límite de forma exacta..." o la sugerencia de `nintegrate` para integrales. Se detecta si el
+resultado aún contiene `defint`, `integrate`, `limit`, `sum`, `product`, `laplace` o `ilt` (con
+preferencia por la operación de nivel superior que escribió el usuario), y si `solve` /
+`solveEquations` devuelven un conjunto vacío. `plot`/`nintegrate` siguen rechazando expresiones
+sin evaluar (error con la misma explicación).
+
+## Motor en un Web Worker
+
+Nerdamer corre en un **Web Worker** para que un cálculo largo no congele la interfaz y se pueda
+detener. Nerdamer no entra en el bundle principal (solo en el del worker).
+
+```
+engine/
+├── runner.ts        # Intérprete puro (createRunner(backend)): usa nerdamer, recibe Rust inyectado
+├── errors.ts        # Traducción de errores (tabla) — puro
+├── notes.ts         # Notas de resultados sin evaluar — puro
+├── parse.ts         # Utilidades de texto — puro
+├── protocol.ts      # Tipos de los mensajes hilo principal ↔ worker
+├── workerCore.ts    # Lado worker: cola ordenada de run/reset + cliente RPC (testeable sin Worker)
+├── worker.ts        # Punto de entrada del worker (conecta workerCore con `self`)
+├── workerEngine.ts  # Lado principal: MathEngine sobre el worker, sirve el RPC, cancel()
+├── local.ts         # MathEngine en el mismo hilo (tests)
+└── index.ts         # createEngine() = worker (new Worker(new URL("./worker.ts", ...), {type:"module"}))
+```
+
+- **RPC a Rust.** `invoke` de Tauri no existe dentro del worker. Cuando el runner necesita
+  `sample_function`, `sample_surface` o `integrate_numeric` envía `{type:"rpc", id, method, args}`;
+  el hilo principal llama al wrapper de `api.ts` y responde `{type:"rpc-result", id, ok, value|error}`.
+- **Orden.** El worker procesa `run` y `reset` estrictamente en orden (un `run` que espera a Rust
+  termina antes de que el siguiente mensaje toque el estado global de Nerdamer); `rpc-result` se
+  atiende al instante. Cada `result` trae las completions actuales: `completions()` sigue siendo
+  síncrono y devuelve la última lista recibida (builtins + unidad `i` tras reset/cancel).
+- **Ajustes.** Se envían con cada `run`; la unidad imaginaria se aplica dentro del worker
+  (`Parser.setImaginary`).
+- **Detener.** `MathEngine.cancel()` termina el worker y crea uno nuevo; los `runCell` pendientes
+  se rechazan con `EngineCancelled` (`isCancelled(e)`). Si el worker muere solo (p. ej. sin
+  memoria) se reemplaza igual y se rechaza con un mensaje en español.
+  - En la interfaz: mientras una celda corre, su botón de ejecutar se convierte en **Detener**
+    (spinner; al pasar el ratón, icono de stop), y el botón "Ejecutar todo" de la barra pasa a
+    "Detener" si la ejecución dura más de 0,4 s. A los **5 s** la celda muestra "Este cálculo está
+    tardando…" con un botón Detener.
+  - **Estado tras detener:** como el worker nuevo empieza vacío, *no* se re-ejecutan en silencio
+    las celdas anteriores: se marca el estado como reiniciado. La celda detenida muestra (y un toast
+    repite) "Se detuvo el cálculo. Las variables se reiniciaron; vuelve a ejecutar las celdas
+    anteriores o usa Ejecutar todo.", se descartan las celdas en cola y todas las demás salidas
+    quedan como desactualizadas (atenuadas). Se eligió así por ser más simple y predecible:
+    re-ejecutar a ciegas podría repetir cálculos lentos (o el mismo que se detuvo), volver a pedir
+    gráficos a Rust y depender de celdas editadas desde su última ejecución.
 
 ## Contrato frontend ↔ Rust (comandos Tauri)
 

@@ -15,7 +15,7 @@ vi.mock("../api", () => ({
 
 import { integrateNumeric, sampleFunction, sampleSurface } from "../api";
 import { DEFAULT_SETTINGS, type OutputItem, type Settings } from "../types";
-import { createEngine } from "./index";
+import { createLocalEngine as createEngine } from "./local";
 import { formatDecimal, splitTopLevel } from "./parse";
 
 const engine = createEngine();
@@ -70,11 +70,11 @@ describe("symbolic results", () => {
     expect(m.latex.length).toBeGreaterThan(0);
     expect((await one("defint(x^2, x, 0, 1)")).text).toMatch(/^0\.3333/);
   });
-  it("unsolvable integral gives a nintegrate hint", async () => {
+  it("unsolvable integral is a result with a nintegrate note", async () => {
     const items = await run("integrate(tan(x^3), x)");
     expect(items).toHaveLength(1);
-    expect(items[0].kind).toBe("error");
-    expect((items[0] as any).message).toContain("nintegrate");
+    expect(items[0].kind).toBe("result");
+    expect((items[0] as any).note).toContain("nintegrate");
   });
 });
 
@@ -317,5 +317,72 @@ describe("imaginary unit", () => {
     expect(find().map((c) => c.label)).toEqual(["i"]);
     await run("1", J);
     expect(find().map((c) => c.label)).toEqual(["j"]);
+  });
+});
+
+describe("unevaluated results get a note", () => {
+  const cases: [string, RegExp][] = [
+    ["defint(e^(-x^2), x, -inf, inf)", /integral definida.*nintegrate/],
+    ["limit(1/x, x, 0)", /límite de forma exacta/],
+    ["sum(1/k^2, k, 1, inf)", /suma de forma exacta/],
+    ["integrate(e^(x^2), x)", /integral de forma simbólica.*nintegrate/],
+    ["product(1/k, k, 1, inf)", /producto de forma exacta/],
+    ["solve(x = x + 1, x)", /no encontró soluciones/],
+    ["solveEquations([x+y=1, x+y=2])", /sistema.*incompatibles/],
+  ];
+  for (const [src, re] of cases) {
+    it(src, async () => {
+      const r = await one(src);
+      expect(r.kind).toBe("result");
+      expect(r.note).toMatch(re);
+      expect(r.decimal).toBeUndefined();
+    });
+  }
+  it("computed results have no note", async () => {
+    for (const src of ["limit(sin(x)/x, x, 0)", "integrate(x, x)", "sum(k, k, 1, 10)", "defint(x^2, x, 0, 1)", "solve(x^2-4, x)"]) {
+      expect((await one(src)).note).toBeUndefined();
+    }
+  });
+  it("plot refuses unevaluated expressions", async () => {
+    const q = await one("plot(integrate(e^(x^2), x), x)");
+    expect(q).toMatchObject({ kind: "error" });
+    expect(q.message).toContain("nintegrate");
+    expect(sampleFunction).not.toHaveBeenCalled();
+  });
+});
+
+describe("protected names", () => {
+  it("rejects nerdamer functions as variable or function names", async () => {
+    expect((await one("sin = 3")).message).toBe("No puedes usar 'sin' como nombre: es una función de Nerdamer.");
+    expect((await one("diff(x) = x")).message).toBe("No puedes usar 'diff' como nombre: es una función de Nerdamer.");
+    for (const name of ["integrate", "solve", "sum", "matrix", "sqrt", "log", "defint", "limit"]) {
+      expect((await one(`${name} = 1`)).message).toContain(`'${name}'`);
+    }
+  });
+  it("rejects constants, the imaginary unit and Jaiden commands", async () => {
+    expect((await one("e = 2")).message).toMatch(/'e'.*constante/);
+    expect((await one("pi(x) = x")).message).toMatch(/'pi'.*constante/);
+    expect((await one("i = 2")).message).toMatch(/unidad imaginaria/);
+    expect((await one("plot = 1")).message).toMatch(/comando de Jaiden/);
+    expect((await one("nintegrate(x) = x")).message).toMatch(/comando de Jaiden/);
+    expect((await one("plot3d = 1")).message).toMatch(/comando de Jaiden/);
+  });
+  it("allows ordinary names, including single-letter C and S", async () => {
+    for (const src of ["a = 1", "C = 2", "S = 3", "sine = 4", "f(x) = x"]) {
+      expect((await one(src)).kind).toBe("assign");
+    }
+  });
+  it("the protected unit follows the setting", async () => {
+    const J: Settings = { ...DEFAULT_SETTINGS, imaginaryUnit: "j" };
+    expect((await one("i = 2", J)).kind).toBe("assign");
+    expect((await one("j = 2", J)).message).toMatch(/unidad imaginaria/);
+    engine.reset();
+  });
+});
+
+describe("rust errors", () => {
+  it("pass through untranslated", async () => {
+    (integrateNumeric as any).mockRejectedValueOnce("La integral no converge");
+    expect((await one("nintegrate(1/x, x, 0, 1)")).message).toBe("La integral no converge");
   });
 });
