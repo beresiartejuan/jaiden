@@ -139,3 +139,45 @@ Mínimo 512 MB, máximo la RAM total. Lo gestiona `src-tauri/src/memory.rs`.
   del proceso y descendientes. Un hilo emite el evento `memory-usage` cada 2 s; el frontend
   avisa una vez al 85 % (se rearma por debajo del 75 %).
 - Si se alcanza el límite, el kernel puede matar el proceso web y la pantalla queda en blanco.
+
+## Asistente de IA
+
+Chat lateral que lee la hoja y propone texto/celdas; **nunca ejecuta nada**. El backend
+(`src-tauri/src/ai/`) solo hace HTTP de chat, guarda perfiles y gestiona claves. Contrato
+con el frontend: `src/lib/ai/types.ts` y `src/lib/ai/api.ts`.
+
+```
+ai/
+├── mod.rs      # Estado (cliente reqwest único, claves, peticiones en curso) y comandos Tauri
+├── config.rs   # Perfil, validación, ai.json (escritura atómica con files::write)
+├── keys.rs     # Claves: llavero del SO + respaldo en memoria; redacción
+├── sse.rs      # Parser SSE incremental (CRLF, data multilínea, cortes de UTF-8)
+└── wire.rs     # Dialectos openai/anthropic: petición, mapeo de eventos, errores
+```
+
+- **Perfiles**: `<app_config_dir>/ai.json` (`{profiles, activeProfileId}`), sin claves. Id vacío al
+  guardar → id aleatorio de 8 hex. Validación en español: nombre y modelo no vacíos, `baseUrl`
+  http(s) (http solo para localhost/127.0.0.1/::1/`*.local`), `maxTokens` 1..=200000,
+  `anthropicVersion` no vacío si es anthropic, cabeceras extra válidas y distintas de
+  Authorization / x-api-key / content-type / anthropic-version. Se quitan las `/` finales de la URL.
+- **Claves** (solo escritura desde el frontend; ningún comando las devuelve): crate `keyring` 4
+  (feature `v1`: Secret Service por D-Bus en Linux, Keychain, Credential Manager), servicio
+  `com.jaiden.app`, usuario `ai-profile:<id>`. Si el llavero no está disponible (o falla al
+  guardar) se usa un mapa en memoria de la sesión y `keyStorage` pasa a `"memory"`. Las claves se
+  reemplazan por `***` en cualquier texto de error.
+- **Dialectos**: `openai` → `POST {base}/chat/completions` (base con `/v1`);
+  `anthropic` → `POST {base}/v1/messages` con `anthropic-version` (base sin `/v1`). Autenticación
+  por `authStyle` (`bearer`, `x-api-key`, `none`) y cabeceras extra del perfil. No se envían
+  temperature/top_p/top_k/thinking. SSE → `text`, `reasoning`, `done` (stopReason normalizado
+  `end|max_tokens|other`, usage si llega) o `error`.
+- **Errores**: HTTP no 2xx → `"El proveedor respondió <status>: <mensaje>"` (incluye
+  `metadata.raw` de OpenRouter), con `status` y `retryAfterSeconds` (cabecera `Retry-After` o
+  `retry_after_seconds` del cuerpo). Fallos de red → mensaje en español.
+- **Comandos**: `ai_get_config`, `ai_save_profile`, `ai_delete_profile`, `ai_set_active_profile`,
+  `ai_set_key`, `ai_list_models`, `ai_test_connection`, `ai_chat(request, onEvent)` (devuelve el id
+  de petición al instante y transmite en una tarea tokio; los errores previos —perfil inexistente,
+  sin clave, mensajes inválidos— son el `Err` del propio comando), `ai_cancel_chat(requestId)`
+  (aborta la tarea y **no envía ningún evento más**; un id desconocido no es error).
+- **HTTP**: un `reqwest::Client` compartido (rustls, gzip, connect timeout 15 s, sin timeout total
+  en streams, 60 s en listar modelos / probar conexión). User-Agent `Jaiden/<versión>`.
+- **Pruebas en vivo**: `JAIDEN_TEST_OPENROUTER_KEY=… cargo test -- --ignored live_ --nocapture`.

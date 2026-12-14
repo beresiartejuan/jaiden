@@ -4,6 +4,8 @@ export const ui = $state({
   selectedId: null as string | null,
   /** true while the sheet is being prepared/printed to PDF (markdown cells render, never edit). */
   printing: false,
+  /** Cell briefly highlighted after the assistant inserted it. */
+  flashId: null as string | null,
 });
 
 export function requestFocus(id: string | null) {
@@ -52,4 +54,11 @@ export function onMemoryUsage(currentMb: number, limitMb: number | null) {
     memWarned = true;
     showToast("La memoria está al 85% del límite. Guarda tu trabajo.", "error", 8000);
   } else if (r < 0.75) memWarned = false;
+}
+
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
+export function flashCell(id: string, ms = 1800) {
+  ui.flashId = id;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => (ui.flashId = null), ms);
 }

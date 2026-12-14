@@ -15,6 +15,8 @@
     onrunall,
     onsettings,
     ontheme,
+    onai,
+    aiOpen = false,
   }: {
     title: string;
     dirty: boolean;
@@ -30,6 +32,8 @@
     onrunall: () => void;
     onsettings: () => void;
     ontheme: () => void;
+    onai: () => void;
+    aiOpen?: boolean;
   } = $props();
 </script>
 
@@ -59,6 +63,7 @@
       <Icon name="playall" size={16} /><span>Ejecutar todo</span>
     </button>
     <span class="sep"></span>
+    <button class:on={aiOpen} title="Asistente (Ctrl+Shift+A)" aria-label="Asistente" aria-pressed={aiOpen} onclick={onai}><Icon name="sparkle" /></button>
     <button title="Ajustes" aria-label="Ajustes" onclick={onsettings}><Icon name="settings" /></button>
     <button title={theme === "dark" ? "Tema claro" : "Tema oscuro"} aria-label="Cambiar tema" onclick={ontheme}>
       <Icon name={theme === "dark" ? "sun" : "moon"} />
@@ -79,6 +84,7 @@
   .sep { width: 1px; height: 20px; background: var(--border-strong); margin: 0 6px; }
   button { background: none; border: 0; color: var(--fg-2); height: 34px; min-width: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: background var(--t), color var(--t); }
   button:hover:not(:disabled) { background: var(--surface-3); color: var(--fg); }
+  button.on { background: var(--accent-soft); color: var(--accent); }
   .primary { background: var(--accent); color: var(--accent-fg); padding: 0 14px; font-weight: 600; font-size: 13.5px; }
   .primary:hover:not(:disabled) { background: var(--accent-strong); color: var(--accent-fg); }
   .primary:disabled { opacity: 0.6; cursor: progress; }

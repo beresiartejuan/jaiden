@@ -15,12 +15,16 @@
   import { exportPdf, restartApp } from "./lib/api";
   import { listen } from "@tauri-apps/api/event";
   import { plotToPngBytes, preparePlotsForPrint } from "./lib/ui/plotExport";
-  import { ui, requestFocus, showToast, errMsg, onMemoryUsage } from "./lib/ui/state.svelte";
+  import { ui, requestFocus, showToast, errMsg, onMemoryUsage, flashCell } from "./lib/ui/state.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
   import CellView from "./lib/components/Cell.svelte";
   import Inserter from "./lib/components/Inserter.svelte";
   import SettingsModal from "./lib/components/SettingsModal.svelte";
   import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
+  import AiPanel from "./lib/components/AiPanel.svelte";
+  import { serializeSheet } from "./lib/ai/context";
+  import { refreshAiConfig } from "./lib/ai/config.svelte";
+  import type { CodeBlockKind } from "./lib/ai/prompt";
   import Toasts from "./lib/components/Toasts.svelte";
 
   const engine = createEngine();
@@ -56,6 +60,8 @@
   let gen = 0;
   let queue: Promise<void> = Promise.resolve();
   let showSettings = $state(false);
+  let settingsSection = $state<"ai" | undefined>(undefined);
+  let aiOpen = $state(false);
   type SaveChoice = "save" | "discard" | "cancel";
   let confirm = $state<{ title: string; message: string; resolve: (choice: SaveChoice) => void } | null>(null);
   let restarting = false; // app restart in progress: let the window close
@@ -360,6 +366,34 @@
     else insertCell(i + 1, "math");
   }
 
+  // ---------- Asistente de IA ----------
+  function toggleAi() {
+    aiOpen = !aiOpen;
+    if (!aiOpen) requestFocus(ui.selectedId);
+  }
+  function openAiSettings() {
+    settingsSection = "ai";
+    showSettings = true;
+  }
+  function aiContext(): string {
+    const s = $state.snapshot(sheet) as Sheet;
+    return serializeSheet({
+      title: s.title,
+      imaginaryUnit: s.settings.imaginaryUnit,
+      cells: s.cells,
+      outputs: $state.snapshot(outputs) as Record<string, CellOutput>,
+      focusedId: ui.selectedId,
+    });
+  }
+  /** Inserts a proposed cell after the selected one (or at the end). Never runs it. */
+  function insertFromAi(kind: CodeBlockKind, code: string) {
+    const sel = ui.selectedId ? sheet.cells.findIndex((c) => c.id === ui.selectedId) : -1;
+    const at = sel >= 0 ? sel + 1 : sheet.cells.length;
+    const id = insertCell(at, kind === "nerdamer" ? "math" : "markdown", code);
+    flashCell(id);
+    showToast("Celda insertada (sin ejecutar).", "success", 2000);
+  }
+
   // ---------- Atajos ----------
   onMount(() => {
     let unlistenClose: (() => void) | null = null;
@@ -375,6 +409,8 @@
     } catch {
       /* fuera de Tauri */
     }
+
+    refreshAiConfig();
 
     let unlistenMem: (() => void) | null = null;
     try {
@@ -394,6 +430,11 @@
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const k = e.key.toLowerCase();
       let fn: (() => void) | null = null;
+      if (k === "a" && e.shiftKey) {
+        e.preventDefault();
+        if (!busy && !confirm && !showSettings) toggleAi();
+        return;
+      }
       if (k === "n" && !e.shiftKey) fn = doNew;
       else if (k === "o" && !e.shiftKey) fn = doOpen;
       else if (k === "s") fn = e.shiftKey ? doSaveAs : doSave;
@@ -428,13 +469,19 @@
     onexport={doExport}
     onexportpdf={doExportPdf}
     onrunall={runAll}
-    onsettings={() => (showSettings = true)}
+    onsettings={() => {
+      settingsSection = undefined;
+      showSettings = true;
+    }}
+    onai={toggleAi}
+    {aiOpen}
     ontheme={() => {
       sheet.settings.theme = sheet.settings.theme === "dark" ? "light" : "dark";
       dirty = true;
     }}
   />
 
+  <div class="body">
   <main class="scroll">
     <div class="sheet">
       <h1 class="print-title">{sheet.title || "Sin título"}</h1>
@@ -470,10 +517,14 @@
       {/if}
     </div>
   </main>
+  {#if aiOpen}
+    <AiPanel buildContext={aiContext} oninsert={insertFromAi} onsettings={openAiSettings} onclose={toggleAi} />
+  {/if}
+  </div>
 </div>
 
 {#if showSettings}
-  <SettingsModal settings={sheet.settings} onclose={() => (showSettings = false)} onchange={() => (dirty = true)} onrestart={doRestart} />
+  <SettingsModal settings={sheet.settings} section={settingsSection} onclose={() => (showSettings = false)} onchange={() => (dirty = true)} onrestart={doRestart} />
 {/if}
 {#if confirm}
   <ConfirmDialog title={confirm.title} message={confirm.message} onchoose={confirm.resolve} />
@@ -482,6 +533,7 @@
 
 <style>
   .app { display: flex; flex-direction: column; height: 100vh; }
-  .scroll { flex: 1; overflow-y: auto; }
+  .body { flex: 1; display: flex; min-height: 0; position: relative; }
+  .scroll { flex: 1; min-width: 0; overflow-y: auto; }
   .sheet { max-width: 920px; margin: 0 auto; padding: 28px 24px 30vh; }
 </style>

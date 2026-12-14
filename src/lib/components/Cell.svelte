@@ -59,6 +59,7 @@
   class="cell {cell.type}"
   class:selected
   class:running
+  class:flash={ui.flashId === cell.id}
   bind:this={frame}
   tabindex="-1"
   onfocusin={() => (ui.selectedId = cell.id)}
@@ -116,6 +117,7 @@
     position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     transition: border-color var(--t), box-shadow var(--t), background-color 240ms var(--ease); outline: none; overflow: hidden;
   }
+  .cell.flash { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); animation: flash 1.8s var(--ease); }
   .cell.markdown { background: transparent; border-color: transparent; }
   .cell:hover { border-color: var(--border-strong); }
   .cell.markdown:hover { background: var(--surface); }
@@ -150,5 +152,6 @@
   .spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--accent); animation: rot 0.7s linear infinite; }
   @keyframes slide { from { background-position: -50% 0; } to { background-position: 150% 0; } }
   @keyframes rot { to { transform: rotate(360deg); } }
+  @keyframes flash { 0%, 40% { background-color: var(--accent-soft); } }
   @keyframes pulse { 50% { opacity: 0.75; } }
 </style>

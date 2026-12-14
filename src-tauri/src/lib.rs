@@ -1,4 +1,5 @@
 
+mod ai;
 mod expr;
 mod files;
 mod memory;
@@ -10,6 +11,7 @@ mod plot;
 pub fn run() {
     memory::startup();
     tauri::Builder::default()
+        .manage(ai::AiState::new())
         .setup(|app| {
             memory::start_monitor(app.handle().clone());
             Ok(())
@@ -27,6 +29,15 @@ pub fn run() {
             memory::set_memory_config,
             memory::get_memory_usage,
             memory::restart_app,
+            ai::ai_get_config,
+            ai::ai_save_profile,
+            ai::ai_delete_profile,
+            ai::ai_set_active_profile,
+            ai::ai_set_key,
+            ai::ai_list_models,
+            ai::ai_test_connection,
+            ai::ai_chat,
+            ai::ai_cancel_chat,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

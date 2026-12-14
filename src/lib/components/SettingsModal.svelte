@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { DEFAULT_SETTINGS, type Settings } from "../types";
   import Modal from "./Modal.svelte";
+  import AiSettings from "./AiSettings.svelte";
+  import { refreshAiConfig } from "../ai/config.svelte";
   import { getMemoryConfig, setMemoryConfig, type MemoryConfig } from "../api";
   import { mem, showToast, errMsg } from "../ui/state.svelte";
 
@@ -10,7 +12,14 @@
     onclose,
     onchange,
     onrestart,
-  }: { settings: Settings; onclose: () => void; onchange: () => void; onrestart: () => void } = $props();
+    section,
+  }: { settings: Settings; onclose: () => void; onchange: () => void; onrestart: () => void; section?: "ai" } = $props();
+
+  let aiSection: HTMLDivElement | undefined = $state();
+  onMount(() => {
+    refreshAiConfig();
+    if (section === "ai") aiSection?.scrollIntoView({ block: "start" });
+  });
 
   // ---------- Aplicación: límite de memoria (global, no va en la hoja) ----------
   const MIN_MB = 512;
@@ -82,7 +91,7 @@
   }
 </script>
 
-<Modal title="Ajustes" {onclose} width={540}>
+<Modal title="Ajustes" {onclose} width={620}>
   <div class="grp">Cálculo</div>
   <label class="row">
     <span class="lbl"><b>Mostrar aproximación decimal</b><small>Junto al resultado exacto se muestra su valor numérico.</small></span>
@@ -208,6 +217,9 @@
       {#if memPending}<button class="btn primary" onclick={onrestart}>Reiniciar ahora</button>{/if}
     </div>
   {/if}
+
+  <div class="grp app" bind:this={aiSection}>Asistente de IA</div>
+  <AiSettings />
 
   {#snippet footer()}
     <button class="btn" onclick={reset}>Restablecer</button>

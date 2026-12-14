@@ -135,6 +135,9 @@ button { cursor: pointer; }
   .scroll { overflow: visible !important; }
   .sheet { max-width: none !important; padding: 0 !important; margin: 0 !important; }
 
+  .body { display: block !important; }
+  .ai-panel { display: none !important; }
+
   /* Interfaz que no se imprime */
   .app > .bar, header.bar, .ins, .toolbar, .gutter, .stack, .tools, .ph, .dur, .bar,
   .kind, .count { display: none !important; }
@@ -156,3 +159,5 @@ button { cursor: pointer; }
   .edit { display: none !important; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+:root.printing .ai-panel { display: none !important; }
