@@ -76,6 +76,8 @@ Los comandos devuelven `Result<_, String>` y el mensaje se muestra en la celda. 
 
 Al hacer zoom o mover, el componente `Plot.svelte` vuelve a pedir el muestreo a Rust para el nuevo rango.
 
+Los gráficos 3D (`plot3d`) usan `sample_surface`: una malla fija de 80 × 80 por superficie calculada en Rust. El componente `Plot3D.svelte` dibuja con three.js, que se carga con `import()` dinámico (`ui/plot3dScene.ts`) para no engordar el bundle inicial. Los cálculos puros (malla, recorte de picos por percentiles, ticks y degradado) están en `ui/plot3d.ts` y tienen tests propios.
+
 ## Integración numérica
 
 `integrate.rs` usa cuadratura adaptativa Gauss–Kronrod G7-K15 (subdivisión guiada por el error) con hasta 2000 subdivisiones y tolerancias absoluta de $10^{-12}$ y relativa de $10^{-10}$. Los intervalos infinitos se transforman a $[0, 1)$ o $(-1, 1)$.
@@ -88,7 +90,7 @@ Al hacer zoom o mover, el componente `Plot.svelte` vuelve a pedir el muestreo a 
 
 ## Límite de memoria
 
-Configuración **de la aplicación** (no de la hoja) en `<app_config_dir>/config.json`, con `{ "memoryLimitMb": number | null }`. La lógica está en `src-tauri/src/memory.rs`:
+Campo `memoryLimitMb` de la configuración de la aplicación (`<app_config_dir>/config.json`, no de la hoja; ver `config.rs`). Ausente significa «nunca configurado» y rige 1024 MB; `null`, sin límite. La lógica está en `src-tauri/src/memory.rs`:
 
 - `memory::startup()` corre antes de Tauri. Si el límite configurado difiere del marcador `JAIDEN_MEM_SCOPE` con el que se lanzó el proceso, hace `exec` de `systemd-run --user --scope …` con `MemoryHigh` al 90 % y `MemoryMax` al límite. Hay una guarda anti-bucle (`JAIDEN_MEM_HOPS`). La decisión es una función pura (`memory::decide`), cubierta por tests.
 - Si falta `systemd-run`, la aplicación arranca normal e informa el motivo.

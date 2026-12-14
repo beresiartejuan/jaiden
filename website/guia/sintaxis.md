@@ -1,12 +1,13 @@
 # Sintaxis
 
-En una celda de cálculo, **cada línea no vacía es una instrucción**. No es un lenguaje nuevo: son expresiones de [Nerdamer](https://nerdamer.com) más tres atajos (asignar, `plot` y `nintegrate`).
+En una celda de cálculo, **cada línea no vacía es una instrucción**. No es un lenguaje nuevo: son expresiones de [Nerdamer](https://nerdamer.com) más unos pocos atajos (asignar, `plot`, `plot3d` y `nintegrate`).
 
 | Línea | Efecto |
 | --- | --- |
 | `a = 3` | Define una variable |
 | `f(x) = x^2 + 1` | Define una función |
 | `plot(f(x), sin(x), x, -5, 5)` | Gráfico 2D: expresiones, variable, mínimo y máximo |
+| `plot3d(x^2+y^2, x, -2, 2, y, -2, 2)` | Superficie 3D z = f(x, y): expresiones, variables y rangos |
 | `nintegrate(expr, x, a, b)` | Integral definida **numérica** (calculada en Rust) |
 | `# texto` | Comentario; se ignora |
 | cualquier otra cosa | Se evalúa con Nerdamer y se muestra en LaTeX |
@@ -94,7 +95,7 @@ $$\operatorname{solve}\left(x^{2}-2x+5,x\right) = \left\{\frac{1}{2}\cdot(2+4i),
 
 </SampleCell>
 
-Las expresiones complejas **no se pueden graficar ni integrar numéricamente**: `plot` y `nintegrate` muestran un error si la expresión contiene la unidad imaginaria.
+Las expresiones complejas **no se pueden graficar ni integrar numéricamente**: `plot`, `plot3d` y `nintegrate` muestran un error si la expresión contiene la unidad imaginaria.
 
 ## Cálculo
 
@@ -161,7 +162,7 @@ transpose(A)
 ```
 
 ::: info Las matrices no se grafican
-Una expresión matricial no es escalar, así que `plot` y `nintegrate` la rechazan con un mensaje claro. En pantalla, las matrices se muestran con la notación del motor (`matrix(…)`).
+Una expresión matricial no es escalar, así que `plot`, `plot3d` y `nintegrate` la rechazan con un mensaje claro. En pantalla, las matrices se muestran con la notación del motor (`matrix(…)`).
 :::
 
 ## Gráficos con `plot` {#plot}
@@ -181,6 +182,25 @@ Todas las formas válidas:
 | `plot(a*sin(t), t, 0, 6.28)` | Cualquier variable; otras variables (`a`) deben tener valor numérico |
 
 El rango debe cumplir `xMin < xMax` y ser numérico (puedes usar expresiones como `-2*pi`). Más en [Gráficos](/guia/graficos).
+
+## Superficies 3D con `plot3d` {#plot3d}
+
+```text
+plot3d(expr1, expr2, ..., x, xMin, xMax, y, yMin, yMax)
+```
+
+Dibuja $z = f(x, y)$ sobre el rectángulo indicado. Las dos variables deben ser distintas.
+
+Todas las formas válidas:
+
+| Forma | Significado |
+| --- | --- |
+| `plot3d(f(x,y), x, -3, 3, y, -3, 3)` | Una superficie, rangos explícitos en ambos ejes |
+| `plot3d(f(x,y), g(x,y), x, -3, 3, y, -3, 3)` | Varias superficies en el mismo gráfico |
+| `plot3d(f(x,y), x, y)` | Forma corta: rango por defecto de los [ajustes](/guia/ajustes) en `x` e `y` |
+| `plot3d(k*u*v, u, v)` | Forma corta con otros nombres de variable; `k` debe tener un valor numérico |
+
+Con `plot3d` no se usa el ajuste de muestras: la malla es siempre de 80 × 80. Más en [Gráficos 3D](/guia/graficos#graficos-3d).
 
 ## Integrales numéricas {#integrales-numericas}
 

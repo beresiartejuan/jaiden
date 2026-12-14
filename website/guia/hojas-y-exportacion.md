@@ -19,7 +19,21 @@ Una **hoja** es el documento completo: título, celdas y algunos ajustes. Se gua
 - Una hoja importada desde Markdown no se puede sobrescribir como `.md`: al guardar se te pide un nombre `.jaiden`.
 - Al abrir una hoja, se **ejecuta completa** para recalcular los resultados, que nunca se guardan en el archivo.
 
-El formato del archivo es JSON; está descrito en [Formato .jaiden](/referencia/formato-jaiden).
+El contenido de una hoja es JSON, aunque el archivo esté comprimido (ver [Compresión](#compresion)). El formato está descrito en [Formato .jaiden](/referencia/formato-jaiden).
+
+## Compresión {#compresion}
+
+Por defecto, las hojas `.jaiden` se guardan **comprimidas con gzip**: el archivo es mucho más pequeño (por ejemplo, de 22 KB a unos 2 KB), pero ya no se puede leer con un editor de texto. La extensión sigue siendo `.jaiden` y las hojas se abren igual.
+
+- **Hojas antiguas**: un `.jaiden` en JSON plano sigue abriéndose sin cambios. Al guardarlo se comprime (si la opción está activa).
+- **Recuperar el JSON**: en una terminal, `zcat hoja.jaiden` lo muestra por pantalla, o `gunzip -c hoja.jaiden > hoja.json` lo guarda en un archivo.
+- **Versionar con Git**: desactiva la compresión en **Ajustes → Aplicación → Comprimir las hojas al guardar**. Así la hoja se guarda como JSON con sangría y los cambios se ven línea a línea en `git diff`.
+
+Desactivarla no cambia las hojas ya comprimidas: solo afecta a los guardados siguientes. Si quieres pasar una hoja a JSON plano, ábrela, desactiva la opción y guárdala.
+
+::: info Límites
+Jaiden no abre archivos de más de 20 MB, y al descomprimir una hoja acepta como máximo 50 MB de contenido. Una hoja normal está muy lejos de esos números.
+:::
 
 ## Exportar a Markdown {#exportar-a-markdown}
 
@@ -28,7 +42,7 @@ Botón **Exportar Markdown** de la barra superior. Genera un archivo `.md` con:
 - Las celdas de **texto** tal cual.
 - Cada celda de **cálculo** como un bloque de código <code>```nerdamer</code>, seguido de sus resultados entre las marcas `<!-- output -->` y `<!-- /output -->`, con las fórmulas en `$$...$$`.
 - Una cabecera `<!-- jaiden v1 -->` al principio.
-- Los **gráficos** como imágenes PNG, guardadas en una carpeta junto al archivo, con el nombre `<nombre>_archivos/grafico-N.png` (numerados desde 1), y enlazadas con rutas relativas. Las carpetas se crean si no existen.
+- Los **gráficos**, 2D y 3D, como imágenes PNG, guardadas en una carpeta junto al archivo, con el nombre `<nombre>_archivos/grafico-N.png` (numerados desde 1), y enlazadas con rutas relativas. Las carpetas se crean si no existen.
 - Los errores como citas (`> ⚠️ Línea N: mensaje`).
 
 Un ejemplo de lo que se escribe:

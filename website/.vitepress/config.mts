@@ -6,7 +6,7 @@ export default defineConfig({
   lang: 'es',
   title: 'Jaiden',
   description:
-    'Un cuaderno de matemáticas ligero: cálculo simbólico con Nerdamer, gráficos 2D rápidos en Rust, hojas .jaiden y exportación a Markdown y PDF.',
+    'Un cuaderno de matemáticas ligero: cálculo simbólico con Nerdamer, gráficos 2D y 3D rápidos en Rust, hojas .jaiden y exportación a Markdown y PDF.',
   base: '/jaiden/',
   cleanUrls: true,
   lastUpdated: false,
@@ -18,6 +18,8 @@ export default defineConfig({
   markdown: {
     math: true,
     lineNumbers: false,
+    // Los bloques ```nerdamer se resaltan como JavaScript (la sintaxis es parecida).
+    languageAlias: { nerdamer: 'js' },
   },
   vue: {
     template: {
@@ -32,6 +34,7 @@ export default defineConfig({
     nav: [
       { text: 'Descargar', link: '/#descargar' },
       { text: 'Guía', link: '/guia/introduccion', activeMatch: '/guia/' },
+      { text: 'Aprende Nerdamer', link: '/tutorial/', activeMatch: '/tutorial/' },
       { text: 'Referencia', link: '/referencia/funciones', activeMatch: '/referencia/' },
       { text: 'Desarrollo', link: '/desarrollo/arquitectura', activeMatch: '/desarrollo/' },
     ],
@@ -56,6 +59,20 @@ export default defineConfig({
             { text: 'Asistente de IA', link: '/guia/asistente' },
             { text: 'Conectar un servicio de IA', link: '/guia/asistente-configuracion' },
             { text: 'Ajustes', link: '/guia/ajustes' },
+          ],
+        },
+      ],
+      '/tutorial/': [
+        {
+          text: 'Aprende Nerdamer',
+          items: [
+            { text: 'Qué es Nerdamer', link: '/tutorial/' },
+            { text: 'Lo básico', link: '/tutorial/basico' },
+            { text: 'Álgebra', link: '/tutorial/algebra' },
+            { text: 'Cálculo', link: '/tutorial/calculo' },
+            { text: 'Matrices y complejos', link: '/tutorial/matrices-y-complejos' },
+            { text: 'Gráficos', link: '/tutorial/graficos' },
+            { text: 'Errores comunes', link: '/tutorial/errores-comunes' },
           ],
         },
       ],
@@ -123,7 +140,8 @@ export default defineConfig({
       linkText: 'Volver al inicio',
     },
     footer: {
-      message: 'Software libre bajo GPL-3.0-or-later.',
+      message:
+        'Software libre bajo GPL-3.0-or-later. Para agentes de IA: <a href="/jaiden/llms.txt">llms.txt</a>, <a href="/jaiden/llms-full.txt">llms-full.txt</a> y <a href="/jaiden/llm.txt">llm.txt</a>.',
       copyright: 'Jaiden — un cuaderno de matemáticas ligero.',
     },
   },

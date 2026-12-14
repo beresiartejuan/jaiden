@@ -21,7 +21,7 @@ export const BUILTIN_COMPLETIONS: Completion[] = [
   F("product", "Productoria: product(f, k, desde, hasta)"),
   F("taylor", "Serie de Taylor: taylor(f, x, a, n)"),
   F("solve", "Resolver ecuación: solve(ecuación, x)"),
-  F("solveSystem", "Resolver sistema de ecuaciones"),
+  F("solveEquations", "Resolver sistema de ecuaciones: solveEquations([eq1, eq2])"),
   F("roots", "Raíces de un polinomio"),
   F("simplify", "Simplificar"),
   F("expand", "Expandir"),

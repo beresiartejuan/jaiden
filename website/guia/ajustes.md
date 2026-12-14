@@ -1,8 +1,8 @@
 # Ajustes
 
-Se abren con el botón de engranaje de la barra superior. Hay dos grupos: los ajustes **de la hoja** (se guardan dentro del archivo `.jaiden`) y los de la **aplicación** (valen para todo Jaiden y no van en la hoja).
+Se abren con el botón de engranaje de la barra superior. Hay dos grupos: los ajustes **de la hoja** (se guardan dentro del archivo `.jaiden`) y los de la **aplicación** (valen para todo Jaiden, no van en la hoja y se guardan en `config.json`).
 
-El botón **Restablecer** del diálogo devuelve los ajustes de la hoja a sus valores por defecto. No toca el límite de memoria.
+El botón **Restablecer** del diálogo devuelve los ajustes de la hoja a los valores de fábrica. No toca los de la aplicación ni el límite de memoria.
 
 ## Cálculo
 
@@ -27,44 +27,66 @@ $$\operatorname{solve}\left(y^{2}+1,y\right) = \left\{j,-j\right\}$$
 Reglas y límites:
 
 - Debe empezar con una **letra** y contener solo letras, números o guion bajo (máximo 16 caracteres en el campo).
-- No puede coincidir con un nombre reservado: `e`, `pi`, `inf`, `infinity`, `plot`, `nintegrate`, ni con el de una función de Nerdamer, una función tuya o una función de la [referencia](/referencia/funciones). Si no es válido, se mantiene la unidad anterior y se avisa en la celda.
+- No puede coincidir con un nombre reservado: `e`, `pi`, `inf`, `infinity`, `plot`, `plot3d`, `nintegrate`, ni con el de una función de Nerdamer, una función tuya o una función de la [referencia](/referencia/funciones). Si no es válido, se mantiene la unidad anterior y se avisa en la celda.
 - Si ya tenías una variable con el nombre de la nueva unidad, **se elimina** (con un aviso), porque habría tapado a la unidad.
 - Es un ajuste **de la hoja**: se guarda en el `.jaiden`.
-- Las expresiones con valores complejos no se pueden [graficar](/guia/graficos) ni integrar con `nintegrate`.
+- Las expresiones con valores complejos no se pueden [graficar](/guia/graficos) (ni en 2D ni en 3D) ni integrar con `nintegrate`.
+
+### Predeterminados para hojas nuevas {#predeterminados}
+
+El botón **Usar como predeterminado** (al final de la sección de cálculo) guarda los ajustes de cálculo y gráficos de arriba como punto de partida de **cada hoja nueva**. No cambia las hojas que ya existen. Se guarda en `config.json`, en el campo `sheetDefaults`, y no incluye el tema, que es de la aplicación.
+
+Ojo: **Restablecer** dentro de una hoja vuelve a los valores de fábrica, no a tus predeterminados.
 
 ## Gráficos {#graficos}
 
 | Ajuste | Por defecto | Descripción |
 | --- | --- | --- |
-| Muestras por serie | 1000 | Puntos que se calculan por curva (de 10 a 100 000 en la interfaz). |
-| X mínimo | −10 | Extremo izquierdo cuando `plot` no indica un rango. |
-| X máximo | 10 | Extremo derecho del rango por defecto. |
+| Muestras por serie | 1000 | Puntos que se calculan por curva en los gráficos 2D (de 10 a 100 000 en la interfaz). Las superficies 3D no lo usan: su malla es siempre de 80 × 80. |
+| X mínimo | −10 | Extremo izquierdo cuando `plot` no indica un rango, y el mínimo de los dos ejes en la forma corta de `plot3d`. |
+| X máximo | 10 | Extremo derecho del rango por defecto (y el máximo de los dos ejes en la forma corta de `plot3d`). |
 
-## Apariencia
+## Aplicación
 
-| Ajuste | Por defecto | Descripción |
-| --- | --- | --- |
-| Tema | Oscuro | Oscuro o claro. Se guarda junto con la hoja. También hay un botón de sol/luna en la barra superior. |
+Estos ajustes valen para toda la aplicación. Se guardan en `config.json` (ver [Archivos de configuración](#archivos-de-configuracion)) y **no** viajan con la hoja.
 
-## Límite de memoria {#limite-de-memoria}
+### Tema {#tema}
 
-Esta sección es de la **aplicación**: no se guarda en la hoja, sino en `config.json` dentro del directorio de configuración de la aplicación (en Linux, `~/.config/com.jaiden.app/config.json`).
+| Opción | Efecto |
+| --- | --- |
+| Oscuro | Interfaz oscura (por defecto). |
+| Claro | Interfaz clara. |
+| Sistema | Sigue la apariencia de tu sistema operativo y cambia con ella. |
 
-Permite poner un **tope de RAM** a Jaiden y a su motor web. El mínimo es 512 MB y el máximo es la RAM total del equipo; hay atajos de 1, 2, 4 y 8 GB (los que quepan en tu RAM). Debajo se muestra una barra con el **uso actual**.
+El tema es de la aplicación. Antes se guardaba dentro de cada hoja; ahora una hoja `.jaiden` que aún lo trae lo lee pero lo **ignora**. El botón de sol/luna de la barra superior también cambia el tema.
 
-### Cómo funciona
+### Comprimir las hojas {#comprimir}
 
-Es una función **solo de Linux** y necesita `systemd` con cgroup v2 y sesión de usuario. Cuando hay un límite configurado, Jaiden se relanza a sí mismo dentro de un *scope* de systemd:
+Activado por defecto. Las hojas `.jaiden` se guardan en **gzip**, así que pesan mucho menos (por ejemplo, de 22 KB a unos 2 KB). Se abren igual, y las hojas antiguas en JSON plano siguen funcionando.
+
+Desactívalo si versionas tus hojas con **Git**: sin comprimir, el archivo es JSON con sangría y los `diff` se leen bien. Detalles y cómo recuperar el JSON de una hoja comprimida están en [Hojas y exportación](/guia/hojas-y-exportacion#compresion).
+
+### Límite de memoria {#limite-de-memoria}
+
+Permite poner un **tope de RAM** a Jaiden y a su motor web. Solo se aplica en **Linux**; en macOS y Windows el control aparece deshabilitado («No disponible en este sistema»).
+
+**Por defecto el límite es de 1 GB.** Si nunca lo has configurado, Jaiden se limita a 1024 MB. La excepción es un equipo con menos de 1,5 GB de RAM total: ahí no hay límite por defecto. En Linux, esto significa que el tope de 1 GB se aplica sin que hagas nada, en cuanto tu equipo tiene RAM de sobra.
+
+Si lo desactivas, Jaiden lo respeta: **sin límite** y no vuelve a ponerlo por su cuenta. El mínimo que puedes elegir es 512 MB, el máximo es la RAM total del equipo, y hay atajos de 1, 2, 4 y 8 GB (los que quepan en tu RAM). Debajo se muestra una barra con el **uso actual**.
+
+#### Cómo funciona
+
+Cuando hay un límite configurado, Jaiden se relanza a sí mismo dentro de un *scope* de systemd:
 
 ```text
 systemd-run --user --scope --quiet -p MemoryHigh=<90 %> -p MemoryMax=<límite> -- jaiden
 ```
 
-Los procesos hijos (el motor web, WebKit) heredan ese cgroup. `MemoryHigh` está al 90 % del máximo, por lo que el sistema empieza a frenar antes de llegar al tope.
+Esto necesita `systemd` con cgroup v2 y sesión de usuario. Los procesos hijos (el motor web, WebKit) heredan ese cgroup. `MemoryHigh` está al 90 % del máximo, por lo que el sistema empieza a frenar antes de llegar al tope.
 
 El uso que ves se lee del propio cgroup cuando hay límite; sin límite, es la suma de la memoria residente del proceso y sus descendientes. Se actualiza cada 2 segundos y Jaiden te avisa **una vez al 85 %** del límite (y se rearma si baja del 75 %).
 
-### Cosas a tener en cuenta
+#### Cosas a tener en cuenta
 
 ::: warning Guarda a menudo
 Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la pantalla quedaría en **blanco**. El límite es duro: no es un aviso, es un tope del kernel.
@@ -72,9 +94,35 @@ Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la 
 
 - **Hay que reiniciar para aplicarlo.** Al cambiar el valor, el diálogo dice «Pendiente: reinicia para aplicar» y ofrece **Reiniciar ahora**. Si la hoja tiene cambios te pregunta si guardar, descartar o cancelar.
 - Si quitas el límite, también se necesita reiniciar: Jaiden se relanza en un scope sin límite.
-- Si falta `systemd-run` o `systemctl --user` no funciona, Jaiden arranca normalmente y el diálogo muestra el motivo. En macOS y Windows el control aparece deshabilitado («No disponible en este sistema»).
+- Si falta `systemd-run` o `systemctl --user` no funciona, Jaiden arranca normalmente y el diálogo muestra el motivo.
 - El límite vale para toda la aplicación, no por hoja.
 
-## Asistente de IA
+### Asistente de IA
 
 También está en **Ajustes**, al final del diálogo, en la sección **Asistente de IA**. Aquí eliges el servicio de IA que usa el [asistente](/guia/asistente), guardas sus perfiles y su llave de API. Es un ajuste de la **aplicación**: no se guarda en la hoja. Cómo configurarlo, paso a paso, está en [Conectar un servicio de IA](/guia/asistente-configuracion).
+
+## Archivos de configuración {#archivos-de-configuracion}
+
+La configuración de la aplicación vive en la carpeta de configuración de Jaiden:
+
+| Sistema | Carpeta |
+| --- | --- |
+| Linux | `~/.config/com.jaiden.app/` (o `$XDG_CONFIG_HOME/com.jaiden.app/` si lo tienes definido) |
+| macOS | `~/Library/Application Support/com.jaiden.app/` |
+| Windows | `%APPDATA%\com.jaiden.app\` |
+
+Dentro hay varios archivos:
+
+- **`config.json`**: los ajustes de la aplicación (tema, compresión, límite de memoria, predeterminados para hojas nuevas y las hojas recientes).
+- **`ai.json`**: los perfiles del asistente. No contiene llaves.
+- **`keys.json`**: solo existe si activas «Guardar en archivo local» para las llaves de IA. Ver [Conectar un servicio de IA](/guia/asistente-configuracion#seguridad-y-privacidad).
+
+No hace falta editarlos a mano, pero puedes hacerlo si sabes lo que haces.
+
+### Copias de seguridad y recuperación
+
+- Antes de cada cambio, Jaiden guarda una copia de la última versión buena en `config.json.bak` (y `ai.json.bak` para el asistente). La escritura es atómica: un corte de luz a mitad de guardar no deja el archivo a medias.
+- Si un archivo no se puede leer (por ejemplo, un JSON roto), Jaiden lo **aparta** como `config.json.corrupt-<marca de tiempo>` y carga la copia `.bak`. Si tampoco sirve, usa los valores por defecto.
+- Verás un aviso una sola vez: «La configuración estaba dañada; se restauró la última copia buena.» o «…se restablecieron los valores por defecto.». El archivo apartado se conserva por si quieres revisarlo.
+- Un campo inválido vuelve solo a su valor por defecto; el resto de la configuración se respeta.
+- Si vienes de una versión anterior, el archivo se reescribe automáticamente con el formato nuevo y la versión antigua queda en `config.json.bak`.

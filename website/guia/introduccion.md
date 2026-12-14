@@ -1,6 +1,6 @@
 # Introducción
 
-**Jaiden** es un cuaderno de matemáticas de escritorio, ligero y rápido. Es una especie de «Mathematica lite»: escribes expresiones en celdas, las ejecutas y obtienes resultados **exactos** en LaTeX, junto con gráficos 2D, integrales numéricas y texto en Markdown, todo en el mismo documento.
+**Jaiden** es un cuaderno de matemáticas de escritorio, ligero y rápido. Es una especie de «Mathematica lite»: escribes expresiones en celdas, las ejecutas y obtienes resultados **exactos** en LaTeX, junto con gráficos 2D y 3D, integrales numéricas y texto en Markdown, todo en el mismo documento.
 
 <SampleCell code="f(x) = x^3 - 3*x
 diff(f(x), x)
@@ -32,15 +32,19 @@ No inventa un lenguaje nuevo. Lo que escribes en una celda de cálculo son expre
 | Área | Qué incluye |
 | --- | --- |
 | Cálculo simbólico | Derivadas, integrales, límites, sumatorias, series de Taylor, ecuaciones y sistemas, factorización, matrices, transformada de Laplace, estadística básica. Ver [funciones](/referencia/funciones). |
-| Gráficos | Varias curvas por gráfico, zoom y desplazamiento con re-muestreo en vivo, corte de líneas en discontinuidades, exportación a PNG. Ver [gráficos](/guia/graficos). |
+| Gráficos | Varias curvas por gráfico, zoom y desplazamiento con re-muestreo en vivo, corte de líneas en discontinuidades, superficies 3D que giras con el ratón (`plot3d`), exportación a PNG. Ver [gráficos](/guia/graficos). |
 | Integración numérica | `nintegrate` con límites finitos o infinitos y estimación del error. |
 | Hojas | Formato `.jaiden`, abrir y guardar, importar y exportar Markdown, exportar a PDF. Ver [hojas y exportación](/guia/hojas-y-exportacion). |
-| Configuración | Precisión decimal, rango de gráficos, tema, unidad imaginaria (`i` o `j`) y límite de memoria. Ver [ajustes](/guia/ajustes). |
+| Configuración | Precisión decimal, rango de gráficos, tema, compresión de hojas, unidad imaginaria (`i` o `j`), límite de memoria y predeterminados para hojas nuevas. Ver [ajustes](/guia/ajustes). |
 
 ## Qué no es
 
-Jaiden es joven y deliberadamente pequeño. No es un reemplazo completo de Mathematica ni de Maple: la potencia simbólica es la de Nerdamer, así que algunas integrales o ecuaciones difíciles no se resolverán de forma simbólica (en ese caso, [`nintegrate`](/guia/sintaxis#integrales-numericas) suele salvarte). Los gráficos son 2D, de funciones de una variable.
+Jaiden es joven y deliberadamente pequeño. No es un reemplazo completo de Mathematica ni de Maple: la potencia simbólica es la de Nerdamer, así que algunas integrales o ecuaciones difíciles no se resolverán de forma simbólica (en ese caso, [`nintegrate`](/guia/sintaxis#integrales-numericas) suele salvarte). Los gráficos 2D son de funciones de una variable, y los 3D, de superficies $z = f(x, y)$.
 
 ## Siguiente paso
 
 [Instala Jaiden](/guia/instalacion) y sigue con los [primeros pasos](/guia/primeros-pasos).
+
+::: tip ¿Nunca usaste Nerdamer? Empieza aquí
+La sección [Aprende Nerdamer](/tutorial/) explica desde cero el motor que hay detrás de Jaiden, con ejemplos que puedes probar en una celda.
+:::

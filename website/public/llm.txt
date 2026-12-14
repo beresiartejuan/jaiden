@@ -1,0 +1,47 @@
+# Jaiden
+
+> Jaiden es un cuaderno de matemáticas de escritorio, ligero y libre (GPL-3.0-or-later). Una hoja mezcla celdas de texto en Markdown con celdas de cálculo: el álgebra y el cálculo simbólico los hace Nerdamer, y los gráficos 2D y 3D y las integrales numéricas, Rust. Esta documentación, en español, cubre cómo usar Jaiden, cómo aprender Nerdamer desde cero, la referencia de funciones y atajos, el formato de archivo .jaiden y el asistente de IA.
+
+Versión completa en texto plano para modelos: https://beresiartejuan.github.io/jaiden/llms-full.txt
+
+## Guía
+
+- [Introducción](https://beresiartejuan.github.io/jaiden/guia/introduccion): qué es Jaiden, para qué sirve y qué no es.
+- [Descargar](https://beresiartejuan.github.io/jaiden/guia/descargar): paquetes para Linux (x86_64 y ARM64).
+- [Primeros pasos](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos): recorrido de una hoja de bienvenida, celda por celda.
+- [Celdas](https://beresiartejuan.github.io/jaiden/guia/celdas): celdas de cálculo y de texto Markdown, y cómo ejecutarlas.
+- [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis): cada línea de una celda de cálculo: expresiones, asignaciones, plot, plot3d y nintegrate.
+- [Gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos): plot y plot3d (superficies 3D con giro, malla y recorte de picos), zoom e interacción, y exportación a PNG.
+- [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion): archivos .jaiden (comprimidos con gzip por defecto y cómo recuperar su JSON), exportar a Markdown y a PDF.
+- [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes): ajustes de la hoja y de la aplicación (tema, compresión, config.json), unidad imaginaria y límite de memoria (1 GB por defecto en Linux).
+
+## Aprende Nerdamer
+
+- [Qué es Nerdamer](https://beresiartejuan.github.io/jaiden/tutorial/): el motor de álgebra simbólica que usa Jaiden, y simbólico frente a numérico.
+- [Lo básico](https://beresiartejuan.github.io/jaiden/tutorial/basico): números, potencias, constantes, fracciones exactas, variables y funciones.
+- [Álgebra](https://beresiartejuan.github.io/jaiden/tutorial/algebra): expand, factor, simplify, solve, solveEquations y polinomios.
+- [Cálculo](https://beresiartejuan.github.io/jaiden/tutorial/calculo): diff, integrate, defint, limit, sum, taylor y nintegrate.
+- [Matrices y complejos](https://beresiartejuan.github.io/jaiden/tutorial/matrices-y-complejos): matrix, determinant, invert, vectores, la unidad imaginaria i y la opción j.
+- [Gráficos](https://beresiartejuan.github.io/jaiden/tutorial/graficos): cómo dibujar funciones con plot y superficies 3D con plot3d, con ejemplos y un ejercicio.
+- [Errores comunes](https://beresiartejuan.github.io/jaiden/tutorial/errores-comunes): multiplicación implícita, potencias negativas, factorial, nombres reservados.
+
+## Referencia
+
+- [Funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones): las funciones que Jaiden autocompleta, agrupadas por tema.
+- [Atajos de teclado](https://beresiartejuan.github.io/jaiden/referencia/atajos): atajos de la hoja, las celdas y el editor.
+- [Formato .jaiden](https://beresiartejuan.github.io/jaiden/referencia/formato-jaiden): estructura JSON de una hoja y su compresión gzip.
+
+## Asistente de IA
+
+- [Asistente de IA](https://beresiartejuan.github.io/jaiden/guia/asistente): chat lateral que lee la hoja y responde preguntas sobre ella.
+- [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion): perfiles, llave de API (llavero del sistema o archivo local opcional) y servicios compatibles con OpenAI o Anthropic, incluidos los locales.
+
+## Descargas y código
+
+- [Releases](https://github.com/beresiartejuan/jaiden/releases): paquetes compilados de cada versión.
+- [Repositorio](https://github.com/beresiartejuan/jaiden): código fuente en GitHub.
+
+## Optional
+
+- [Arquitectura](https://beresiartejuan.github.io/jaiden/desarrollo/arquitectura): cómo está construido Jaiden (Tauri, Svelte, Rust y Nerdamer).
+- [Contribuir](https://beresiartejuan.github.io/jaiden/desarrollo/contribuir): preparar el entorno de desarrollo y los comandos.

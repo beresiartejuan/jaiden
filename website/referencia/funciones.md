@@ -1,9 +1,9 @@
 # Funciones
 
-Jaiden usa las funciones de [Nerdamer](https://nerdamer.com/documentation.html). Esta página lista las que el editor **autocompleta** (con la descripción que ves al escribir), más el conjunto que entiende el evaluador numérico de Rust, que es el que usan `plot` y `nintegrate`.
+Jaiden usa las funciones de [Nerdamer](https://nerdamer.com/documentation.html). Esta página lista las que el editor **autocompleta** (con la descripción que ves al escribir), más el conjunto que entiende el evaluador numérico de Rust, que es el que usan `plot`, `plot3d` y `nintegrate`.
 
 ::: tip Hay más
-Nerdamer tiene más funciones que las del autocompletado. Si una función de la [documentación de Nerdamer](https://nerdamer.com/documentation.html) funciona al escribirla en una celda, también funciona en Jaiden (salvo en `plot` y `nintegrate`, que dependen del evaluador de Rust).
+Nerdamer tiene más funciones que las del autocompletado. Si una función de la [documentación de Nerdamer](https://nerdamer.com/documentation.html) funciona al escribirla en una celda, también funciona en Jaiden (salvo en `plot`, `plot3d` y `nintegrate`, que dependen del evaluador de Rust).
 :::
 
 ## Atajos propios de Jaiden
@@ -11,6 +11,7 @@ Nerdamer tiene más funciones que las del autocompletado. Si una función de la 
 | Nombre | Uso | Descripción |
 | --- | --- | --- |
 | `plot` | `plot(f(x), g(x), x, xMin, xMax)` | Gráfico 2D. Ver [Gráficos](/guia/graficos). |
+| `plot3d` | `plot3d(f(x,y), x, xMin, xMax, y, yMin, yMax)` | Superficie 3D z = f(x, y). Forma corta: `plot3d(f(x,y), x, y)`. Ver [Gráficos 3D](/guia/graficos#graficos-3d). |
 | `nintegrate` | `nintegrate(f, x, a, b)` | Integral definida numérica. Acepta `inf` y `-inf`. |
 
 ## Constantes
@@ -41,7 +42,7 @@ Nerdamer tiene más funciones que las del autocompletado. Si una función de la 
 | Función | Descripción |
 | --- | --- |
 | `solve(ecuación, x)` | Resolver una ecuación |
-| `solveSystem` | Resolver un sistema de ecuaciones |
+| `solveEquations` | Resolver un sistema de ecuaciones: `solveEquations([x+y=3, x-y=1])` |
 | `roots` | Raíces de un polinomio |
 | `simplify` | Simplificar |
 | `expand` | Expandir |
@@ -116,7 +117,7 @@ Se crea una matriz con `matrix([1, 2], [3, 4])`.
 
 ## Gráficos e integración numérica {#graficos-e-integracion-numerica}
 
-`plot` y `nintegrate` no evalúan la expresión con Nerdamer sino con un evaluador numérico propio escrito en Rust. Antes, Nerdamer **expande** la expresión (las funciones que definiste se sustituyen y las variables con valor numérico se pasan aparte).
+`plot`, `plot3d` y `nintegrate` no evalúan la expresión con Nerdamer sino con un evaluador numérico propio escrito en Rust. Antes, Nerdamer **expande** la expresión (las funciones que definiste se sustituyen y las variables con valor numérico se pasan aparte).
 
 El evaluador entiende:
 
@@ -136,8 +137,8 @@ El evaluador entiende:
 | Especiales | `factorial` (`fact`) `gamma` `erf` `erfc` `sinc` |
 | Dos argumentos | `min` `max` `mod` `atan2` `pow` |
 
-Si usas en `plot` o `nintegrate` una función que este evaluador no conoce, la celda muestra un error y puedes reformular la expresión con funciones de esta tabla.
+Si usas en `plot`, `plot3d` o `nintegrate` una función que este evaluador no conoce, la celda muestra un error y puedes reformular la expresión con funciones de esta tabla.
 
 ::: warning Números complejos y matrices
-Una expresión con la unidad imaginaria o una matriz no es escalar-real, y `plot`/`nintegrate` la rechazan con un mensaje.
+Una expresión con la unidad imaginaria o una matriz no es escalar-real, y `plot`, `plot3d` y `nintegrate` la rechazan con un mensaje.
 :::

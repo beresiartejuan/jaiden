@@ -1,6 +1,6 @@
 # Formato .jaiden
 
-Una hoja `.jaiden` es un archivo de texto **JSON** con sangría de 2 espacios. Es fácil de leer, de versionar con Git y de generar con otras herramientas.
+Una hoja `.jaiden` contiene un documento **JSON**. Por defecto el archivo va **comprimido con gzip**, así que no se puede leer directamente con un editor; los detalles están en [Compresión](#compresion). Si lo guardas sin comprimir, es un JSON con sangría de 2 espacios: fácil de leer, de versionar con Git y de generar con otras herramientas.
 
 ## Ejemplo
 
@@ -57,13 +57,26 @@ Una lista de celdas vacía produce una sola celda de cálculo vacía. Una celda 
 | `plotXMax` | `number` | `10` | Máximo por defecto. |
 | `autoRun` | `boolean` | `false` | Ejecutar la celda al salir de ella. |
 | `imaginaryUnit` | `string` | `"i"` | Símbolo de $\sqrt{-1}$. Debe empezar con una letra; solo letras, números y guion bajo. |
-| `theme` | `"dark"` o `"light"` | `"dark"` | Tema de la interfaz. |
+| `theme` | `"dark"` o `"light"` | `"dark"` | Se conserva por compatibilidad, pero se **ignora**: el tema es un ajuste de la aplicación (ver [Ajustes](/guia/ajustes#tema)). |
 
 Al leer, se **ignoran** las claves desconocidas y los valores con el tipo equivocado (se usa el valor por defecto).
 
+## Compresión {#compresion}
+
+Con la compresión activa (por defecto), Jaiden escribe el mismo JSON **compacto** y lo envuelve en gzip. Al leer, detecta la firma gzip (los dos primeros bytes son `1f 8b`) y descomprime; si no está, lee el archivo como JSON plano. Ambos formatos se abren igual y la extensión es `.jaiden` en los dos casos.
+
+Para ver el JSON de una hoja comprimida:
+
+```bash
+zcat hoja.jaiden               # lo muestra por pantalla
+gunzip -c hoja.jaiden > hoja.json   # lo guarda en un archivo
+```
+
+Jaiden acepta archivos de hasta 20 MB en disco y, al descomprimirlos, hasta 50 MB de contenido.
+
 ## Qué no se guarda
 
-Los **resultados** no forman parte del archivo: se recalculan cada vez que abres la hoja. Tampoco se guarda el [límite de memoria](/guia/ajustes#limite-de-memoria), que es de la aplicación.
+Los **resultados** no forman parte del archivo: se recalculan cada vez que abres la hoja. Tampoco se guardan la [configuración de la aplicación](/guia/ajustes#archivos-de-configuracion) (tema, compresión, [límite de memoria](/guia/ajustes#limite-de-memoria)) ni las llaves del asistente: todo eso vive en la carpeta de configuración de Jaiden, no en la hoja.
 
 ## Exportación a Markdown
 

@@ -1,8 +1,10 @@
 # Gráficos
 
-Los gráficos 2D se crean con `plot` en una celda de cálculo. El **muestreo** de las curvas lo hace Rust (rápido, con refinamiento adaptativo) y el **dibujado** se hace en un `canvas` del navegador integrado.
+Los gráficos 2D se crean con `plot` y las superficies 3D con `plot3d`, dentro de una celda de cálculo. El **muestreo** lo hace Rust (rápido, con refinamiento adaptativo en 2D y una malla fija en 3D) y el **dibujado** se hace en el navegador integrado: un `canvas` para 2D y three.js para 3D.
 
-## Sintaxis
+## Gráficos 2D
+
+### Sintaxis
 
 ```text
 plot(expr1, expr2, ..., variable, xMin, xMax)
@@ -21,7 +23,7 @@ plot(f(x), diff(f(x), x), x, -3, 3)
 
 Ver todas las formas en la [sintaxis](/guia/sintaxis#plot).
 
-## Interacción
+### Interacción
 
 | Gesto | Efecto |
 | --- | --- |
@@ -36,7 +38,7 @@ Ver todas las formas en la [sintaxis](/guia/sintaxis#plot).
 
 Al hacer zoom o mover, Jaiden **vuelve a muestrear** las curvas en Rust sobre el nuevo rango (con un margen del 25 % a cada lado), así que obtienes detalle real y no una imagen ampliada. El zoom o desplazamiento solo en el eje Y no vuelve a muestrear: redibuja con los puntos que ya hay. El nuevo muestreo ocurre unos instantes después de dejar de mover (con *debounce*).
 
-## Discontinuidades y dominios
+### Discontinuidades y dominios
 
 El muestreador de Rust detecta puntos donde la función no está definida o no es finita (`1/x` en $0$, `tan(x)` en $\pi/2$, `log(x)` para $x \le 0$, `sqrt` de negativos…). En esos puntos **corta la línea** en lugar de unir los lados con un trazo falso, y refina los bordes del dominio para que la curva llegue hasta donde existe.
 
@@ -44,24 +46,72 @@ El muestreador de Rust detecta puntos donde la función no está definida o no e
 plot(1/x, tan(x), x, -5, 5)
 ```
 
+## Gráficos 3D {#graficos-3d}
+
+```text
+plot3d(expr1, expr2, ..., x, xmin, xmax, y, ymin, ymax)
+plot3d(expr1, expr2, ..., x, y)
+```
+
+`plot3d` dibuja la superficie $z = f(x, y)$ para cada expresión, sobre el rectángulo que defines con `x` e `y`:
+
+```text
+plot3d(x^2 + y^2, x, -2, 2, y, -2, 2)
+```
+
+- **Varias superficies**: sepáralas con comas (`plot3d(x^2 + y^2, x*y, x, -2, 2, y, -2, 2)`). Cada una tiene su color y aparece en la leyenda.
+- **Forma corta**: `plot3d(sin(x)*cos(y), x, y)` usa el rango por defecto de los [ajustes](/guia/ajustes#graficos) (X mínimo y X máximo, por defecto de -10 a 10) en **los dos ejes**.
+- Las dos variables deben ser distintas. Otras variables (como `a` en `a*x*y`) necesitan un valor numérico, igual que en `plot`. También puedes usar funciones tuyas de dos variables, como `f(x, y) = x^2 - y^2`.
+
+Ver todas las formas en la [sintaxis](/guia/sintaxis#plot3d).
+
+### Cómo se dibuja
+
+- **Malla**: Rust calcula la función en una cuadrícula de **80 × 80** puntos por superficie. Ese número es fijo; el ajuste de muestras de los gráficos 2D no afecta a las superficies.
+- **Color**: con una sola superficie, el color va de un tono en los valores bajos a otro en los altos, según $z$. Con varias, cada superficie tiene un color sólido, el mismo que su punto en la leyenda.
+- **Huecos**: donde la función no está definida o no es finita (por ejemplo, la raíz de un número negativo), la superficie tiene un **agujero**. Así `plot3d(sqrt(4 - x^2 - y^2), x, -3, 3, y, -3, 3)` muestra una cúpula sin borde en la zona donde el radicando es negativo.
+- **Recorte de picos**: si una función tiene valores enormes cerca de una asíntota (como `1/(x^2 + y^2)` junto al origen), el eje $z$ no se ajusta a esos picos. Jaiden toma los percentiles 2 y 98 de los valores, añade un margen y **recorta** lo que queda fuera. Así el resto de la superficie no se aplasta y se sigue viendo con detalle.
+
+### Controles
+
+| Gesto | Efecto |
+| --- | --- |
+| Arrastrar con el botón izquierdo | Girar la superficie |
+| Rueda del mouse | Acercar o alejar (zoom) |
+| Clic derecho y arrastrar | Desplazar la vista |
+| Doble clic | Restablecer la vista inicial |
+
+En la cabecera de cada gráfico 3D hay además:
+
+- **Malla**: muestra u oculta la rejilla de alambre sobre la superficie.
+- **Restablecer vista**: vuelve a la vista inicial (igual que el doble clic).
+- **Copiar como imagen** y **Guardar PNG**: iguales que en los gráficos 2D, con la vista actual.
+
+Bajo cada gráfico 3D hay además una pista con estos mismos gestos.
+
+::: info Requisitos
+El gráfico 3D necesita **WebGL**. Jaiden carga three.js solo la primera vez que aparece un `plot3d`. Si el navegador integrado no tiene WebGL, la celda muestra un aviso en lugar de la superficie.
+:::
+
 ## Exportar a PNG
 
-En la cabecera de cada gráfico hay dos botones:
+En la cabecera de cada gráfico (2D o 3D) hay dos botones:
 
 - **Copiar como imagen**: copia el PNG al portapapeles.
 - **Guardar PNG**: abre el diálogo de guardado (nombre sugerido `grafico.png`).
 
-La imagen se renderiza a 1600×900 con el mismo dibujador de la pantalla y respeta la vista actual (zoom y posición) y el tema activo.
+La imagen se renderiza a 1600×900 con el mismo dibujador de la pantalla y respeta la vista actual (zoom y posición, o el giro de una superficie 3D) y el tema activo.
 
-Al [exportar la hoja a Markdown](/guia/hojas-y-exportacion#exportar-a-markdown), todos los gráficos se guardan como PNG automáticamente (con el tema claro).
+Al [exportar la hoja a Markdown](/guia/hojas-y-exportacion#exportar-a-markdown), todos los gráficos, 2D y 3D, se guardan como PNG automáticamente (con el tema claro). En el PDF aparecen como imágenes de alta resolución.
 
 ## Qué funciones se pueden graficar
 
 La expresión se expande con Nerdamer y se pasa a un evaluador numérico en Rust. Ese evaluador soporta números, variables, `+ - * / ^`, paréntesis, las constantes `pi` y `e`, y un conjunto de funciones elementales (trigonométricas, hiperbólicas, exponencial, logaritmos, raíces, redondeos, `gamma`, `erf`, `min`, `max`, `mod`, `atan2`, …). La lista completa está en la [referencia de funciones](/referencia/funciones#graficos-e-integracion-numerica).
 
-Una expresión con funciones que solo existen en el motor simbólico (como `integrate` sin resolver) o con valores complejos **no se puede graficar**, y la celda muestra un error explicativo.
+Una expresión con funciones que solo existen en el motor simbólico (como `integrate` sin resolver) o con valores complejos **no se puede graficar**, y la celda muestra un error explicativo. Lo mismo vale para `plot3d`.
 
 ## Límites
 
-- El número de muestras por curva va de 2 a 100 000 (por defecto, 1000; se cambia en los [ajustes](/guia/ajustes#graficos)).
-- Los gráficos son de funciones de **una variable** $y = f(x)$; no hay curvas paramétricas, ni 3D.
+- **2D**: el número de muestras por curva va de 2 a 100 000 (por defecto, 1000; se cambia en los [ajustes](/guia/ajustes#graficos)). Las curvas son funciones de **una variable** $y = f(x)$; no hay curvas paramétricas.
+- **3D**: las superficies son $z = f(x, y)$ con una malla de 80 × 80. No hay superficies paramétricas ni implícitas, ni se puede cambiar la resolución de la malla.
+- Los rangos deben cumplir mínimo < máximo y ser finitos. Si no, Jaiden muestra un error en español.

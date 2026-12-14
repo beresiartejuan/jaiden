@@ -136,14 +136,30 @@ Jaiden no envía parámetros de muestreo como `temperature` o `top_p`: se usan l
 
 **Llaves de API**
 
-- Se guardan en el **llavero del sistema**: GNOME Keyring o KWallet a través de Secret Service en Linux, el Llavero de macOS (Keychain) y el Administrador de credenciales de Windows.
-- Nunca se guardan en archivos `.jaiden` ni en `ai.json`. Ese archivo solo contiene la configuración de los perfiles.
+Jaiden guarda cada llave en uno de estos tres sitios:
+
+1. **Llavero del sistema** (principal): GNOME Keyring o KWallet a través de Secret Service en Linux, el Llavero de macOS (Keychain) y el Administrador de credenciales de Windows.
+2. **Archivo local** (opcional, solo si no hay llavero): si el sistema no tiene llavero, Ajustes te ofrece **Guardar en archivo local**. Las llaves quedan en `keys.json`, dentro de la carpeta de configuración (ver [Archivos de configuración](/guia/ajustes#archivos-de-configuracion)), con permisos **0600**: solo tu usuario puede leerlo. Desactivar la opción devuelve las llaves al llavero o a la memoria y borra el archivo.
+3. **Memoria de la sesión** (último recurso): si no hay llavero ni archivo local, las llaves viven solo mientras Jaiden está abierto.
+
+::: danger El archivo local NO está cifrado
+`keys.json` guarda las llaves **en texto plano**. Lo único que las protege son los permisos del archivo. Cualquiera con acceso a tu cuenta de usuario, o a una copia de seguridad que incluya la carpeta de configuración, puede leerlas. Actívalo solo en un equipo que controles, y prefiere el llavero siempre que sea posible.
+:::
+
+Reglas que valen en todos los casos:
+
+- Las llaves **nunca** se guardan en archivos `.jaiden` ni en `ai.json`. Ese archivo solo contiene la configuración de los perfiles.
 - No se pueden leer desde la interfaz. Tras guardar la llave, el campo muestra «Guardada ✓» y nunca vuelve a mostrar su valor. Solo puedes **reemplazarla** o **borrarla**.
 - Si un mensaje de error del proveedor contiene la llave, Jaiden la sustituye por `***` antes de mostrarlo.
 - Las peticiones al proveedor salen desde el **backend de Rust**, no desde la interfaz web. La llave no pasa por el código de la pantalla.
+- Si `keys.json` se daña, se aparta como `keys.json.corrupt-…` (sin copia de seguridad, para no duplicar secretos) y verás un aviso. Tendrás que volver a introducir esas llaves.
 
-::: warning Sin llavero, solo en memoria
-Si el sistema no tiene un llavero disponible (por ejemplo, en Linux sin GNOME Keyring ni KWallet en ejecución), o si falla el guardado en el llavero, Jaiden guarda las llaves **solo en memoria durante la sesión**. Ajustes lo muestra con un aviso. Al cerrar Jaiden, esas llaves se pierden y tendrás que volver a introducirlas.
+**Variable de entorno `JAIDEN_AI_KEY`**
+
+Si defines la variable de entorno `JAIDEN_AI_KEY`, Jaiden la usa como llave del **perfil activo** cuando ese perfil no tiene ninguna llave guardada. Es útil en CI o en un uso avanzado. Jaiden no la copia a ningún sitio y, como cualquier llave, la oculta en los mensajes de error.
+
+::: warning Sin llavero y sin archivo local
+Si el sistema no tiene un llavero disponible (por ejemplo, en Linux sin GNOME Keyring ni KWallet en ejecución), o si falla el guardado en el llavero, Ajustes lo muestra con un aviso. Puedes activar el archivo local (sin cifrar) o dejar las llaves solo en memoria: se pierden al cerrar Jaiden y tendrás que volver a introducirlas.
 :::
 
 **Contenido de la hoja**
