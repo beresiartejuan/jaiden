@@ -1,0 +1,131 @@
+name: Release (Linux)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag existente a publicar (p. ej. v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  create-release:
+    name: Crear release
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Crear la release si no existe
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "La release $TAG ya existe; se reutiliza."
+          else
+            gh release create "$TAG" \
+              --verify-tag \
+              --title "Jaiden $TAG" \
+              --generate-notes \
+              --draft=false \
+              --prerelease=false
+          fi
+
+  build-linux:
+    name: Paquetes Linux (${{ matrix.arch }})
+    needs: create-release
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ubuntu 22.04 es la base más antigua con libwebkit2gtk-4.1, así que
+          # los binarios funcionan en distros más nuevas (glibc hacia adelante).
+          - runner: ubuntu-22.04
+            arch: x86_64
+          - runner: ubuntu-22.04-arm
+            arch: aarch64
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+      ARCH: ${{ matrix.arch }}
+      # AppImage: evita depender de FUSE en el runner.
+      APPIMAGE_EXTRACT_AND_RUN: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Dependencias de sistema de Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            file \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libxdo-dev \
+            libssl-dev
+
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Caché de Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Instalar dependencias del frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar paquetes
+        run: pnpm tauri build --bundles deb,rpm,appimage,pacman
+
+      - name: Preparar artefactos y sumas de control
+        run: |
+          set -euo pipefail
+          B=src-tauri/target/release/bundle
+          OUT="$RUNNER_TEMP/release-assets"
+          mkdir -p "$OUT"
+
+          cp "$B"/deb/*.deb "$OUT/"
+          cp "$B"/rpm/*.rpm "$OUT/"
+          cp "$B"/appimage/*.AppImage "$OUT/"
+          cp "$B"/pacman/*.tar.gz "$OUT/"
+          # El PKGBUILD se sube con sufijo de arquitectura para no pisarse entre arm y x86.
+          cp "$B"/pacman/PKGBUILD "$OUT/PKGBUILD-$ARCH"
+
+          cd "$OUT"
+          sha256sum -- * > "SHA256SUMS-$ARCH.txt"
+          echo "Artefactos de $ARCH:"
+          ls -l "$OUT"
+
+      - name: Subir artefactos a la release
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release-assets"
+          gh release upload "$TAG" ./* --clobber

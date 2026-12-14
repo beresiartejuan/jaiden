@@ -15,7 +15,54 @@ Un cuaderno de matemáticas de escritorio, ligero y rápido: una especie de «Ma
 - **Unidad imaginaria configurable** (`i`, `j` u otra).
 - **Límite de memoria** de la aplicación (Linux, cgroups de systemd).
 
-## Instalación y desarrollo
+## Descargas / Instalación
+
+Los paquetes para Linux se publican en la [última release](https://github.com/beresiartejuan/jaiden/releases/latest) (x86_64 y aarch64):
+
+| Formato | Distribuciones | Archivo |
+|---|---|---|
+| `.deb` | Debian, Ubuntu, Linux Mint y derivadas | `Jaiden_<versión>_amd64.deb` |
+| `.rpm` | Fedora, openSUSE, RHEL y derivadas | `Jaiden-<versión>-1.x86_64.rpm` |
+| AppImage | Cualquiera (portable, sin instalación) | `Jaiden_<versión>_amd64.AppImage` |
+| `.tar.gz` + `PKGBUILD` | Arch Linux y derivadas (`makepkg`) | `Jaiden_<versión>_x86_64.tar.gz` y `PKGBUILD-x86_64` |
+
+En Debian/Ubuntu:
+
+```bash
+sudo apt install ./Jaiden_*_amd64.deb
+```
+
+En Fedora:
+
+```bash
+sudo dnf install ./Jaiden-*.x86_64.rpm
+```
+
+En openSUSE:
+
+```bash
+sudo zypper install ./Jaiden-*.x86_64.rpm
+```
+
+En Arch Linux (el paquete se llama `jaiden-bin`; descarga `Jaiden_<versión>_x86_64.tar.gz` y `PKGBUILD-x86_64` en la misma carpeta):
+
+```bash
+mv PKGBUILD-x86_64 PKGBUILD
+makepkg -si
+```
+
+AppImage (no requiere instalación; en distribuciones sin FUSE 2 usa `--appimage-extract-and-run`):
+
+```bash
+chmod +x Jaiden_*_amd64.AppImage
+./Jaiden_*_amd64.AppImage
+```
+
+Para comprobar la integridad de los archivos descargados, usa el `SHA256SUMS-<arquitectura>.txt` de la misma release: `sha256sum -c SHA256SUMS-x86_64.txt`.
+
+En las versiones `aarch64` (ARM de 64 bits) los nombres de archivo cambian a la arquitectura correspondiente.
+
+## Compilar desde el código
 
 Requisitos: Node.js 24, [pnpm](https://pnpm.io), [Rust](https://www.rust-lang.org/tools/install) y las [dependencias de sistema de Tauri 2](https://v2.tauri.app/start/prerequisites/). En Debian/Ubuntu:
 
@@ -27,7 +74,7 @@ sudo apt install pkg-config build-essential libwebkit2gtk-4.1-dev \
 ```bash
 pnpm install
 pnpm tauri dev      # modo desarrollo
-pnpm tauri build    # genera los instaladores
+pnpm tauri build    # genera los paquetes (por defecto, todos los formatos configurados)
 ```
 
 Otros scripts: `pnpm test` (Vitest), `pnpm check` (svelte-check) y, en `src-tauri/`, `cargo test` y `cargo clippy`. Más detalle en la [guía de instalación](https://beresiartejuan.github.io/jaiden/guia/instalacion) y en [Contribuir](https://beresiartejuan.github.io/jaiden/desarrollo/contribuir).
@@ -58,4 +105,4 @@ website/         Sitio de documentación (VitePress, proyecto independiente)
 
 ## Licencia
 
-Todavía no se eligió una licencia para este proyecto.
+Jaiden es software libre distribuido bajo la [GNU General Public License v3.0 o posterior](LICENSE) (GPL-3.0-or-later).

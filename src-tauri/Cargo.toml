@@ -1,8 +1,11 @@
 [package]
 name = "jaiden"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "Cuaderno de matemáticas de escritorio con cálculo simbólico (Nerdamer), gráficos 2D y exportación a PDF"
+authors = ["Juan Beresiarte"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/beresiartejuan/jaiden"
+homepage = "https://beresiartejuan.github.io/jaiden/"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

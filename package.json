@@ -2,6 +2,8 @@
   "name": "jaiden",
   "private": true,
   "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "description": "Cuaderno de matemáticas de escritorio con cálculo simbólico (Nerdamer), gráficos 2D y exportación a PDF",
   "type": "module",
   "scripts": {
     "dev": "vite",
