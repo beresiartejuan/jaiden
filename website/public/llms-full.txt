@@ -6,10 +6,10 @@
 
 Fuente: https://beresiartejuan.github.io/jaiden/documentacion/
 
-Esta es toda la documentación de Jaiden, en un mismo sitio, dividida en seis partes: **Empezar**, **Usar Jaiden**, **Asistente de IA**, **Aprende Nerdamer**, **Referencia** y **Desarrollo**. Elige una tarjeta o usa la barra lateral para moverte entre ellas.
+Esta es toda la documentación de Jaiden, en un mismo sitio, dividida en cinco partes: **Empezar**, **Usar Jaiden**, **Asistente de IA**, **Referencia** y **Desarrollo**. Elige una tarjeta o usa la barra lateral para moverte entre ellas.
 
-**¿Nunca usaste Nerdamer? Empieza por el tutorial**
-[Aprende Nerdamer](https://beresiartejuan.github.io/jaiden/tutorial/) explica desde cero el motor de álgebra que hay detrás de Jaiden. No necesitas saber programar: los ejemplos se pueden pegar tal cual en una celda de cálculo.
+**¿Nunca usaste Nerdamer? Empieza por la sintaxis**
+[Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis#que-es-nerdamer) explica desde cero el motor de álgebra que hay detrás de Jaiden. No necesitas saber programar: los ejemplos se pueden pegar tal cual en una celda de cálculo.
 
 ---
 
@@ -58,32 +58,234 @@ No inventa un lenguaje nuevo. Lo que escribes en una celda de cálculo son expre
 
 ### Qué no es
 
-Jaiden es joven y deliberadamente pequeño. No es un reemplazo completo de Mathematica ni de Maple: la potencia simbólica es la de Nerdamer, así que algunas integrales o ecuaciones difíciles no se resolverán de forma simbólica (en ese caso, [`nintegrate`](https://beresiartejuan.github.io/jaiden/guia/sintaxis#integrales-numericas) suele salvarte). Los gráficos 2D son de funciones de una variable, y los 3D, de superficies $z = f(x, y)$.
+Jaiden es joven y deliberadamente pequeño. No es un reemplazo completo de Mathematica ni de Maple: la potencia simbólica es la de Nerdamer, así que algunas integrales o ecuaciones difíciles no se resolverán de forma simbólica (en ese caso, [`nintegrate`](https://beresiartejuan.github.io/jaiden/guia/calculo#integrales-numericas) suele salvarte). Los gráficos 2D son de funciones de una variable, y los 3D, de superficies $z = f(x, y)$.
 
 ### Siguiente paso
 
 [Instala Jaiden](https://beresiartejuan.github.io/jaiden/guia/instalacion) y sigue con los [primeros pasos](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos).
 
 **¿Nunca usaste Nerdamer? Empieza aquí**
-La sección [Aprende Nerdamer](https://beresiartejuan.github.io/jaiden/tutorial/) explica desde cero el motor que hay detrás de Jaiden, con ejemplos que puedes probar en una celda.
+La sección [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis#que-es-nerdamer) explica desde cero el motor que hay detrás de Jaiden, con ejemplos que puedes probar en una celda. Después, [Álgebra](https://beresiartejuan.github.io/jaiden/guia/algebra) y [Cálculo](https://beresiartejuan.github.io/jaiden/guia/calculo) amplían con más funciones.
 
 ---
 
-## Aprende Nerdamer
+## Primeros pasos
 
-Fuente: https://beresiartejuan.github.io/jaiden/tutorial/
+Fuente: https://beresiartejuan.github.io/jaiden/guia/primeros-pasos
 
-Esta sección es para quien **nunca ha oído hablar de Nerdamer**. No necesitas saber programar ni matemáticas avanzadas: basta con entender qué hace el motor que hay detrás de Jaiden y cómo se escribe cada cosa. Los ejemplos están comprobados con el mismo motor, así que puedes pegarlos tal cual en una celda de cálculo.
+Al abrir Jaiden aparece una hoja de bienvenida. Es la mejor manera de entender cómo funciona: recorrámosla celda por celda. Puedes reproducirla tú mismo en una hoja nueva (**Ctrl+N**).
+
+### 1. Texto y matemáticas
+
+La primera celda es de tipo **Markdown**. Mezcla texto con fórmulas en LaTeX entre signos de dólar:
+
+```markdown
+# Bienvenida a Jaiden
+
+Por ejemplo, el teorema fundamental del cálculo:
+$$\int_a^b f'(x)\,dx = f(b) - f(a)$$
+```
+
+Con un doble clic sobre un texto lo editas; con **Esc** o **Shift+Enter** vuelve a mostrarse renderizado.
+
+### 2. Define una función
+
+Las celdas de **cálculo** son las que ejecutan. Escribe esto y presiona **Shift+Enter**:
+
+```nerdamer
+# Define una función
+f(x) = x^3 - 3*x
+```
+
+Resultado:
+
+$$f\left(x\right) = x^{3}-3x$$
+
+Las líneas que empiezan con `#` son comentarios. Definir una función no «calcula» nada: la guarda para que las demás celdas la usen.
+
+### 3. Derivar e integrar
+
+En la celda siguiente, cada línea es una instrucción independiente y cada una produce su resultado:
+
+```nerdamer
+diff(f(x), x)
+integrate(f(x), x)
+```
+
+Resultado:
+
+$$\frac{d}{dx} f\left(x\right) = 3 \cdot x^{2}-3$$
+
+$$\int f\left(x\right)\, dx = \frac{x^{4}}{4}-\frac{3 \cdot x^{2}}{2}$$
+
+Como las celdas **comparten estado**, `f` sigue disponible aunque esté definida en otra celda.
+
+### 4. Resolver
+
+```nerdamer
+# Puntos críticos
+solve(diff(f(x), x), x)
+```
+
+Resultado:
+
+$$\operatorname{solve}\left(\frac{d}{dx} f\left(x\right),x\right) = \left\{-1,1\right\}$$
+
+**Formato del resultado**
+Nerdamer devuelve las soluciones como un conjunto (`{-1, 1}`) y Jaiden lo muestra con llaves.
+
+### 5. Graficar
+
+```text
+plot(f(x), diff(f(x), x), x, -3, 3)
+```
+
+Grafica `f` y su derivada para $x \in [-3, 3]$ en un mismo gráfico, con leyenda. Con la rueda del mouse haces zoom, arrastrando lo mueves y con doble clic vuelves a la vista inicial. Detalles en [Gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos).
+
+### 6. Integral numérica
+
+```text
+nintegrate(e^(-x^2), x, -inf, inf)
+```
+
+Calcula la integral gaussiana con límites infinitos. El resultado se muestra como un valor aproximado, junto a su estimación del error: aquí obtienes $\approx 1.7724538509$, es decir $\sqrt{\pi}$.
+
+### 7. Guarda tu hoja
+
+Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compartirla como texto, **Exportar Markdown** en la barra superior; para un documento, **Ctrl+P** exporta a PDF. Todo está en [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion).
+
+### Atajos que conviene saber desde el principio
+
+| Atajo | Acción |
+| --- | --- |
+| Shift+Enter | Ejecuta la celda y pasa a la siguiente |
+| Ctrl+Enter | Ejecuta y se queda en la celda |
+| Alt+Enter | Ejecuta e inserta una celda debajo |
+| Ctrl+Shift+Enter | Ejecuta toda la hoja |
+
+La lista completa está en [Atajos de teclado](https://beresiartejuan.github.io/jaiden/referencia/atajos).
+
+---
+
+## Celdas
+
+Fuente: https://beresiartejuan.github.io/jaiden/guia/celdas
+
+Una hoja de Jaiden es una lista de **celdas**. Hay dos tipos.
+
+| Tipo | Para qué sirve | Se ejecuta |
+| --- | --- | --- |
+| **Cálculo** (`math`) | Expresiones, definiciones, gráficos e integrales numéricas | Sí |
+| **Texto** (`markdown`) | Títulos, explicaciones y fórmulas en LaTeX | No: se renderiza |
+
+Para agregar una celda, pasa el cursor entre dos celdas: aparecen los botones **+ Cálculo** y **+ Texto**. Con el botón de intercambio de la barra de cada celda conviertes una de cálculo en texto y viceversa (al convertir se descarta el resultado calculado).
+
+### Celdas de cálculo
+
+El código se escribe en un editor con resaltado de sintaxis y **autocompletado** de funciones, constantes y de las variables y funciones que ya definiste. Cada línea no vacía es una instrucción; mira la [sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis).
+
+A la izquierda de cada celda hay un contador `[n]` con el orden de ejecución, y un botón de ejecutar. Si editas una celda después de ejecutarla, su resultado se ve atenuado (desactualizado) hasta que la vuelvas a ejecutar.
+
+Debajo del código aparece la salida, con el tiempo que tardó. Un error en una línea **no detiene** las siguientes: se muestra el mensaje en rojo con el número de línea y la celda sigue.
+
+#### Orden de ejecución y estado compartido
+
+Las celdas **comparten estado**: las variables y funciones que defines en una están disponibles en todas las que se ejecuten después.
+
+```text
+# Celda 1
+a = 3
+g(t) = a*t^2
+```
+
+```text
+# Celda 2 (usa a y g de la celda 1)
+g(2)
+```
+
+Algunos detalles importantes:
+
+- El estado vive en el motor, no en la posición de la celda. Si ejecutas una celda suelta, usa lo que haya definido hasta ese momento.
+- Los resultados no se guardan en el archivo. Al **abrir** una hoja, Jaiden la ejecuta entera, en orden, para recalcularlos.
+- **Ejecutar todo** (Ctrl+Shift+Enter) **reinicia** el estado del motor y ejecuta todas las celdas de cálculo de arriba abajo. Úsalo si dudas de qué quedó definido.
+- Si cambias la [unidad imaginaria](https://beresiartejuan.github.io/jaiden/guia/ajustes#unidad-imaginaria), vuelve a ejecutar para que se aplique al código ya escrito.
+
+### Celdas de texto (Markdown)
+
+Escriben [Markdown](https://commonmark.org) con extensiones de GitHub (tablas, listas de tareas, etc.). Doble clic para editar; **Esc** o Ctrl+Enter para renderizar, Shift+Enter para renderizar y pasar a la celda siguiente (si es la última, crea una celda de cálculo).
+
+Algunas cosas a tener en cuenta:
+
+- El HTML crudo se **escapa** (se muestra como texto), porque una hoja puede venir de terceros.
+- Los enlaces `http(s)` se abren en tu navegador.
+
+#### LaTeX en el texto
+
+Usa `$...$` para fórmulas en línea y `$$...$$` para fórmulas en bloque. Se renderizan con KaTeX.
+
+```markdown
+La derivada de $x^2$ es $2x$, y
+
+$$\int_0^1 x^2\,dx = \frac{1}{3}$$
+```
+
+Para que `$` se interprete como dinero y no como fórmula, escápalo con una barra: `\$5`. Un `$` seguido de un dígito justo después del cierre (como en `$a$5`) tampoco se toma como fórmula.
+
+El código dentro de bloques o de comillas invertidas no se interpreta como matemáticas.
+
+### Operaciones sobre celdas
+
+La barra que aparece al pasar el cursor por una celda permite:
+
+- **Subir** / **Bajar** la celda.
+- **Convertir** entre cálculo y texto.
+- **Duplicar**.
+- **Eliminar**.
+
+### Atajos
+
+| Dónde | Atajo | Acción |
+| --- | --- | --- |
+| Celda de cálculo | Shift+Enter | Ejecuta y pasa a la siguiente (crea una nueva si era la última) |
+| Celda de cálculo | Ctrl+Enter | Ejecuta y permanece en la celda |
+| Celda de cálculo | Alt+Enter | Ejecuta e inserta una celda de cálculo debajo |
+| Celda de cálculo | Esc | Sale del editor y deja la celda seleccionada |
+| Celda de texto | Doble clic | Editar |
+| Celda de texto | Esc / Ctrl+Enter | Renderizar |
+| Celda de texto | Shift+Enter | Renderizar y pasar a la siguiente |
+| Toda la hoja | Ctrl+Shift+Enter | Ejecutar todo |
+
+En macOS, Ctrl se reemplaza por ⌘ en los atajos de archivo y de ejecución. La tabla completa, con los atajos de archivo, está en [Atajos de teclado](https://beresiartejuan.github.io/jaiden/referencia/atajos).
+
+**Ejecución automática**
+Si activas **Ejecución automática** en los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes), una celda con cambios se ejecuta sola al perder el foco.
+
+---
+
+## Sintaxis
+
+Fuente: https://beresiartejuan.github.io/jaiden/guia/sintaxis
+
+En una celda de cálculo, **cada línea no vacía es una instrucción**. No es un lenguaje nuevo: son expresiones de [Nerdamer](https://nerdamer.com) más unos pocos atajos (asignar, `plot`, `plot3d` y `nintegrate`).
+
+| Línea | Efecto |
+| --- | --- |
+| `a = 3` | Define una variable |
+| `f(x) = x^2 + 1` | Define una función |
+| `plot(f(x), sin(x), x, -5, 5)` | Gráfico 2D: expresiones, variable, mínimo y máximo |
+| `plot3d(x^2+y^2, x, -2, 2, y, -2, 2)` | Superficie 3D z = f(x, y): expresiones, variables y rangos |
+| `nintegrate(expr, x, a, b)` | Integral definida **numérica** (calculada en Rust) |
+| `# texto` | Comentario; se ignora |
+| cualquier otra cosa | Se evalúa con Nerdamer y se muestra en LaTeX |
+
+Las líneas se ejecutan de arriba abajo. Si una falla, se muestra el error con su número de línea y se continúa con la siguiente.
 
 ### Qué es Nerdamer
-
 [Nerdamer](https://nerdamer.com) es una **biblioteca de JavaScript** para álgebra simbólica. Dicho de forma sencilla: es una calculadora que trabaja con letras y símbolos, no solo con números. Puede derivar, integrar, factorizar, resolver ecuaciones o multiplicar matrices.
 
 **Jaiden usa Nerdamer por dentro** para todo el cálculo simbólico. Tú escribes la expresión en una celda, Nerdamer la calcula y Jaiden la muestra con formato matemático. No tienes que instalar nada más: Nerdamer ya viene incluido en la aplicación.
 
-Lo que aprendes aquí es lo que puedes escribir en una celda. La [guía de sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis) es la chuleta rápida; estas páginas explican el porqué y dan ejemplos.
-
-### Simbólico frente a numérico
+#### Simbólico frente a numérico
 
 Hay dos maneras de calcular con una computadora:
 
@@ -100,33 +302,6 @@ Nerdamer es **simbólico**. Por eso $\frac{1}{3}$ se queda como $\frac{1}{3}$ y 
 
 Jaiden muestra primero el resultado exacto y, a su lado, la aproximación decimal (la píldora **≈**). Puedes apagarla en [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes), en la sección Cálculo.
 
-### Cómo se ve en una celda de Jaiden
-
-En una celda de cálculo, cada línea es una instrucción y produce su propio resultado:
-
-```nerdamer
-f(x) = x^2 + 1
-f(3)
-diff(f(x), x)
-```
-
-- `f(x) = x^2 + 1` define una función. Jaiden la muestra como confirmación y la recuerda para las líneas siguientes.
-- `f(3)` evalúa la función en 3: **$10$**.
-- `diff(f(x), x)` calcula la derivada: **$2 \cdot x$**.
-
-Las celdas comparten lo que defines. Una función o una variable creada en una celda sirve también en las celdas de más abajo.
-
-### Qué vas a aprender
-
-- [Lo básico](https://beresiartejuan.github.io/jaiden/tutorial/basico): números, operaciones, potencias, constantes, variables y funciones.
-- [Álgebra](https://beresiartejuan.github.io/jaiden/tutorial/algebra): expandir, factorizar, simplificar, resolver ecuaciones y sistemas.
-- [Cálculo](https://beresiartejuan.github.io/jaiden/tutorial/calculo): derivadas, integrales, límites, sumas y series de Taylor.
-- [Matrices y complejos](https://beresiartejuan.github.io/jaiden/tutorial/matrices-y-complejos): matrices, vectores y el número $i$.
-- [Gráficos](https://beresiartejuan.github.io/jaiden/tutorial/graficos): cómo dibujar funciones con `plot` y superficies 3D con `plot3d`.
-- [Errores comunes](https://beresiartejuan.github.io/jaiden/tutorial/errores-comunes): las trampas más frecuentes y cómo evitarlas.
-
-Puedes leerlas en orden o ir directamente a la que necesites.
-
 **Ejercicio**
 Abre una celda nueva y escribe estas dos líneas:
 
@@ -140,15 +315,51 @@ Abre una celda nueva y escribe estas dos líneas:
 **Ver la solución**
 La segunda da **256**. Es un entero exacto, así que no hace falta una aproximación decimal. Jaiden solo muestra la píldora **≈** cuando el resultado exacto no es un número sencillo, como una fracción o una raíz.
 
----
+#### Cómo se ve en una celda
 
-## Lo básico
+En una celda de cálculo, cada línea es una instrucción y produce su propio resultado:
 
-Fuente: https://beresiartejuan.github.io/jaiden/tutorial/basico
+```nerdamer
+f(x) = x^2 + 1
+f(3)
+diff(f(x), x)
+```
 
-Esta página cubre lo que usarás en casi cualquier cálculo: números, operaciones, potencias, constantes, variables y funciones. Si ya te manejas con eso, puedes saltar a [Álgebra](https://beresiartejuan.github.io/jaiden/tutorial/algebra).
+- `f(x) = x^2 + 1` define una función. Jaiden la muestra como confirmación y la recuerda para las líneas siguientes.
+- `f(3)` evalúa la función en 3: **$10$**.
+- `diff(f(x), x)` calcula la derivada: **$2 \cdot x$**.
 
-### Números y operaciones
+### Expresiones
+
+Cualquier expresión de Nerdamer se evalúa y se muestra de forma **exacta** en LaTeX, con la expresión original a la izquierda. Si el resultado no tiene variables libres y tiene una forma decimal distinta, se agrega la aproximación (ver [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes)).
+
+```nerdamer
+1/3 + 1/4
+```
+
+Resultado:
+
+$$\frac{1}{3}+\frac{1}{4} = \frac{7}{12}$$
+
+```nerdamer
+sqrt(8)
+```
+
+Resultado:
+
+$$\sqrt{8} = 2 \cdot \sqrt{2}$$
+
+Operadores: `+ - * / ^`, paréntesis, y las constantes `pi` y `e`. Se escribe la multiplicación explícita (`3*x`), y la potencia con `^`.
+
+```text
+x^2 + 2*x + 1
+diff(sin(x)*e^x, x)
+sin(pi/6)
+```
+
+Las funciones disponibles están en la [referencia de funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones), y el editor las **autocompleta** mientras escribes.
+
+#### Números y operaciones
 
 Nerdamer respeta el orden de las operaciones de siempre: primero los paréntesis, después las potencias, luego la multiplicación y la división, y al final la suma y la resta.
 
@@ -164,7 +375,7 @@ Nerdamer respeta el orden de las operaciones de siempre: primero los paréntesis
 
 Fíjate en el último: la división **no se redondea**. Nerdamer te da la fracción $\frac{5}{2}$ y, aparte, su aproximación decimal.
 
-### Potencias
+#### Potencias y raíces
 
 Las potencias se escriben con `^`:
 
@@ -185,27 +396,23 @@ Las potencias se escriben con `^`:
 Las raíces cuadradas se escriben con `sqrt`. Nerdamer las deja en forma exacta siempre que puede:
 
 ```nerdamer
-sqrt(8)
 sqrt(2)^2
 sqrt(12)
 ```
 
-- `sqrt(8)` → $2 \cdot \sqrt{2}$ · ≈ 2.828427125
 - `sqrt(2)^2` → $2$
 - `sqrt(12)` → $2 \cdot \sqrt{3}$ · ≈ 3.464101615
 
-### Fracciones exactas y decimales
+#### Fracciones y decimales
 
 Nerdamer guarda las fracciones tal cual, así que no pierdes precisión:
 
 ```nerdamer
 1/3
-1/3 + 1/4
 0.1 + 0.2
 ```
 
 - `1/3` → $\frac{1}{3}$ · ≈ 0.3333333333
-- `1/3 + 1/4` → $\frac{7}{12}$ · ≈ 0.5833333333
 - `0.1 + 0.2` → $\frac{3}{10}$
 
 En muchos lenguajes de programación, `0.1 + 0.2` da `0.30000000000000004`, porque los decimales se guardan con redondeo. Aquí el resultado es exactamente $\frac{3}{10}$.
@@ -217,7 +424,7 @@ En muchos lenguajes de programación, `0.1 + 0.2` da `0.30000000000000004`, porq
 - `1/3 + 1/3 + 1/3` → $1$
 - `0.1 * 3` → $\frac{3}{10}$, exacto
 
-### Constantes
+#### Constantes
 
 `pi` es el número π y `e` es el número de Euler. Son constantes: Nerdamer las mantiene en forma simbólica y el decimal es solo una aproximación.
 
@@ -235,7 +442,7 @@ pi/4 + pi/4
 - `e^2` → $e^{2}$ · ≈ 7.389056099
 - `pi/4 + pi/4` → $\frac{\pi}{2}$ · ≈ 1.570796327
 
-No puedes asignar valores a `pi` ni a `e`. Más detalles en [errores comunes](https://beresiartejuan.github.io/jaiden/tutorial/errores-comunes#nombres-reservados).
+Más sobre los nombres reservados en [errores comunes](https://beresiartejuan.github.io/jaiden/guia/errores-comunes#nombres-reservados).
 
 **Ejercicio**
 La longitud de una circunferencia de radio $r$ es $2\pi r$. ¿Cuánto mide una de radio 3?
@@ -249,7 +456,24 @@ Resultado: $6 \cdot \pi$ · ≈ 18.84955592
 
 ### Variables
 
-Asignas un valor con `=`:
+```text
+a = 3
+b = a^2 + 1
+```
+
+El valor se evalúa al asignar. Después puedes usar la variable en cualquier expresión o celda posterior. Los nombres deben empezar con una letra o guion bajo y pueden contener letras, números y guion bajo.
+
+No puedes asignar a las constantes reservadas `e`, `pi` ni a la [unidad imaginaria](https://beresiartejuan.github.io/jaiden/guia/ajustes#unidad-imaginaria) vigente.
+
+```nerdamer
+a = 3
+```
+
+Resultado:
+
+$$a = 3$$
+
+Un valor puede depender de otro. Con `b = a * 2`, `b` guarda el 6, no la expresión `a * 2`:
 
 ```nerdamer
 a = 3
@@ -260,8 +484,6 @@ b
 - `a = 3` → Jaiden muestra $a = 3$
 - `b = a * 2` → $b = 6$
 - `b` → $6$
-
-El valor se calcula al asignar: `b` guarda el 6, no la expresión `a * 2`. Un nombre de variable empieza con una letra o con guion bajo, y puede contener letras, números y guion bajo.
 
 **Ejercicio**
 Define `r = 2` y calcula el área del círculo de radio `r`, que es $\pi r^2$.
@@ -274,26 +496,30 @@ pi*r^2
 
 Resultado: $4 \cdot \pi$ · ≈ 12.56637061
 
-### Funciones
+### Funciones propias
 
-Defines una función con `nombre(variable) = expresión`. Después la usas como cualquier otro valor:
-
-```nerdamer
-f(x) = x^2 + 1
-f(3)
-f(x)
-```
-
-- `f(x) = x^2 + 1` → $f\left(x\right) = x^{2}+1$
-- `f(3)` → $10$
-- `f(x)` → $x^{2}+1$
-
-Una función puede tener varias variables y puede usar a otra función:
-
-```nerdamer
+```text
+f(x) = x^3 - 3*x
 g(x, y) = x^2 + y^2
-g(3, 4)
 ```
+
+Definen una función de uno o más parámetros que luego usas como cualquier otra: `f(2)`, `diff(f(x), x)`, `plot(f(x), x, -3, 3)`.
+
+```nerdamer
+f(x) = x^3 - 3*x
+diff(f(x), x)
+```
+
+Resultado:
+
+$$f\left(x\right) = x^{3}-3x$$
+
+$$\frac{d}{dx} f\left(x\right) = 3x^{2}-3$$
+
+**La igualdad no es una asignación en todas partes**
+Dentro de `solve(...)` usas la ecuación con `=` como en Nerdamer, por ejemplo `solve(x^2 = 4, x)`. Una línea que *empieza* con `nombre = ...` o `nombre(args) = ...` es una asignación.
+
+Una función puede tener varias variables y puede usar a otra función. Con la `g` de arriba:
 
 - `g(3, 4)` → $25$
 
@@ -308,11 +534,81 @@ h(h(2))
 
 Resultado: $11$. Primero `h(2)` vale 5 y después `h(5)` vale 11.
 
+### Matemáticas por temas
+
+Las funciones de álgebra, cálculo, matrices y complejos tienen su propia página, con ejemplos y ejercicios:
+
+| Tema | Funciones principales | Página |
+| --- | --- | --- |
+| Álgebra | `expand`, `factor`, `simplify`, `solve`, `solveEquations`, `roots`, `partfrac` | [Álgebra](https://beresiartejuan.github.io/jaiden/guia/algebra) |
+| Cálculo | `diff`, `integrate`, `defint`, `limit`, `sum`, `product`, `taylor`, `nintegrate` | [Cálculo](https://beresiartejuan.github.io/jaiden/guia/calculo) |
+| Matrices y vectores | `matrix`, `determinant`, `invert`, `transpose`, `dot`, `cross` | [Matrices y complejos](https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos) |
+| Números complejos | `i` (o `j`), `sqrt(-4)`, `realpart`, `imagpart`, `abs`, `conjugate` | [Matrices y complejos](https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos) |
+
+La lista completa de funciones, agrupada por tema, está en la [referencia de funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones).
+
+Las expresiones con matrices o con la unidad imaginaria no se pueden graficar ni integrar numéricamente: `plot`, `plot3d` y `nintegrate` muestran un error.
+
+### Gráficos con `plot`
+```text
+plot(expr1, expr2, ..., variable, xMin, xMax)
+```
+
+Todas las formas válidas:
+
+| Forma | Significado |
+| --- | --- |
+| `plot(f(x), x, -5, 5)` | Una curva, variable `x`, rango `[-5, 5]` |
+| `plot(f(x), g(x), x, -5, 5)` | Varias curvas en el mismo gráfico |
+| `plot(f(x), x)` | Rango por defecto de los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes) |
+| `plot(f(x))` | Variable `x` y rango por defecto |
+| `plot(a*sin(t), t, 0, 6.28)` | Cualquier variable; otras variables (`a`) deben tener valor numérico |
+
+El rango debe cumplir `xMin < xMax` y ser numérico (puedes usar expresiones como `-2*pi`). Más en [Gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos).
+
+### Superficies 3D con `plot3d`
+```text
+plot3d(expr1, expr2, ..., x, xMin, xMax, y, yMin, yMax)
+```
+
+Dibuja $z = f(x, y)$ sobre el rectángulo indicado. Las dos variables deben ser distintas.
+
+Todas las formas válidas:
+
+| Forma | Significado |
+| --- | --- |
+| `plot3d(f(x,y), x, -3, 3, y, -3, 3)` | Una superficie, rangos explícitos en ambos ejes |
+| `plot3d(f(x,y), g(x,y), x, -3, 3, y, -3, 3)` | Varias superficies en el mismo gráfico |
+| `plot3d(f(x,y), x, y)` | Forma corta: rango por defecto de los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes) en `x` e `y` |
+| `plot3d(k*u*v, u, v)` | Forma corta con otros nombres de variable; `k` debe tener un valor numérico |
+
+Con `plot3d` no se usa el ajuste de muestras: la malla es siempre de 80 × 80. Más en [Gráficos 3D](https://beresiartejuan.github.io/jaiden/guia/graficos#graficos-3d).
+
+### Integrales numéricas
+```text
+nintegrate(expr, variable, a, b)
+```
+
+Calcula una integral definida con **cuadratura adaptativa** en Rust, con límites numéricos o infinitos, y devuelve el valor junto con una estimación del error. Ejemplos, cuándo usarla y el aviso que muestra Jaiden están en [Cálculo](https://beresiartejuan.github.io/jaiden/guia/calculo#integrales-numericas).
+
+### Comentarios
+
+Una línea que empieza con `#` se ignora. Los comentarios son solo de **línea completa**; no se pueden poner al final de una instrucción.
+
+```text
+# Esto es un comentario
+f(x) = x^2   # ← esto NO es válido como comentario al final
+```
+
+### Mensajes de error
+
+Los errores del motor se traducen al español, por ejemplo: «División por cero.», «Falta cerrar un paréntesis.», «La función 'foo' no está definida.», «La variable 'k' no tiene valor numérico».
+
 ---
 
 ## Álgebra
 
-Fuente: https://beresiartejuan.github.io/jaiden/tutorial/algebra
+Fuente: https://beresiartejuan.github.io/jaiden/guia/algebra
 
 El álgebra consiste en manipular expresiones con letras: desarrollarlas, factorizarlas, simplificarlas y resolver ecuaciones. Nerdamer tiene una función para cada una de esas tareas.
 
@@ -479,7 +775,7 @@ Resultado: $\left[2,-3\right]$
 
 ## Cálculo
 
-Fuente: https://beresiartejuan.github.io/jaiden/tutorial/calculo
+Fuente: https://beresiartejuan.github.io/jaiden/guia/calculo
 
 El cálculo estudia cómo cambian las funciones (derivadas) y cómo se acumulan (integrales). Aquí verás las funciones de Nerdamer para esas tareas, además de límites, sumas y series de Taylor.
 
@@ -648,10 +944,15 @@ taylor(1/(1-x), x, 0, 3)
 Resultado: $x^{3}+x^{2}+x+1$, es decir, $1 + x + x^2 + x^3$.
 
 ### Integrales numéricas con `nintegrate`
-
 `nintegrate` no es una función de Nerdamer: es un atajo de **Jaiden**. En lugar de buscar una forma exacta, calcula el valor aproximado de la integral con un programa escrito en Rust. Devuelve el valor y una estimación del error.
 
-Úsala cuando Nerdamer no pueda dar una forma exacta. Los límites pueden ser infinitos (`inf` y `-inf`):
+```text
+nintegrate(expr, variable, a, b)
+```
+
+Calcula la integral definida con **cuadratura adaptativa**. Los límites pueden ser números, expresiones numéricas (`pi/2`) o infinitos (`inf` y `-inf`).
+
+Úsala cuando Nerdamer no pueda dar una forma exacta:
 
 ```nerdamer
 nintegrate(e^(-x^2), x, -inf, inf)
@@ -661,7 +962,13 @@ nintegrate(sin(x^2), x, 0, 1)
 - `nintegrate(e^(-x^2), x, -inf, inf)` → ≈ 1.7724538509, que es $\sqrt{\pi}$
 - `nintegrate(sin(x^2), x, 0, 1)` → ≈ 0.3102683017
 
-Jaiden muestra cada resultado con su estimación del error junto al valor aproximado.
+Jaiden muestra cada resultado con su estimación del error (`± …`) junto al valor aproximado.
+
+Si Nerdamer no puede resolver una integral de forma simbólica, deja la llamada sin evaluar y Jaiden muestra este aviso:
+
+> Nerdamer no pudo resolver esta integral de forma simbólica. Prueba con nintegrate(expr, x, a, b) para obtener un valor numérico.
+
+Si la integral no converge, verás un mensaje de error en lugar de un valor.
 
 **Ejercicio**
 Calcula `integrate(sin(x^2), x)` y, si Jaiden te avisa que no puede hacerla de forma simbólica, usa `nintegrate` con los límites de 0 a 1.
@@ -679,7 +986,7 @@ Resultado: ≈ 0.3102683017
 
 ## Matrices y complejos
 
-Fuente: https://beresiartejuan.github.io/jaiden/tutorial/matrices-y-complejos
+Fuente: https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos
 
 Esta página trata de dos temas que aparecen a menudo en cursos de álgebra lineal: las matrices (y los vectores) y los números complejos.
 
@@ -807,68 +1114,122 @@ Un resultado con la unidad imaginaria no se puede dibujar con `plot` ni calcular
 
 ## Gráficos
 
-Fuente: https://beresiartejuan.github.io/jaiden/tutorial/graficos
+Fuente: https://beresiartejuan.github.io/jaiden/guia/graficos
 
-En Jaiden, un gráfico se dibuja con `plot` dentro de una celda de cálculo. Nerdamer no dibuja nada por sí mismo: Nerdamer simplifica la expresión y Jaiden la calcula punto por punto para trazar la curva.
+Los gráficos 2D se crean con `plot` y las superficies 3D con `plot3d`, dentro de una celda de cálculo. El **muestreo** lo hace Rust (rápido, con refinamiento adaptativo en 2D y una malla fija en 3D) y el **dibujado** se hace en el navegador integrado: un `canvas` para 2D y three.js para 3D.
 
-### Dibujar una función
+### Gráficos 2D
 
-`plot(expresión, variable, mínimo, máximo)` dibuja la función para la variable entre el mínimo y el máximo:
+Para un primer gráfico, `plot` dibuja la función para la variable entre el mínimo y el máximo. Jaiden no muestra texto como resultado: dibuja la curva en la salida de la celda, con una leyenda en la que cada función aparece escrita en matemáticas.
 
 ```nerdamer
 plot(x^2, x, -3, 3)
 ```
 
-Jaiden no muestra texto como resultado: dibuja la curva en la salida de la celda, con una leyenda en la que cada función aparece escrita en matemáticas.
-
-Puedes dibujar varias funciones en el mismo gráfico. Cada una aparece con su color:
+Puedes dibujar varias funciones a la vez, cada una con su color:
 
 ```nerdamer
 plot(sin(x), cos(x), x, -pi, pi)
 ```
 
-Los límites pueden ser expresiones numéricas, como `-pi` o `2*pi`. Si omites el rango, Jaiden usa el que tienes en [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#graficos), que por defecto es de -10 a 10.
+#### Sintaxis
 
-### Funciones que ya definiste
+```text
+plot(expr1, expr2, ..., variable, xMin, xMax)
+```
 
-Puedes usar en `plot` las funciones que definiste antes:
-
-```nerdamer
+```text
 f(x) = x^3 - 3*x
 plot(f(x), diff(f(x), x), x, -3, 3)
 ```
 
 Aquí se dibujan a la vez la función $f$ y su derivada, para ver dónde crece y decrece.
 
-Las variables con un valor numérico también se usan. Si defines `a = 2` en una línea anterior, `plot(a*sin(x), x, -pi, pi)` dibuja $2\sin(x)$.
+- Puedes graficar **varias expresiones** a la vez; cada una tiene su color y aparece en la leyenda (en LaTeX).
+- Los límites pueden ser expresiones numéricas, como `-pi` o `2*pi`.
+- `variable`, `xMin` y `xMax` van al final. Si omites el rango, se usa el de los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#graficos) (por defecto $[-10, 10]$); si omites la variable, es `x`.
+- Las funciones definidas con `f(x) = ...` se expanden antes de muestrear, así que `f(x)` funciona dentro de `plot`.
+- Otras variables que aparezcan (por ejemplo `a` en `a*sin(x)`) deben tener un **valor numérico** ya asignado: `a = 2` en una línea anterior.
+- Si una variable tiene el mismo nombre que la de graficación (por ejemplo, definiste `x = 3`), `plot(x^2, x)` igual grafica en función de `x`: el valor asignado se ignora solo para esa instrucción.
 
-**Un detalle útil**
-Si asignaste un valor a la variable del gráfico (por ejemplo, `x = 3`), `plot` la ignora solo para ese gráfico y sigue dibujando en función de `x`.
-
-### Superficies en 3D
-
-Con `plot3d` dibujas funciones de **dos** variables: $z = f(x, y)$ es una superficie. Indicas la variable de `x` con su rango y la de `y` con el suyo:
+Las variables con un valor numérico también se usan en la curva:
 
 ```nerdamer
+a = 2
+plot(a*sin(x), x, -pi, pi)
+```
+
+Ver todas las formas en la [sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis#plot).
+
+#### Interacción
+
+| Gesto | Efecto |
+| --- | --- |
+| Rueda del mouse | Zoom horizontal (eje X), centrado en el puntero |
+| Mayús + rueda | Zoom vertical (eje Y), centrado en el puntero |
+| Ctrl + rueda (o pellizco en el touchpad) | Zoom en ambos ejes |
+| Arrastrar | Mover la vista (en vertical, pasa el eje Y a modo manual) |
+| Doble clic | Restablecer la vista inicial (X original e Y automático) |
+| Botón «Y auto» | Vuelve a ajustar el eje Y automáticamente a los datos visibles |
+| Pasar el puntero | Muestra la posición y los valores de las curvas |
+| Botón «Restablecer vista» | Igual que el doble clic |
+
+Al hacer zoom o mover, Jaiden **vuelve a muestrear** las curvas en Rust sobre el nuevo rango (con un margen del 25 % a cada lado), así que obtienes detalle real y no una imagen ampliada. El zoom o desplazamiento solo en el eje Y no vuelve a muestrear: redibuja con los puntos que ya hay. El nuevo muestreo ocurre unos instantes después de dejar de mover (con *debounce*).
+
+#### Discontinuidades y dominios
+
+El muestreador de Rust detecta puntos donde la función no está definida o no es finita (`1/x` en $0$, `tan(x)` en $\pi/2$, `log(x)` para $x \le 0$, `sqrt` de negativos…). En esos puntos **corta la línea** en lugar de unir los lados con un trazo falso, y refina los bordes del dominio para que la curva llegue hasta donde existe.
+
+```text
+plot(1/x, tan(x), x, -5, 5)
+```
+
+### Gráficos 3D
+```text
+plot3d(expr1, expr2, ..., x, xmin, xmax, y, ymin, ymax)
+plot3d(expr1, expr2, ..., x, y)
+```
+
+`plot3d` dibuja la superficie $z = f(x, y)$ para cada expresión, sobre el rectángulo que defines con `x` e `y`:
+
+```text
 plot3d(x^2 + y^2, x, -2, 2, y, -2, 2)
 ```
 
-Verás un cuenco: $z$ crece a medida que te alejas del centro. Arrastra el ratón para girarlo, usa la rueda para acercarte y haz doble clic para volver a la vista inicial.
+Verás un cuenco: $z$ crece a medida que te alejas del centro. Los controles para girarlo y acercarlo están más abajo.
 
-Puedes dibujar varias superficies a la vez, cada una con su color y su nombre en la leyenda:
+- **Varias superficies**: sepáralas con comas (`plot3d(x^2 + y^2, x*y, x, -2, 2, y, -2, 2)`). Cada una tiene su color y aparece en la leyenda.
+- **Forma corta**: `plot3d(sin(x)*cos(y), x, y)` usa el rango por defecto de los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#graficos) (X mínimo y X máximo, por defecto de -10 a 10) en **los dos ejes**.
+- Las dos variables deben ser distintas. Otras variables (como `a` en `a*x*y`) necesitan un valor numérico, igual que en `plot`. También puedes usar funciones tuyas de dos variables, como `f(x, y) = x^2 - y^2`.
 
-```nerdamer
-plot3d(x^2 + y^2, x*y, x, -2, 2, y, -2, 2)
-```
+Ver todas las formas en la [sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis#plot3d).
 
-Si no quieres escribir los rangos, usa la forma corta. Entonces Jaiden usa el rango por defecto de Ajustes en los dos ejes:
+#### Cómo se dibuja
 
-```nerdamer
-plot3d(sin(x)*cos(y), x, y)
-```
+- **Malla**: Rust calcula la función en una cuadrícula de **80 × 80** puntos por superficie. Ese número es fijo; el ajuste de muestras de los gráficos 2D no afecta a las superficies.
+- **Color**: con una sola superficie, el color va de un tono en los valores bajos a otro en los altos, según $z$. Con varias, cada superficie tiene un color sólido, el mismo que su punto en la leyenda.
+- **Huecos**: donde la función no está definida o no es finita (por ejemplo, la raíz de un número negativo), la superficie tiene un **agujero**. Así `plot3d(sqrt(4 - x^2 - y^2), x, -3, 3, y, -3, 3)` muestra una cúpula sin borde en la zona donde el radicando es negativo.
+- **Recorte de picos**: si una función tiene valores enormes cerca de una asíntota (como `1/(x^2 + y^2)` junto al origen), el eje $z$ no se ajusta a esos picos. Jaiden toma los percentiles 2 y 98 de los valores, añade un margen y **recorta** lo que queda fuera. Así el resto de la superficie no se aplasta y se sigue viendo con detalle.
 
-**Malla y recorte**
-El botón **Malla** superpone una rejilla de alambre a la superficie, útil para ver su forma. Si la función se dispara cerca de un punto (por ejemplo, $1/(x^2+y^2)$ junto al origen), Jaiden recorta esos picos para que el resto de la superficie se vea bien. Las zonas donde la función no existe quedan como agujeros.
+#### Controles
+
+| Gesto | Efecto |
+| --- | --- |
+| Arrastrar con el botón izquierdo | Girar la superficie |
+| Rueda del mouse | Acercar o alejar (zoom) |
+| Clic derecho y arrastrar | Desplazar la vista |
+| Doble clic | Restablecer la vista inicial |
+
+En la cabecera de cada gráfico 3D hay además:
+
+- **Malla**: muestra u oculta la rejilla de alambre sobre la superficie.
+- **Restablecer vista**: vuelve a la vista inicial (igual que el doble clic).
+- **Copiar como imagen** y **Guardar PNG**: iguales que en los gráficos 2D, con la vista actual.
+
+Bajo cada gráfico 3D hay además una pista con estos mismos gestos.
+
+**Requisitos**
+El gráfico 3D necesita **WebGL**. Jaiden carga three.js solo la primera vez que aparece un `plot3d`. Si el navegador integrado no tiene WebGL, la celda muestra un aviso en lugar de la superficie.
 
 **Ejercicio**
 Dibuja la **silla de montar** $z = x^2 - y^2$ entre -2 y 2 en los dos ejes. ¿Sube o baja la superficie en el centro, $(0, 0)$, si te mueves en la dirección de $x$? ¿Y en la de $y$?
@@ -880,13 +1241,34 @@ plot3d(x^2 - y^2, x, -2, 2, y, -2, 2)
 
 La superficie sube en la dirección de $x$ y baja en la de $y$. En el centro, $(0, 0)$, hay un **punto de silla**: ni máximo ni mínimo. Gira la vista con el ratón y prueba también el botón **Malla** para verlo mejor.
 
-Más detalles, como el zoom, la exportación a PNG y los cortes en discontinuidades, están en la [guía de gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos).
+### Exportar a PNG
+
+En la cabecera de cada gráfico (2D o 3D) hay dos botones:
+
+- **Copiar como imagen**: copia el PNG al portapapeles.
+- **Guardar PNG**: abre el diálogo de guardado (nombre sugerido `grafico.png`).
+
+La imagen se renderiza a 1600×900 con el mismo dibujador de la pantalla y respeta la vista actual (zoom y posición, o el giro de una superficie 3D) y el tema activo.
+
+Al [exportar la hoja a Markdown](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#exportar-a-markdown), todos los gráficos, 2D y 3D, se guardan como PNG automáticamente (con el tema claro). En el PDF aparecen como imágenes de alta resolución.
+
+### Qué funciones se pueden graficar
+
+La expresión se expande con Nerdamer y se pasa a un evaluador numérico en Rust. Ese evaluador soporta números, variables, `+ - * / ^`, paréntesis, las constantes `pi` y `e`, y un conjunto de funciones elementales (trigonométricas, hiperbólicas, exponencial, logaritmos, raíces, redondeos, `gamma`, `erf`, `min`, `max`, `mod`, `atan2`, …). La lista completa está en la [referencia de funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones#graficos-e-integracion-numerica).
+
+Una expresión con funciones que solo existen en el motor simbólico (como `integrate` sin resolver) o con valores complejos **no se puede graficar**, y la celda muestra un error explicativo. Lo mismo vale para `plot3d`.
+
+### Límites
+
+- **2D**: el número de muestras por curva va de 2 a 100 000 (por defecto, 1000; se cambia en los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#graficos)). Las curvas son funciones de **una variable** $y = f(x)$; no hay curvas paramétricas.
+- **3D**: las superficies son $z = f(x, y)$ con una malla de 80 × 80. No hay superficies paramétricas ni implícitas, ni se puede cambiar la resolución de la malla.
+- Los rangos deben cumplir mínimo < máximo y ser finitos. Si no, Jaiden muestra un error en español.
 
 ---
 
 ## Errores comunes
 
-Fuente: https://beresiartejuan.github.io/jaiden/tutorial/errores-comunes
+Fuente: https://beresiartejuan.github.io/jaiden/guia/errores-comunes
 
 Estas son las trampas en las que caemos casi todos al empezar. Ninguna es grave: Jaiden te avisa cuando algo no encaja, y aquí tienes cómo evitarlo.
 
@@ -994,7 +1376,7 @@ Para volver a usar `x` como símbolo, quita la línea `x = 3` y ejecuta **toda l
 
 ### Funciones que no existen
 
-Si escribes una función que Nerdamer no conoce, Jaiden te dice que no está definida. Por ejemplo, no existe `solveSystem`: para sistemas usa `solveEquations`, como en [Álgebra](https://beresiartejuan.github.io/jaiden/tutorial/algebra#sistemas-de-ecuaciones).
+Si escribes una función que Nerdamer no conoce, Jaiden te dice que no está definida. Por ejemplo, no existe `solveSystem`: para sistemas usa `solveEquations`, como en [Álgebra](https://beresiartejuan.github.io/jaiden/guia/algebra#sistemas-de-ecuaciones).
 
 También hay que tener cuidado con `re(z)`, que **no existe**. Nerdamer lo lee como una variable llamada `re` multiplicada por `(3+4*i)`. Para la parte real usa `realpart(z)`, y para la imaginaria, `imagpart(z)`.
 
@@ -1010,586 +1392,6 @@ Jaiden traduce los errores más comunes, como `1/0`, que muestra «División por
 
 **Si algo no funciona**
 Revisa en este orden: los paréntesis, los nombres de las variables (¿tienes alguna con valor?) y la sintaxis de la función en la [guía de sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis) o en la [referencia de funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones).
-
----
-
-## Celdas
-
-Fuente: https://beresiartejuan.github.io/jaiden/guia/celdas
-
-Una hoja de Jaiden es una lista de **celdas**. Hay dos tipos.
-
-| Tipo | Para qué sirve | Se ejecuta |
-| --- | --- | --- |
-| **Cálculo** (`math`) | Expresiones, definiciones, gráficos e integrales numéricas | Sí |
-| **Texto** (`markdown`) | Títulos, explicaciones y fórmulas en LaTeX | No: se renderiza |
-
-Para agregar una celda, pasa el cursor entre dos celdas: aparecen los botones **+ Cálculo** y **+ Texto**. Con el botón de intercambio de la barra de cada celda conviertes una de cálculo en texto y viceversa (al convertir se descarta el resultado calculado).
-
-### Celdas de cálculo
-
-El código se escribe en un editor con resaltado de sintaxis y **autocompletado** de funciones, constantes y de las variables y funciones que ya definiste. Cada línea no vacía es una instrucción; mira la [sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis).
-
-A la izquierda de cada celda hay un contador `[n]` con el orden de ejecución, y un botón de ejecutar. Si editas una celda después de ejecutarla, su resultado se ve atenuado (desactualizado) hasta que la vuelvas a ejecutar.
-
-Debajo del código aparece la salida, con el tiempo que tardó. Un error en una línea **no detiene** las siguientes: se muestra el mensaje en rojo con el número de línea y la celda sigue.
-
-#### Orden de ejecución y estado compartido
-
-Las celdas **comparten estado**: las variables y funciones que defines en una están disponibles en todas las que se ejecuten después.
-
-```text
-# Celda 1
-a = 3
-g(t) = a*t^2
-```
-
-```text
-# Celda 2 (usa a y g de la celda 1)
-g(2)
-```
-
-Algunos detalles importantes:
-
-- El estado vive en el motor, no en la posición de la celda. Si ejecutas una celda suelta, usa lo que haya definido hasta ese momento.
-- Los resultados no se guardan en el archivo. Al **abrir** una hoja, Jaiden la ejecuta entera, en orden, para recalcularlos.
-- **Ejecutar todo** (Ctrl+Shift+Enter) **reinicia** el estado del motor y ejecuta todas las celdas de cálculo de arriba abajo. Úsalo si dudas de qué quedó definido.
-- Si cambias la [unidad imaginaria](https://beresiartejuan.github.io/jaiden/guia/ajustes#unidad-imaginaria), vuelve a ejecutar para que se aplique al código ya escrito.
-
-### Celdas de texto (Markdown)
-
-Escriben [Markdown](https://commonmark.org) con extensiones de GitHub (tablas, listas de tareas, etc.). Doble clic para editar; **Esc** o Ctrl+Enter para renderizar, Shift+Enter para renderizar y pasar a la celda siguiente (si es la última, crea una celda de cálculo).
-
-Algunas cosas a tener en cuenta:
-
-- El HTML crudo se **escapa** (se muestra como texto), porque una hoja puede venir de terceros.
-- Los enlaces `http(s)` se abren en tu navegador.
-
-#### LaTeX en el texto
-
-Usa `$...$` para fórmulas en línea y `$$...$$` para fórmulas en bloque. Se renderizan con KaTeX.
-
-```markdown
-La derivada de $x^2$ es $2x$, y
-
-$$\int_0^1 x^2\,dx = \frac{1}{3}$$
-```
-
-Para que `$` se interprete como dinero y no como fórmula, escápalo con una barra: `\$5`. Un `$` seguido de un dígito justo después del cierre (como en `$a$5`) tampoco se toma como fórmula.
-
-El código dentro de bloques o de comillas invertidas no se interpreta como matemáticas.
-
-### Operaciones sobre celdas
-
-La barra que aparece al pasar el cursor por una celda permite:
-
-- **Subir** / **Bajar** la celda.
-- **Convertir** entre cálculo y texto.
-- **Duplicar**.
-- **Eliminar**.
-
-### Atajos
-
-| Dónde | Atajo | Acción |
-| --- | --- | --- |
-| Celda de cálculo | Shift+Enter | Ejecuta y pasa a la siguiente (crea una nueva si era la última) |
-| Celda de cálculo | Ctrl+Enter | Ejecuta y permanece en la celda |
-| Celda de cálculo | Alt+Enter | Ejecuta e inserta una celda de cálculo debajo |
-| Celda de cálculo | Esc | Sale del editor y deja la celda seleccionada |
-| Celda de texto | Doble clic | Editar |
-| Celda de texto | Esc / Ctrl+Enter | Renderizar |
-| Celda de texto | Shift+Enter | Renderizar y pasar a la siguiente |
-| Toda la hoja | Ctrl+Shift+Enter | Ejecutar todo |
-
-En macOS, Ctrl se reemplaza por ⌘ en los atajos de archivo y de ejecución. La tabla completa, con los atajos de archivo, está en [Atajos de teclado](https://beresiartejuan.github.io/jaiden/referencia/atajos).
-
-**Ejecución automática**
-Si activas **Ejecución automática** en los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes), una celda con cambios se ejecuta sola al perder el foco.
-
----
-
-## Sintaxis
-
-Fuente: https://beresiartejuan.github.io/jaiden/guia/sintaxis
-
-En una celda de cálculo, **cada línea no vacía es una instrucción**. No es un lenguaje nuevo: son expresiones de [Nerdamer](https://nerdamer.com) más unos pocos atajos (asignar, `plot`, `plot3d` y `nintegrate`).
-
-| Línea | Efecto |
-| --- | --- |
-| `a = 3` | Define una variable |
-| `f(x) = x^2 + 1` | Define una función |
-| `plot(f(x), sin(x), x, -5, 5)` | Gráfico 2D: expresiones, variable, mínimo y máximo |
-| `plot3d(x^2+y^2, x, -2, 2, y, -2, 2)` | Superficie 3D z = f(x, y): expresiones, variables y rangos |
-| `nintegrate(expr, x, a, b)` | Integral definida **numérica** (calculada en Rust) |
-| `# texto` | Comentario; se ignora |
-| cualquier otra cosa | Se evalúa con Nerdamer y se muestra en LaTeX |
-
-Las líneas se ejecutan de arriba abajo. Si una falla, se muestra el error con su número de línea y se continúa con la siguiente.
-
-### Expresiones
-
-Cualquier expresión de Nerdamer se evalúa y se muestra de forma **exacta** en LaTeX, con la expresión original a la izquierda. Si el resultado no tiene variables libres y tiene una forma decimal distinta, se agrega la aproximación (ver [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes)).
-
-```nerdamer
-1/3 + 1/4
-```
-
-Resultado:
-
-$$\frac{1}{3}+\frac{1}{4} = \frac{7}{12}$$
-
-```nerdamer
-sqrt(8)
-```
-
-Resultado:
-
-$$\sqrt{8} = 2 \cdot \sqrt{2}$$
-
-Operadores: `+ - * / ^`, paréntesis, y las constantes `pi` y `e`. Se escribe la multiplicación explícita (`3*x`), y la potencia con `^`.
-
-```text
-x^2 + 2*x + 1
-diff(sin(x)*e^x, x)
-sin(pi/6)
-```
-
-Las funciones disponibles están en la [referencia de funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones), y el editor las **autocompleta** mientras escribes.
-
-### Variables
-
-```text
-a = 3
-b = a^2 + 1
-```
-
-El valor se evalúa al asignar. Después puedes usar la variable en cualquier expresión o celda posterior. Los nombres deben empezar con una letra o guion bajo y pueden contener letras, números y guion bajo.
-
-No puedes asignar a las constantes reservadas `e`, `pi` ni a la [unidad imaginaria](https://beresiartejuan.github.io/jaiden/guia/ajustes#unidad-imaginaria) vigente.
-
-```nerdamer
-a = 3
-```
-
-Resultado:
-
-$$a = 3$$
-
-### Funciones propias
-
-```text
-f(x) = x^3 - 3*x
-g(x, y) = x^2 + y^2
-```
-
-Definen una función de uno o más parámetros que luego usas como cualquier otra: `f(2)`, `diff(f(x), x)`, `plot(f(x), x, -3, 3)`.
-
-```nerdamer
-f(x) = x^3 - 3*x
-diff(f(x), x)
-```
-
-Resultado:
-
-$$f\left(x\right) = x^{3}-3x$$
-
-$$\frac{d}{dx} f\left(x\right) = 3x^{2}-3$$
-
-**La igualdad no es una asignación en todas partes**
-Dentro de `solve(...)` usas la ecuación con `=` como en Nerdamer, por ejemplo `solve(x^2 = 4, x)`. Una línea que *empieza* con `nombre = ...` o `nombre(args) = ...` es una asignación.
-
-### Números complejos
-
-Con la unidad imaginaria `i` (configurable, ver [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#unidad-imaginaria)):
-
-```nerdamer
-sqrt(-4)
-```
-
-Resultado:
-
-$$\sqrt{-4} = 2 \cdot i$$
-
-```nerdamer
-solve(x^2 - 2*x + 5, x)
-```
-
-Resultado:
-
-$$\operatorname{solve}\left(x^{2}-2x+5,x\right) = \left\{\frac{1}{2}\cdot(2+4i),\ \frac{1}{2}\cdot(2-4i)\right\}$$
-
-Las expresiones complejas **no se pueden graficar ni integrar numéricamente**: `plot`, `plot3d` y `nintegrate` muestran un error si la expresión contiene la unidad imaginaria.
-
-### Cálculo
-
-```text
-diff(x^4, x, 2)            # derivada segunda
-integrate(x*e^x, x)        # integral indefinida
-defint(sin(x), x, 0, pi)   # integral definida simbólica
-sum(1/k^2, k, 1, 5)        # sumatoria
-limit(sin(x)/x, x, 0)      # límite
-taylor(sin(x), x, 0, 5)    # Taylor: función, variable, punto, orden
-```
-
-```nerdamer
-diff(x^4, x, 2)
-```
-
-Resultado:
-
-$$\frac{d^2}{dx^2} x^{4} = 12 \cdot x^{2}$$
-
-```nerdamer
-integrate(x*e^x, x)
-```
-
-Resultado:
-
-$$\int x \cdot e^{x}\, dx = e^{x} \cdot \left(x-1\right)$$
-
-```nerdamer
-defint(sin(x), x, 0, pi)
-```
-
-Resultado:
-
-$$\int_{0}^{\pi} \sin\left(x\right)\, dx = 2$$
-
-**Orden de los argumentos de taylor**
-`taylor(f, x, a, n)` recibe la función, la variable, el **punto** `a` y el **orden** `n`. Prueba `taylor(sin(x), x, 0, 5)`.
-
-### Álgebra
-
-```nerdamer
-factor(x^2 - 5*x + 6)
-```
-
-Resultado:
-
-$$\operatorname{factor}\left(x^{2}-5 \cdot x+6\right) = \left(x-2\right) \cdot \left(x-3\right)$$
-
-```nerdamer
-expand((x+1)^3)
-```
-
-Resultado:
-
-$$\operatorname{expand}\left(\left(x+1\right)^{3}\right) = x^{3}+3 \cdot x^{2}+3 \cdot x+1$$
-
-```nerdamer
-solve(x^2 - 5*x + 6, x)
-```
-
-Resultado:
-
-$$\operatorname{solve}\left(x^{2}-5 \cdot x+6,x\right) = \left\{3,2\right\}$$
-
-### Matrices
-
-Se crean con `matrix([fila1], [fila2], ...)`:
-
-```text
-A = matrix([1, 2], [3, 4])
-determinant(A)
-invert(A)
-transpose(A)
-```
-
-**Las matrices no se grafican**
-Una expresión matricial no es escalar, así que `plot`, `plot3d` y `nintegrate` la rechazan con un mensaje claro. En pantalla, las matrices se muestran con la notación del motor (`matrix(…)`).
-
-### Gráficos con `plot`
-```text
-plot(expr1, expr2, ..., variable, xMin, xMax)
-```
-
-Todas las formas válidas:
-
-| Forma | Significado |
-| --- | --- |
-| `plot(f(x), x, -5, 5)` | Una curva, variable `x`, rango `[-5, 5]` |
-| `plot(f(x), g(x), x, -5, 5)` | Varias curvas en el mismo gráfico |
-| `plot(f(x), x)` | Rango por defecto de los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes) |
-| `plot(f(x))` | Variable `x` y rango por defecto |
-| `plot(a*sin(t), t, 0, 6.28)` | Cualquier variable; otras variables (`a`) deben tener valor numérico |
-
-El rango debe cumplir `xMin < xMax` y ser numérico (puedes usar expresiones como `-2*pi`). Más en [Gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos).
-
-### Superficies 3D con `plot3d`
-```text
-plot3d(expr1, expr2, ..., x, xMin, xMax, y, yMin, yMax)
-```
-
-Dibuja $z = f(x, y)$ sobre el rectángulo indicado. Las dos variables deben ser distintas.
-
-Todas las formas válidas:
-
-| Forma | Significado |
-| --- | --- |
-| `plot3d(f(x,y), x, -3, 3, y, -3, 3)` | Una superficie, rangos explícitos en ambos ejes |
-| `plot3d(f(x,y), g(x,y), x, -3, 3, y, -3, 3)` | Varias superficies en el mismo gráfico |
-| `plot3d(f(x,y), x, y)` | Forma corta: rango por defecto de los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes) en `x` e `y` |
-| `plot3d(k*u*v, u, v)` | Forma corta con otros nombres de variable; `k` debe tener un valor numérico |
-
-Con `plot3d` no se usa el ajuste de muestras: la malla es siempre de 80 × 80. Más en [Gráficos 3D](https://beresiartejuan.github.io/jaiden/guia/graficos#graficos-3d).
-
-### Integrales numéricas
-```text
-nintegrate(expr, variable, a, b)
-```
-
-Calcula la integral definida con **cuadratura adaptativa** en Rust. Los límites pueden ser números, expresiones numéricas (`pi/2`) o infinitos: `inf`, `-inf`. Devuelve el valor y una estimación del error (`± …`).
-
-```nerdamer
-nintegrate(e^(-x^2), x, -inf, inf)
-```
-
-Resultado:
-
-$$\int_{-\infty}^{\infty} e^{-x^{2}}\,dx \approx$$
-
-El resultado es $\sqrt{\pi} \approx 1.7724538509$.
-
-#### Cuándo usarla
-
-Si Nerdamer no puede resolver una integral simbólicamente, deja la llamada sin evaluar y Jaiden muestra este aviso:
-
-> Nerdamer no pudo resolver esta integral de forma simbólica. Prueba con nintegrate(expr, x, a, b) para obtener un valor numérico.
-
-Es el caso de `integrate(sin(x^2), x)`, que Nerdamer deja sin evaluar. Con `nintegrate(sin(x^2), x, 0, 1)` obtienes $\approx 0.3102683017$.
-
-Si la integral no converge, verás un mensaje de error en lugar de un valor.
-
-### Comentarios
-
-Una línea que empieza con `#` se ignora. Los comentarios son solo de **línea completa**; no se pueden poner al final de una instrucción.
-
-```text
-# Esto es un comentario
-f(x) = x^2   # ← esto NO es válido como comentario al final
-```
-
-### Mensajes de error
-
-Los errores del motor se traducen al español, por ejemplo: «División por cero.», «Falta cerrar un paréntesis.», «La función 'foo' no está definida.», «La variable 'k' no tiene valor numérico».
-
----
-
-## Primeros pasos
-
-Fuente: https://beresiartejuan.github.io/jaiden/guia/primeros-pasos
-
-Al abrir Jaiden aparece una hoja de bienvenida. Es la mejor manera de entender cómo funciona: recorrámosla celda por celda. Puedes reproducirla tú mismo en una hoja nueva (**Ctrl+N**).
-
-### 1. Texto y matemáticas
-
-La primera celda es de tipo **Markdown**. Mezcla texto con fórmulas en LaTeX entre signos de dólar:
-
-```markdown
-# Bienvenida a Jaiden
-
-Por ejemplo, el teorema fundamental del cálculo:
-$$\int_a^b f'(x)\,dx = f(b) - f(a)$$
-```
-
-Con un doble clic sobre un texto lo editas; con **Esc** o **Shift+Enter** vuelve a mostrarse renderizado.
-
-### 2. Define una función
-
-Las celdas de **cálculo** son las que ejecutan. Escribe esto y presiona **Shift+Enter**:
-
-```nerdamer
-# Define una función
-f(x) = x^3 - 3*x
-```
-
-Resultado:
-
-$$f\left(x\right) = x^{3}-3x$$
-
-Las líneas que empiezan con `#` son comentarios. Definir una función no «calcula» nada: la guarda para que las demás celdas la usen.
-
-### 3. Derivar e integrar
-
-En la celda siguiente, cada línea es una instrucción independiente y cada una produce su resultado:
-
-```nerdamer
-diff(f(x), x)
-integrate(f(x), x)
-```
-
-Resultado:
-
-$$\frac{d}{dx} f\left(x\right) = 3 \cdot x^{2}-3$$
-
-$$\int f\left(x\right)\, dx = \frac{x^{4}}{4}-\frac{3 \cdot x^{2}}{2}$$
-
-Como las celdas **comparten estado**, `f` sigue disponible aunque esté definida en otra celda.
-
-### 4. Resolver
-
-```nerdamer
-# Puntos críticos
-solve(diff(f(x), x), x)
-```
-
-Resultado:
-
-$$\operatorname{solve}\left(\frac{d}{dx} f\left(x\right),x\right) = \left\{-1,1\right\}$$
-
-**Formato del resultado**
-Nerdamer devuelve las soluciones como un conjunto (`{-1, 1}`) y Jaiden lo muestra con llaves.
-
-### 5. Graficar
-
-```text
-plot(f(x), diff(f(x), x), x, -3, 3)
-```
-
-Grafica `f` y su derivada para $x \in [-3, 3]$ en un mismo gráfico, con leyenda. Con la rueda del mouse haces zoom, arrastrando lo mueves y con doble clic vuelves a la vista inicial. Detalles en [Gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos).
-
-### 6. Integral numérica
-
-```text
-nintegrate(e^(-x^2), x, -inf, inf)
-```
-
-Calcula la integral gaussiana con límites infinitos. El resultado se muestra como un valor aproximado, junto a su estimación del error: aquí obtienes $\approx 1.7724538509$, es decir $\sqrt{\pi}$.
-
-### 7. Guarda tu hoja
-
-Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compartirla como texto, **Exportar Markdown** en la barra superior; para un documento, **Ctrl+P** exporta a PDF. Todo está en [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion).
-
-### Atajos que conviene saber desde el principio
-
-| Atajo | Acción |
-| --- | --- |
-| Shift+Enter | Ejecuta la celda y pasa a la siguiente |
-| Ctrl+Enter | Ejecuta y se queda en la celda |
-| Alt+Enter | Ejecuta e inserta una celda debajo |
-| Ctrl+Shift+Enter | Ejecuta toda la hoja |
-
-La lista completa está en [Atajos de teclado](https://beresiartejuan.github.io/jaiden/referencia/atajos).
-
----
-
-## Gráficos
-
-Fuente: https://beresiartejuan.github.io/jaiden/guia/graficos
-
-Los gráficos 2D se crean con `plot` y las superficies 3D con `plot3d`, dentro de una celda de cálculo. El **muestreo** lo hace Rust (rápido, con refinamiento adaptativo en 2D y una malla fija en 3D) y el **dibujado** se hace en el navegador integrado: un `canvas` para 2D y three.js para 3D.
-
-### Gráficos 2D
-
-#### Sintaxis
-
-```text
-plot(expr1, expr2, ..., variable, xMin, xMax)
-```
-
-```text
-f(x) = x^3 - 3*x
-plot(f(x), diff(f(x), x), x, -3, 3)
-```
-
-- Puedes graficar **varias expresiones** a la vez; cada una tiene su color y aparece en la leyenda (en LaTeX).
-- `variable`, `xMin` y `xMax` van al final. Si omites el rango, se usa el de los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#graficos) (por defecto $[-10, 10]$); si omites la variable, es `x`.
-- Las funciones definidas con `f(x) = ...` se expanden antes de muestrear, así que `f(x)` funciona dentro de `plot`.
-- Otras variables que aparezcan (por ejemplo `a` en `a*sin(x)`) deben tener un **valor numérico** ya asignado: `a = 2` en una línea anterior.
-- Si una variable tiene el mismo nombre que la de graficación (por ejemplo, definiste `x = 3`), `plot(x^2, x)` igual grafica en función de `x`: el valor asignado se ignora solo para esa instrucción.
-
-Ver todas las formas en la [sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis#plot).
-
-#### Interacción
-
-| Gesto | Efecto |
-| --- | --- |
-| Rueda del mouse | Zoom horizontal (eje X), centrado en el puntero |
-| Mayús + rueda | Zoom vertical (eje Y), centrado en el puntero |
-| Ctrl + rueda (o pellizco en el touchpad) | Zoom en ambos ejes |
-| Arrastrar | Mover la vista (en vertical, pasa el eje Y a modo manual) |
-| Doble clic | Restablecer la vista inicial (X original e Y automático) |
-| Botón «Y auto» | Vuelve a ajustar el eje Y automáticamente a los datos visibles |
-| Pasar el puntero | Muestra la posición y los valores de las curvas |
-| Botón «Restablecer vista» | Igual que el doble clic |
-
-Al hacer zoom o mover, Jaiden **vuelve a muestrear** las curvas en Rust sobre el nuevo rango (con un margen del 25 % a cada lado), así que obtienes detalle real y no una imagen ampliada. El zoom o desplazamiento solo en el eje Y no vuelve a muestrear: redibuja con los puntos que ya hay. El nuevo muestreo ocurre unos instantes después de dejar de mover (con *debounce*).
-
-#### Discontinuidades y dominios
-
-El muestreador de Rust detecta puntos donde la función no está definida o no es finita (`1/x` en $0$, `tan(x)` en $\pi/2$, `log(x)` para $x \le 0$, `sqrt` de negativos…). En esos puntos **corta la línea** en lugar de unir los lados con un trazo falso, y refina los bordes del dominio para que la curva llegue hasta donde existe.
-
-```text
-plot(1/x, tan(x), x, -5, 5)
-```
-
-### Gráficos 3D
-```text
-plot3d(expr1, expr2, ..., x, xmin, xmax, y, ymin, ymax)
-plot3d(expr1, expr2, ..., x, y)
-```
-
-`plot3d` dibuja la superficie $z = f(x, y)$ para cada expresión, sobre el rectángulo que defines con `x` e `y`:
-
-```text
-plot3d(x^2 + y^2, x, -2, 2, y, -2, 2)
-```
-
-- **Varias superficies**: sepáralas con comas (`plot3d(x^2 + y^2, x*y, x, -2, 2, y, -2, 2)`). Cada una tiene su color y aparece en la leyenda.
-- **Forma corta**: `plot3d(sin(x)*cos(y), x, y)` usa el rango por defecto de los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#graficos) (X mínimo y X máximo, por defecto de -10 a 10) en **los dos ejes**.
-- Las dos variables deben ser distintas. Otras variables (como `a` en `a*x*y`) necesitan un valor numérico, igual que en `plot`. También puedes usar funciones tuyas de dos variables, como `f(x, y) = x^2 - y^2`.
-
-Ver todas las formas en la [sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis#plot3d).
-
-#### Cómo se dibuja
-
-- **Malla**: Rust calcula la función en una cuadrícula de **80 × 80** puntos por superficie. Ese número es fijo; el ajuste de muestras de los gráficos 2D no afecta a las superficies.
-- **Color**: con una sola superficie, el color va de un tono en los valores bajos a otro en los altos, según $z$. Con varias, cada superficie tiene un color sólido, el mismo que su punto en la leyenda.
-- **Huecos**: donde la función no está definida o no es finita (por ejemplo, la raíz de un número negativo), la superficie tiene un **agujero**. Así `plot3d(sqrt(4 - x^2 - y^2), x, -3, 3, y, -3, 3)` muestra una cúpula sin borde en la zona donde el radicando es negativo.
-- **Recorte de picos**: si una función tiene valores enormes cerca de una asíntota (como `1/(x^2 + y^2)` junto al origen), el eje $z$ no se ajusta a esos picos. Jaiden toma los percentiles 2 y 98 de los valores, añade un margen y **recorta** lo que queda fuera. Así el resto de la superficie no se aplasta y se sigue viendo con detalle.
-
-#### Controles
-
-| Gesto | Efecto |
-| --- | --- |
-| Arrastrar con el botón izquierdo | Girar la superficie |
-| Rueda del mouse | Acercar o alejar (zoom) |
-| Clic derecho y arrastrar | Desplazar la vista |
-| Doble clic | Restablecer la vista inicial |
-
-En la cabecera de cada gráfico 3D hay además:
-
-- **Malla**: muestra u oculta la rejilla de alambre sobre la superficie.
-- **Restablecer vista**: vuelve a la vista inicial (igual que el doble clic).
-- **Copiar como imagen** y **Guardar PNG**: iguales que en los gráficos 2D, con la vista actual.
-
-Bajo cada gráfico 3D hay además una pista con estos mismos gestos.
-
-**Requisitos**
-El gráfico 3D necesita **WebGL**. Jaiden carga three.js solo la primera vez que aparece un `plot3d`. Si el navegador integrado no tiene WebGL, la celda muestra un aviso en lugar de la superficie.
-
-### Exportar a PNG
-
-En la cabecera de cada gráfico (2D o 3D) hay dos botones:
-
-- **Copiar como imagen**: copia el PNG al portapapeles.
-- **Guardar PNG**: abre el diálogo de guardado (nombre sugerido `grafico.png`).
-
-La imagen se renderiza a 1600×900 con el mismo dibujador de la pantalla y respeta la vista actual (zoom y posición, o el giro de una superficie 3D) y el tema activo.
-
-Al [exportar la hoja a Markdown](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#exportar-a-markdown), todos los gráficos, 2D y 3D, se guardan como PNG automáticamente (con el tema claro). En el PDF aparecen como imágenes de alta resolución.
-
-### Qué funciones se pueden graficar
-
-La expresión se expande con Nerdamer y se pasa a un evaluador numérico en Rust. Ese evaluador soporta números, variables, `+ - * / ^`, paréntesis, las constantes `pi` y `e`, y un conjunto de funciones elementales (trigonométricas, hiperbólicas, exponencial, logaritmos, raíces, redondeos, `gamma`, `erf`, `min`, `max`, `mod`, `atan2`, …). La lista completa está en la [referencia de funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones#graficos-e-integracion-numerica).
-
-Una expresión con funciones que solo existen en el motor simbólico (como `integrate` sin resolver) o con valores complejos **no se puede graficar**, y la celda muestra un error explicativo. Lo mismo vale para `plot3d`.
-
-### Límites
-
-- **2D**: el número de muestras por curva va de 2 a 100 000 (por defecto, 1000; se cambia en los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#graficos)). Las curvas son funciones de **una variable** $y = f(x)$; no hay curvas paramétricas.
-- **3D**: las superficies son $z = f(x, y)$ con una malla de 80 × 80. No hay superficies paramétricas ni implícitas, ni se puede cambiar la resolución de la malla.
-- Los rangos deben cumplir mínimo < máximo y ser finitos. Si no, Jaiden muestra un error en español.
 
 ---
 
@@ -1690,155 +1492,6 @@ El comportamiento depende del sistema:
 
 **Rutas**
 En Linux, la ruta de exportación debe ser absoluta; el diálogo de guardado ya lo garantiza.
-
----
-
-## Ajustes
-
-Fuente: https://beresiartejuan.github.io/jaiden/guia/ajustes
-
-Se abren con el botón de engranaje de la barra superior. Hay dos grupos: los ajustes **de la hoja** (se guardan dentro del archivo `.jaiden`) y los de la **aplicación** (valen para todo Jaiden, no van en la hoja y se guardan en `config.json`).
-
-El botón **Restablecer** del diálogo devuelve los ajustes de la hoja a los valores de fábrica. No toca los de la aplicación ni el límite de memoria.
-
-### Cálculo
-
-| Ajuste | Por defecto | Descripción |
-| --- | --- | --- |
-| Mostrar aproximación decimal | Sí | Junto al resultado exacto se muestra su valor decimal (la píldora `≈ …`), cuando el resultado no tiene variables libres. |
-| Precisión | 10 | Dígitos **significativos** de las aproximaciones decimales (de 1 a 50). |
-| Unidad imaginaria | `i` | Símbolo para $\sqrt{-1}$. Ver más abajo. |
-| Ejecución automática | No | Ejecuta la celda al salir de ella (pierde el foco) si cambió. |
-
-#### Unidad imaginaria
-Por defecto $\sqrt{-1}$ se escribe `i`. Si trabajas en ingeniería eléctrica, donde `i` es la corriente, cambia a `j`: así `i` queda libre como variable. Hay un selector rápido `i` / `j` y un campo de texto para usar cualquier otro símbolo.
-
-```nerdamer
-# con la unidad imaginaria j
-solve(y^2 + 1, y)
-```
-
-Resultado:
-
-$$\operatorname{solve}\left(y^{2}+1,y\right) = \left\{j,-j\right\}$$
-
-Reglas y límites:
-
-- Debe empezar con una **letra** y contener solo letras, números o guion bajo (máximo 16 caracteres en el campo).
-- No puede coincidir con un nombre reservado: `e`, `pi`, `inf`, `infinity`, `plot`, `plot3d`, `nintegrate`, ni con el de una función de Nerdamer, una función tuya o una función de la [referencia](https://beresiartejuan.github.io/jaiden/referencia/funciones). Si no es válido, se mantiene la unidad anterior y se avisa en la celda.
-- Si ya tenías una variable con el nombre de la nueva unidad, **se elimina** (con un aviso), porque habría tapado a la unidad.
-- Es un ajuste **de la hoja**: se guarda en el `.jaiden`.
-- Las expresiones con valores complejos no se pueden [graficar](https://beresiartejuan.github.io/jaiden/guia/graficos) (ni en 2D ni en 3D) ni integrar con `nintegrate`.
-
-#### Predeterminados para hojas nuevas
-El botón **Usar como predeterminado** (al final de la sección de cálculo) guarda los ajustes de cálculo y gráficos de arriba como punto de partida de **cada hoja nueva**. No cambia las hojas que ya existen. Se guarda en `config.json`, en el campo `sheetDefaults`, y no incluye el tema, que es de la aplicación.
-
-Ojo: **Restablecer** dentro de una hoja vuelve a los valores de fábrica, no a tus predeterminados.
-
-### Nombres protegidos
-Algunos nombres no se pueden asignar, porque taparían una función o una constante que usas después. Estos ajustes controlan cuáles:
-
-| Ajuste | Por defecto | Descripción |
-| --- | --- | --- |
-| Proteger funciones de Nerdamer | Sí | Bloquea los nombres de las funciones de Nerdamer (`sin`, `diff`, `integrate`, ...) como variables y como funciones. Evita escribir cosas como `sin = 3`, que rompen los cálculos siguientes. |
-| Proteger también letras sueltas (C, S) | No | Nerdamer usa `C` y `S` en las integrales de Fresnel. Por defecto puedes usarlas como variables, por ejemplo `C` como constante de integración. Actívalo para bloquearlas también. Solo tiene efecto si la protección de funciones está activa. |
-| Tu lista | Vacía | Nombres extra que no puedes asignar, por ejemplo `g` o `c`. Hasta 50. |
-
-Escribe un nombre en **Tu lista** y pulsa **Enter** o **Añadir**; la **×** de cada nombre lo quita. Solo se admiten identificadores: empiezan por letra o guion bajo y siguen con letras, números o guion bajo. La lista se aplica aunque desactives la protección de funciones.
-
-```nerdamer
-# con g en tu lista
-g = 9.8
-```
-
-Jaiden responde «No puedes usar 'g' como nombre: está en tu lista de nombres protegidos (Ajustes → Nombres protegidos).»
-
-Estos nombres están **siempre protegidos**, sin opción para desactivarlos: la unidad imaginaria actual, `e`, `pi`, las constantes reservadas de Nerdamer y los comandos de Jaiden (`plot`, `plot3d`, `nintegrate`, `inf`, `infinity`).
-
-Los nombres protegidos son un ajuste **de la hoja**. **Usar como predeterminado** los guarda también para las hojas nuevas, y **Restablecer** vuelve a los de fábrica (la lista queda vacía).
-
-### Gráficos
-| Ajuste | Por defecto | Descripción |
-| --- | --- | --- |
-| Muestras por serie | 1000 | Puntos que se calculan por curva en los gráficos 2D (de 10 a 100 000 en la interfaz). Las superficies 3D no lo usan: su malla es siempre de 80 × 80. |
-| X mínimo | −10 | Extremo izquierdo cuando `plot` no indica un rango, y el mínimo de los dos ejes en la forma corta de `plot3d`. |
-| X máximo | 10 | Extremo derecho del rango por defecto (y el máximo de los dos ejes en la forma corta de `plot3d`). |
-
-### Aplicación
-
-Estos ajustes valen para toda la aplicación. Se guardan en `config.json` (ver [Archivos de configuración](#archivos-de-configuracion)) y **no** viajan con la hoja.
-
-#### Tema
-| Opción | Efecto |
-| --- | --- |
-| Oscuro | Interfaz oscura (por defecto). |
-| Claro | Interfaz clara. |
-| Sistema | Sigue la apariencia de tu sistema operativo y cambia con ella. |
-
-El tema es de la aplicación. Antes se guardaba dentro de cada hoja; ahora una hoja `.jaiden` que aún lo trae lo lee pero lo **ignora**. El botón de sol/luna de la barra superior también cambia el tema.
-
-#### Comprimir las hojas
-Activado por defecto. Las hojas `.jaiden` se guardan en **gzip**, así que pesan mucho menos (por ejemplo, de 22 KB a unos 2 KB). Se abren igual, y las hojas antiguas en JSON plano siguen funcionando.
-
-Desactívalo si versionas tus hojas con **Git**: sin comprimir, el archivo es JSON con sangría y los `diff` se leen bien. Detalles y cómo recuperar el JSON de una hoja comprimida están en [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#compresion).
-
-#### Límite de memoria
-Permite poner un **tope de RAM** a Jaiden y a su motor web. Solo se aplica en **Linux**; en macOS y Windows el control aparece deshabilitado («No disponible en este sistema»).
-
-**Por defecto el límite es de 1 GB.** Si nunca lo has configurado, Jaiden se limita a 1024 MB. La excepción es un equipo con menos de 1,5 GB de RAM total: ahí no hay límite por defecto. En Linux, esto significa que el tope de 1 GB se aplica sin que hagas nada, en cuanto tu equipo tiene RAM de sobra.
-
-Si lo desactivas, Jaiden lo respeta: **sin límite** y no vuelve a ponerlo por su cuenta. El mínimo que puedes elegir es 512 MB, el máximo es la RAM total del equipo, y hay atajos de 1, 2, 4 y 8 GB (los que quepan en tu RAM). Debajo se muestra una barra con el **uso actual**.
-
-##### Cómo funciona
-
-Cuando hay un límite configurado, Jaiden se relanza a sí mismo dentro de un *scope* de systemd:
-
-```text
-systemd-run --user --scope --quiet -p MemoryHigh=<90 %> -p MemoryMax=<límite> -- jaiden
-```
-
-Esto necesita `systemd` con cgroup v2 y sesión de usuario. Los procesos hijos (el motor web, WebKit) heredan ese cgroup. `MemoryHigh` está al 90 % del máximo, por lo que el sistema empieza a frenar antes de llegar al tope.
-
-El uso que ves se lee del propio cgroup cuando hay límite; sin límite, es la suma de la memoria residente del proceso y sus descendientes. Se actualiza cada 2 segundos y Jaiden te avisa **una vez al 85 %** del límite (y se rearma si baja del 75 %).
-
-##### Cosas a tener en cuenta
-
-**Guarda a menudo**
-Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la pantalla quedaría en **blanco**. El límite es duro: no es un aviso, es un tope del kernel.
-
-- **Hay que reiniciar para aplicarlo.** Al cambiar el valor, el diálogo dice «Pendiente: reinicia para aplicar» y ofrece **Reiniciar ahora**. Si la hoja tiene cambios te pregunta si guardar, descartar o cancelar.
-- Si quitas el límite, también se necesita reiniciar: Jaiden se relanza en un scope sin límite.
-- Si falta `systemd-run` o `systemctl --user` no funciona, Jaiden arranca normalmente y el diálogo muestra el motivo.
-- El límite vale para toda la aplicación, no por hoja.
-
-#### Asistente de IA
-
-También está en **Ajustes**, al final del diálogo, en la sección **Asistente de IA**. Aquí eliges el servicio de IA que usa el [asistente](https://beresiartejuan.github.io/jaiden/guia/asistente), guardas sus perfiles y su llave de API. Es un ajuste de la **aplicación**: no se guarda en la hoja. Cómo configurarlo, paso a paso, está en [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion).
-
-### Archivos de configuración
-La configuración de la aplicación vive en la carpeta de configuración de Jaiden:
-
-| Sistema | Carpeta |
-| --- | --- |
-| Linux | `~/.config/com.jaiden.app/` (o `$XDG_CONFIG_HOME/com.jaiden.app/` si lo tienes definido) |
-| macOS | `~/Library/Application Support/com.jaiden.app/` |
-| Windows | `%APPDATA%\com.jaiden.app\` |
-
-Dentro hay varios archivos:
-
-- **`config.json`**: los ajustes de la aplicación (tema, compresión, límite de memoria, predeterminados para hojas nuevas y las hojas recientes).
-- **`ai.json`**: los perfiles del asistente. No contiene llaves.
-- **`keys.json`**: solo existe si activas «Guardar en archivo local» para las llaves de IA. Ver [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion#seguridad-y-privacidad).
-
-No hace falta editarlos a mano, pero puedes hacerlo si sabes lo que haces.
-
-#### Copias de seguridad y recuperación
-
-- Antes de cada cambio, Jaiden guarda una copia de la última versión buena en `config.json.bak` (y `ai.json.bak` para el asistente). La escritura es atómica: un corte de luz a mitad de guardar no deja el archivo a medias.
-- Si un archivo no se puede leer (por ejemplo, un JSON roto), Jaiden lo **aparta** como `config.json.corrupt-<marca de tiempo>` y carga la copia `.bak`. Si tampoco sirve, usa los valores por defecto.
-- Verás un aviso una sola vez: «La configuración estaba dañada; se restauró la última copia buena.» o «…se restablecieron los valores por defecto.». El archivo apartado se conserva por si quieres revisarlo.
-- Un campo inválido vuelve solo a su valor por defecto; el resto de la configuración se respeta.
-- Si vienes de una versión anterior, el archivo se reescribe automáticamente con el formato nuevo y la versión antigua queda en `config.json.bak`.
 
 ---
 
@@ -2125,6 +1778,155 @@ Si el sistema no tiene un llavero disponible (por ejemplo, en Linux sin GNOME Ke
 - Con un servicio en la nube, eso incluye tus celdas, sus resultados y las preguntas. Lo que el proveedor haga con esos datos depende de su propia política de privacidad: consúltala si tu hoja tiene información sensible.
 - Con un servidor local (Ollama, LM Studio) en tu equipo, nada sale de tu máquina.
 - El asistente no tiene acceso a tus archivos ni a otras hojas: solo ve la hoja que tienes abierta.
+
+---
+
+## Ajustes
+
+Fuente: https://beresiartejuan.github.io/jaiden/guia/ajustes
+
+Se abren con el botón de engranaje de la barra superior. Hay dos grupos: los ajustes **de la hoja** (se guardan dentro del archivo `.jaiden`) y los de la **aplicación** (valen para todo Jaiden, no van en la hoja y se guardan en `config.json`).
+
+El botón **Restablecer** del diálogo devuelve los ajustes de la hoja a los valores de fábrica. No toca los de la aplicación ni el límite de memoria.
+
+### Cálculo
+
+| Ajuste | Por defecto | Descripción |
+| --- | --- | --- |
+| Mostrar aproximación decimal | Sí | Junto al resultado exacto se muestra su valor decimal (la píldora `≈ …`), cuando el resultado no tiene variables libres. |
+| Precisión | 10 | Dígitos **significativos** de las aproximaciones decimales (de 1 a 50). |
+| Unidad imaginaria | `i` | Símbolo para $\sqrt{-1}$. Ver más abajo. |
+| Ejecución automática | No | Ejecuta la celda al salir de ella (pierde el foco) si cambió. |
+
+#### Unidad imaginaria
+Por defecto $\sqrt{-1}$ se escribe `i`. Si trabajas en ingeniería eléctrica, donde `i` es la corriente, cambia a `j`: así `i` queda libre como variable. Hay un selector rápido `i` / `j` y un campo de texto para usar cualquier otro símbolo.
+
+```nerdamer
+# con la unidad imaginaria j
+solve(y^2 + 1, y)
+```
+
+Resultado:
+
+$$\operatorname{solve}\left(y^{2}+1,y\right) = \left\{j,-j\right\}$$
+
+Reglas y límites:
+
+- Debe empezar con una **letra** y contener solo letras, números o guion bajo (máximo 16 caracteres en el campo).
+- No puede coincidir con un nombre reservado: `e`, `pi`, `inf`, `infinity`, `plot`, `plot3d`, `nintegrate`, ni con el de una función de Nerdamer, una función tuya o una función de la [referencia](https://beresiartejuan.github.io/jaiden/referencia/funciones). Si no es válido, se mantiene la unidad anterior y se avisa en la celda.
+- Si ya tenías una variable con el nombre de la nueva unidad, **se elimina** (con un aviso), porque habría tapado a la unidad.
+- Es un ajuste **de la hoja**: se guarda en el `.jaiden`.
+- Las expresiones con valores complejos no se pueden [graficar](https://beresiartejuan.github.io/jaiden/guia/graficos) (ni en 2D ni en 3D) ni integrar con `nintegrate`.
+
+#### Predeterminados para hojas nuevas
+El botón **Usar como predeterminado** (al final de la sección de cálculo) guarda los ajustes de cálculo y gráficos de arriba como punto de partida de **cada hoja nueva**. No cambia las hojas que ya existen. Se guarda en `config.json`, en el campo `sheetDefaults`, y no incluye el tema, que es de la aplicación.
+
+Ojo: **Restablecer** dentro de una hoja vuelve a los valores de fábrica, no a tus predeterminados.
+
+### Nombres protegidos
+Algunos nombres no se pueden asignar, porque taparían una función o una constante que usas después. Estos ajustes controlan cuáles:
+
+| Ajuste | Por defecto | Descripción |
+| --- | --- | --- |
+| Proteger funciones de Nerdamer | Sí | Bloquea los nombres de las funciones de Nerdamer (`sin`, `diff`, `integrate`, ...) como variables y como funciones. Evita escribir cosas como `sin = 3`, que rompen los cálculos siguientes. |
+| Proteger también letras sueltas (C, S) | No | Nerdamer usa `C` y `S` en las integrales de Fresnel. Por defecto puedes usarlas como variables, por ejemplo `C` como constante de integración. Actívalo para bloquearlas también. Solo tiene efecto si la protección de funciones está activa. |
+| Tu lista | Vacía | Nombres extra que no puedes asignar, por ejemplo `g` o `c`. Hasta 50. |
+
+Escribe un nombre en **Tu lista** y pulsa **Enter** o **Añadir**; la **×** de cada nombre lo quita. Solo se admiten identificadores: empiezan por letra o guion bajo y siguen con letras, números o guion bajo. La lista se aplica aunque desactives la protección de funciones.
+
+```nerdamer
+# con g en tu lista
+g = 9.8
+```
+
+Jaiden responde «No puedes usar 'g' como nombre: está en tu lista de nombres protegidos (Ajustes → Nombres protegidos).»
+
+Estos nombres están **siempre protegidos**, sin opción para desactivarlos: la unidad imaginaria actual, `e`, `pi`, las constantes reservadas de Nerdamer y los comandos de Jaiden (`plot`, `plot3d`, `nintegrate`, `inf`, `infinity`).
+
+Los nombres protegidos son un ajuste **de la hoja**. **Usar como predeterminado** los guarda también para las hojas nuevas, y **Restablecer** vuelve a los de fábrica (la lista queda vacía).
+
+### Gráficos
+| Ajuste | Por defecto | Descripción |
+| --- | --- | --- |
+| Muestras por serie | 1000 | Puntos que se calculan por curva en los gráficos 2D (de 10 a 100 000 en la interfaz). Las superficies 3D no lo usan: su malla es siempre de 80 × 80. |
+| X mínimo | −10 | Extremo izquierdo cuando `plot` no indica un rango, y el mínimo de los dos ejes en la forma corta de `plot3d`. |
+| X máximo | 10 | Extremo derecho del rango por defecto (y el máximo de los dos ejes en la forma corta de `plot3d`). |
+
+### Aplicación
+
+Estos ajustes valen para toda la aplicación. Se guardan en `config.json` (ver [Archivos de configuración](#archivos-de-configuracion)) y **no** viajan con la hoja.
+
+#### Tema
+| Opción | Efecto |
+| --- | --- |
+| Oscuro | Interfaz oscura (por defecto). |
+| Claro | Interfaz clara. |
+| Sistema | Sigue la apariencia de tu sistema operativo y cambia con ella. |
+
+El tema es de la aplicación. Antes se guardaba dentro de cada hoja; ahora una hoja `.jaiden` que aún lo trae lo lee pero lo **ignora**. El botón de sol/luna de la barra superior también cambia el tema.
+
+#### Comprimir las hojas
+Activado por defecto. Las hojas `.jaiden` se guardan en **gzip**, así que pesan mucho menos (por ejemplo, de 22 KB a unos 2 KB). Se abren igual, y las hojas antiguas en JSON plano siguen funcionando.
+
+Desactívalo si versionas tus hojas con **Git**: sin comprimir, el archivo es JSON con sangría y los `diff` se leen bien. Detalles y cómo recuperar el JSON de una hoja comprimida están en [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#compresion).
+
+#### Límite de memoria
+Permite poner un **tope de RAM** a Jaiden y a su motor web. Solo se aplica en **Linux**; en macOS y Windows el control aparece deshabilitado («No disponible en este sistema»).
+
+**Por defecto el límite es de 1 GB.** Si nunca lo has configurado, Jaiden se limita a 1024 MB. La excepción es un equipo con menos de 1,5 GB de RAM total: ahí no hay límite por defecto. En Linux, esto significa que el tope de 1 GB se aplica sin que hagas nada, en cuanto tu equipo tiene RAM de sobra.
+
+Si lo desactivas, Jaiden lo respeta: **sin límite** y no vuelve a ponerlo por su cuenta. El mínimo que puedes elegir es 512 MB, el máximo es la RAM total del equipo, y hay atajos de 1, 2, 4 y 8 GB (los que quepan en tu RAM). Debajo se muestra una barra con el **uso actual**.
+
+##### Cómo funciona
+
+Cuando hay un límite configurado, Jaiden se relanza a sí mismo dentro de un *scope* de systemd:
+
+```text
+systemd-run --user --scope --quiet -p MemoryHigh=<90 %> -p MemoryMax=<límite> -- jaiden
+```
+
+Esto necesita `systemd` con cgroup v2 y sesión de usuario. Los procesos hijos (el motor web, WebKit) heredan ese cgroup. `MemoryHigh` está al 90 % del máximo, por lo que el sistema empieza a frenar antes de llegar al tope.
+
+El uso que ves se lee del propio cgroup cuando hay límite; sin límite, es la suma de la memoria residente del proceso y sus descendientes. Se actualiza cada 2 segundos y Jaiden te avisa **una vez al 85 %** del límite (y se rearma si baja del 75 %).
+
+##### Cosas a tener en cuenta
+
+**Guarda a menudo**
+Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la pantalla quedaría en **blanco**. El límite es duro: no es un aviso, es un tope del kernel.
+
+- **Hay que reiniciar para aplicarlo.** Al cambiar el valor, el diálogo dice «Pendiente: reinicia para aplicar» y ofrece **Reiniciar ahora**. Si la hoja tiene cambios te pregunta si guardar, descartar o cancelar.
+- Si quitas el límite, también se necesita reiniciar: Jaiden se relanza en un scope sin límite.
+- Si falta `systemd-run` o `systemctl --user` no funciona, Jaiden arranca normalmente y el diálogo muestra el motivo.
+- El límite vale para toda la aplicación, no por hoja.
+
+#### Asistente de IA
+
+También está en **Ajustes**, al final del diálogo, en la sección **Asistente de IA**. Aquí eliges el servicio de IA que usa el [asistente](https://beresiartejuan.github.io/jaiden/guia/asistente), guardas sus perfiles y su llave de API. Es un ajuste de la **aplicación**: no se guarda en la hoja. Cómo configurarlo, paso a paso, está en [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion).
+
+### Archivos de configuración
+La configuración de la aplicación vive en la carpeta de configuración de Jaiden:
+
+| Sistema | Carpeta |
+| --- | --- |
+| Linux | `~/.config/com.jaiden.app/` (o `$XDG_CONFIG_HOME/com.jaiden.app/` si lo tienes definido) |
+| macOS | `~/Library/Application Support/com.jaiden.app/` |
+| Windows | `%APPDATA%\com.jaiden.app\` |
+
+Dentro hay varios archivos:
+
+- **`config.json`**: los ajustes de la aplicación (tema, compresión, límite de memoria, predeterminados para hojas nuevas y las hojas recientes).
+- **`ai.json`**: los perfiles del asistente. No contiene llaves.
+- **`keys.json`**: solo existe si activas «Guardar en archivo local» para las llaves de IA. Ver [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion#seguridad-y-privacidad).
+
+No hace falta editarlos a mano, pero puedes hacerlo si sabes lo que haces.
+
+#### Copias de seguridad y recuperación
+
+- Antes de cada cambio, Jaiden guarda una copia de la última versión buena en `config.json.bak` (y `ai.json.bak` para el asistente). La escritura es atómica: un corte de luz a mitad de guardar no deja el archivo a medias.
+- Si un archivo no se puede leer (por ejemplo, un JSON roto), Jaiden lo **aparta** como `config.json.corrupt-<marca de tiempo>` y carga la copia `.bak`. Si tampoco sirve, usa los valores por defecto.
+- Verás un aviso una sola vez: «La configuración estaba dañada; se restauró la última copia buena.» o «…se restablecieron los valores por defecto.». El archivo apartado se conserva por si quieres revisarlo.
+- Un campo inválido vuelve solo a su valor por defecto; el resto de la configuración se respeta.
+- Si vienes de una versión anterior, el archivo se reescribe automáticamente con el formato nuevo y la versión antigua queda en `config.json.bak`.
 
 ---
 

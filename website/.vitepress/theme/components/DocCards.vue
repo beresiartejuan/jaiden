@@ -10,7 +10,7 @@ const cards = [
   },
   {
     t: 'Usar Jaiden',
-    d: 'Celdas, sintaxis, gráficos, hojas, exportación y ajustes.',
+    d: 'Sintaxis, álgebra, cálculo, gráficos, hojas, exportación y ajustes.',
     l: '/guia/celdas',
     p: 'M4 4h16v12H4zM8 20h8M12 16v4M7 12l3-4 2 2 3-4',
   },
@@ -19,12 +19,6 @@ const cards = [
     d: 'El chat lateral que lee tu hoja y cómo conectarle un servicio de IA.',
     l: '/guia/asistente',
     p: 'M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9zM19 15l.7 2.1 2.1.7-2.1.7L19 20.6l-.7-2.1-2.1-.7 2.1-.7z',
-  },
-  {
-    t: 'Aprende Nerdamer',
-    d: 'Álgebra, cálculo y matrices desde cero, sin saber nada de Nerdamer.',
-    l: '/tutorial/',
-    p: 'M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5',
   },
   {
     t: 'Referencia',
@@ -54,7 +48,11 @@ const cards = [
 </template>
 
 <style scoped>
-.doc-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 28px 0 36px; }
+/* Cinco tarjetas: 3 + 2 centradas en escritorio (rejilla de 6 columnas). */
+.doc-cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin: 28px 0 36px; }
+.card { grid-column: span 2; }
+.card:nth-child(4) { grid-column: 2 / span 2; }
+.card:nth-child(5) { grid-column: 4 / span 2; }
 .card { display: flex; flex-direction: column; gap: 0; padding: 22px 22px 24px; border-radius: 16px; text-decoration: none; color: inherit;
   background: var(--jd-glass); border: 1px solid var(--jd-glass-border);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -64,7 +62,11 @@ const cards = [
   background: linear-gradient(135deg, var(--jd-c1), var(--jd-c2) 60%, var(--jd-c3)); box-shadow: 0 8px 20px -8px var(--jd-glow); }
 h3 { margin: 16px 0 6px; padding: 0; border: 0; font-size: 17px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; color: var(--vp-c-text-1); }
 p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--vp-c-text-2); }
-@media (max-width: 960px) { .doc-cards { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 560px) { .doc-cards { grid-template-columns: 1fr; } }
+@media (max-width: 960px) {
+  .doc-cards { grid-template-columns: repeat(2, 1fr); }
+  .doc-cards .card, .doc-cards .card:nth-child(4), .doc-cards .card:nth-child(5) { grid-column: auto; }
+  .doc-cards .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) { .doc-cards { grid-template-columns: 1fr; } .doc-cards .card:last-child { grid-column: auto; } }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
 </style>

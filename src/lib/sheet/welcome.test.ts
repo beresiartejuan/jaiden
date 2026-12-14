@@ -58,7 +58,7 @@ describe("welcome sheet", () => {
     ]) {
       expect(all, needle).toContain(needle);
     }
-    expect(TUTORIAL_URL).toBe("https://beresiartejuan.github.io/jaiden/tutorial/");
+    expect(TUTORIAL_URL).toBe("https://beresiartejuan.github.io/jaiden/guia/sintaxis#que-es-nerdamer");
   });
 
   it("applies the app's sheet defaults", () => {

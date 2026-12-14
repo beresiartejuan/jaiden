@@ -4,6 +4,18 @@ Los gráficos 2D se crean con `plot` y las superficies 3D con `plot3d`, dentro d
 
 ## Gráficos 2D
 
+Para un primer gráfico, `plot` dibuja la función para la variable entre el mínimo y el máximo. Jaiden no muestra texto como resultado: dibuja la curva en la salida de la celda, con una leyenda en la que cada función aparece escrita en matemáticas.
+
+```nerdamer
+plot(x^2, x, -3, 3)
+```
+
+Puedes dibujar varias funciones a la vez, cada una con su color:
+
+```nerdamer
+plot(sin(x), cos(x), x, -pi, pi)
+```
+
 ### Sintaxis
 
 ```text
@@ -15,11 +27,21 @@ f(x) = x^3 - 3*x
 plot(f(x), diff(f(x), x), x, -3, 3)
 ```
 
+Aquí se dibujan a la vez la función $f$ y su derivada, para ver dónde crece y decrece.
+
 - Puedes graficar **varias expresiones** a la vez; cada una tiene su color y aparece en la leyenda (en LaTeX).
+- Los límites pueden ser expresiones numéricas, como `-pi` o `2*pi`.
 - `variable`, `xMin` y `xMax` van al final. Si omites el rango, se usa el de los [ajustes](/guia/ajustes#graficos) (por defecto $[-10, 10]$); si omites la variable, es `x`.
 - Las funciones definidas con `f(x) = ...` se expanden antes de muestrear, así que `f(x)` funciona dentro de `plot`.
 - Otras variables que aparezcan (por ejemplo `a` en `a*sin(x)`) deben tener un **valor numérico** ya asignado: `a = 2` en una línea anterior.
 - Si una variable tiene el mismo nombre que la de graficación (por ejemplo, definiste `x = 3`), `plot(x^2, x)` igual grafica en función de `x`: el valor asignado se ignora solo para esa instrucción.
+
+Las variables con un valor numérico también se usan en la curva:
+
+```nerdamer
+a = 2
+plot(a*sin(x), x, -pi, pi)
+```
 
 Ver todas las formas en la [sintaxis](/guia/sintaxis#plot).
 
@@ -59,6 +81,8 @@ plot3d(expr1, expr2, ..., x, y)
 plot3d(x^2 + y^2, x, -2, 2, y, -2, 2)
 ```
 
+Verás un cuenco: $z$ crece a medida que te alejas del centro. Los controles para girarlo y acercarlo están más abajo.
+
 - **Varias superficies**: sepáralas con comas (`plot3d(x^2 + y^2, x*y, x, -2, 2, y, -2, 2)`). Cada una tiene su color y aparece en la leyenda.
 - **Forma corta**: `plot3d(sin(x)*cos(y), x, y)` usa el rango por defecto de los [ajustes](/guia/ajustes#graficos) (X mínimo y X máximo, por defecto de -10 a 10) en **los dos ejes**.
 - Las dos variables deben ser distintas. Otras variables (como `a` en `a*x*y`) necesitan un valor numérico, igual que en `plot`. También puedes usar funciones tuyas de dos variables, como `f(x, y) = x^2 - y^2`.
@@ -92,6 +116,18 @@ Bajo cada gráfico 3D hay además una pista con estos mismos gestos.
 ::: info Requisitos
 El gráfico 3D necesita **WebGL**. Jaiden carga three.js solo la primera vez que aparece un `plot3d`. Si el navegador integrado no tiene WebGL, la celda muestra un aviso en lugar de la superficie.
 :::
+
+:::: tip Ejercicio
+Dibuja la **silla de montar** $z = x^2 - y^2$ entre -2 y 2 en los dos ejes. ¿Sube o baja la superficie en el centro, $(0, 0)$, si te mueves en la dirección de $x$? ¿Y en la de $y$?
+
+::: details Ver la solución
+```nerdamer
+plot3d(x^2 - y^2, x, -2, 2, y, -2, 2)
+```
+
+La superficie sube en la dirección de $x$ y baja en la de $y$. En el centro, $(0, 0)$, hay un **punto de silla**: ni máximo ni mínimo. Gira la vista con el ratón y prueba también el botón **Malla** para verlo mejor.
+:::
+::::
 
 ## Exportar a PNG
 

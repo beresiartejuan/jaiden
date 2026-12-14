@@ -39,12 +39,12 @@ No inventa un lenguaje nuevo. Lo que escribes en una celda de cálculo son expre
 
 ## Qué no es
 
-Jaiden es joven y deliberadamente pequeño. No es un reemplazo completo de Mathematica ni de Maple: la potencia simbólica es la de Nerdamer, así que algunas integrales o ecuaciones difíciles no se resolverán de forma simbólica (en ese caso, [`nintegrate`](/guia/sintaxis#integrales-numericas) suele salvarte). Los gráficos 2D son de funciones de una variable, y los 3D, de superficies $z = f(x, y)$.
+Jaiden es joven y deliberadamente pequeño. No es un reemplazo completo de Mathematica ni de Maple: la potencia simbólica es la de Nerdamer, así que algunas integrales o ecuaciones difíciles no se resolverán de forma simbólica (en ese caso, [`nintegrate`](/guia/calculo#integrales-numericas) suele salvarte). Los gráficos 2D son de funciones de una variable, y los 3D, de superficies $z = f(x, y)$.
 
 ## Siguiente paso
 
 [Instala Jaiden](/guia/instalacion) y sigue con los [primeros pasos](/guia/primeros-pasos).
 
 ::: tip ¿Nunca usaste Nerdamer? Empieza aquí
-La sección [Aprende Nerdamer](/tutorial/) explica desde cero el motor que hay detrás de Jaiden, con ejemplos que puedes probar en una celda.
+La sección [Sintaxis](/guia/sintaxis#que-es-nerdamer) explica desde cero el motor que hay detrás de Jaiden, con ejemplos que puedes probar en una celda. Después, [Álgebra](/guia/algebra) y [Cálculo](/guia/calculo) amplían con más funciones.
 :::

@@ -3,7 +3,7 @@
 import type { Cell, SheetDefaults } from "../types";
 import { makeSheet, newCell } from "./model";
 
-export const TUTORIAL_URL = "https://beresiartejuan.github.io/jaiden/tutorial/";
+export const TUTORIAL_URL = "https://beresiartejuan.github.io/jaiden/guia/sintaxis#que-es-nerdamer";
 
 /** [tipo, contenido] de cada celda, en orden. */
 export const WELCOME_SOURCES: readonly (readonly ["markdown" | "math", string])[] = [

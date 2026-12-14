@@ -21,24 +21,15 @@ const DOCS_SIDEBAR = [
     items: [
       { text: 'Celdas', link: '/guia/celdas' },
       { text: 'Sintaxis', link: '/guia/sintaxis' },
+      { text: 'Álgebra', link: '/guia/algebra' },
+      { text: 'Cálculo', link: '/guia/calculo' },
+      { text: 'Matrices y complejos', link: '/guia/matrices-y-complejos' },
       { text: 'Gráficos', link: '/guia/graficos' },
+      { text: 'Errores comunes', link: '/guia/errores-comunes' },
       { text: 'Hojas y exportación', link: '/guia/hojas-y-exportacion' },
-      { text: 'Ajustes', link: '/guia/ajustes' },
       { text: 'Asistente de IA', link: '/guia/asistente' },
       { text: 'Conectar un servicio de IA', link: '/guia/asistente-configuracion' },
-    ],
-  },
-  {
-    text: 'Aprende Nerdamer',
-    collapsed: true,
-    items: [
-      { text: 'Qué es Nerdamer', link: '/tutorial/' },
-      { text: 'Lo básico', link: '/tutorial/basico' },
-      { text: 'Álgebra', link: '/tutorial/algebra' },
-      { text: 'Cálculo', link: '/tutorial/calculo' },
-      { text: 'Matrices y complejos', link: '/tutorial/matrices-y-complejos' },
-      { text: 'Gráficos', link: '/tutorial/graficos' },
-      { text: 'Errores comunes', link: '/tutorial/errores-comunes' },
+      { text: 'Ajustes', link: '/guia/ajustes' },
     ],
   },
   {
@@ -101,7 +92,6 @@ export default defineConfig({
     sidebar: {
       '/documentacion/': DOCS_SIDEBAR,
       '/guia/': DOCS_SIDEBAR,
-      '/tutorial/': DOCS_SIDEBAR,
       '/referencia/': DOCS_SIDEBAR,
       '/desarrollo/': DOCS_SIDEBAR,
     },

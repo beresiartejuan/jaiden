@@ -14,6 +14,58 @@ En una celda de cálculo, **cada línea no vacía es una instrucción**. No es u
 
 Las líneas se ejecutan de arriba abajo. Si una falla, se muestra el error con su número de línea y se continúa con la siguiente.
 
+## Qué es Nerdamer {#que-es-nerdamer}
+
+[Nerdamer](https://nerdamer.com) es una **biblioteca de JavaScript** para álgebra simbólica. Dicho de forma sencilla: es una calculadora que trabaja con letras y símbolos, no solo con números. Puede derivar, integrar, factorizar, resolver ecuaciones o multiplicar matrices.
+
+**Jaiden usa Nerdamer por dentro** para todo el cálculo simbólico. Tú escribes la expresión en una celda, Nerdamer la calcula y Jaiden la muestra con formato matemático. No tienes que instalar nada más: Nerdamer ya viene incluido en la aplicación.
+
+### Simbólico frente a numérico
+
+Hay dos maneras de calcular con una computadora:
+
+- **Numérico**: trabaja con aproximaciones decimales. Es rápido, pero siempre redondea: $\sqrt{2}$ se convierte en `1.41421356...`.
+- **Simbólico**: trabaja con la forma exacta. $\sqrt{2}$ se queda como $\sqrt{2}$ y no pierde precisión.
+
+Nerdamer es **simbólico**. Por eso $\frac{1}{3}$ se queda como $\frac{1}{3}$ y no como `0.3333...`, y puede seguir trabajando con la fracción sin redondear:
+
+```nerdamer
+1/3 + 1/4
+```
+
+**Resultado:** $\frac{7}{12}$ · ≈ 0.5833333333
+
+Jaiden muestra primero el resultado exacto y, a su lado, la aproximación decimal (la píldora **≈**). Puedes apagarla en [Ajustes](/guia/ajustes), en la sección Cálculo.
+
+:::: tip Ejercicio
+Abre una celda nueva y escribe estas dos líneas:
+
+```nerdamer
+2^10
+2^10/4
+```
+
+¿Qué resultado te da la segunda? ¿Por qué no aparece una aproximación decimal junto a ella?
+
+::: details Ver la solución
+La segunda da **256**. Es un entero exacto, así que no hace falta una aproximación decimal. Jaiden solo muestra la píldora **≈** cuando el resultado exacto no es un número sencillo, como una fracción o una raíz.
+:::
+::::
+
+### Cómo se ve en una celda
+
+En una celda de cálculo, cada línea es una instrucción y produce su propio resultado:
+
+```nerdamer
+f(x) = x^2 + 1
+f(3)
+diff(f(x), x)
+```
+
+- `f(x) = x^2 + 1` define una función. Jaiden la muestra como confirmación y la recuerda para las líneas siguientes.
+- `f(3)` evalúa la función en 3: **$10$**.
+- `diff(f(x), x)` calcula la derivada: **$2 \cdot x$**.
+
 ## Expresiones
 
 Cualquier expresión de Nerdamer se evalúa y se muestra de forma **exacta** en LaTeX, con la expresión original a la izquierda. Si el resultado no tiene variables libres y tiene una forma decimal distinta, se agrega la aproximación (ver [ajustes](/guia/ajustes)).
@@ -40,6 +92,105 @@ sin(pi/6)
 
 Las funciones disponibles están en la [referencia de funciones](/referencia/funciones), y el editor las **autocompleta** mientras escribes.
 
+### Números y operaciones
+
+Nerdamer respeta el orden de las operaciones de siempre: primero los paréntesis, después las potencias, luego la multiplicación y la división, y al final la suma y la resta.
+
+```nerdamer
+2 + 3 * 4
+(2 + 3) * 4
+10 / 4
+```
+
+- `2 + 3 * 4` → $14$
+- `(2 + 3) * 4` → $20$
+- `10 / 4` → $\frac{5}{2}$ · ≈ 2.5
+
+Fíjate en el último: la división **no se redondea**. Nerdamer te da la fracción $\frac{5}{2}$ y, aparte, su aproximación decimal.
+
+### Potencias y raíces
+
+Las potencias se escriben con `^`:
+
+```nerdamer
+2^10
+2^-3
+-2^2
+(-2)^2
+2^3^2
+```
+
+- `2^10` → $1024$
+- `2^-3` → $\frac{1}{8}$ · ≈ 0.125
+- `-2^2` → $-4$. La potencia se calcula antes que el signo menos, igual que en matemáticas.
+- `(-2)^2` → $4$. Con paréntesis, el signo entra en la potencia.
+- `2^3^2` → $512$. Las potencias se agrupan de derecha a izquierda: es $2^{3^2} = 2^9$.
+
+Las raíces cuadradas se escriben con `sqrt`. Nerdamer las deja en forma exacta siempre que puede:
+
+```nerdamer
+sqrt(2)^2
+sqrt(12)
+```
+
+- `sqrt(2)^2` → $2$
+- `sqrt(12)` → $2 \cdot \sqrt{3}$ · ≈ 3.464101615
+
+### Fracciones y decimales
+
+Nerdamer guarda las fracciones tal cual, así que no pierdes precisión:
+
+```nerdamer
+1/3
+0.1 + 0.2
+```
+
+- `1/3` → $\frac{1}{3}$ · ≈ 0.3333333333
+- `0.1 + 0.2` → $\frac{3}{10}$
+
+En muchos lenguajes de programación, `0.1 + 0.2` da `0.30000000000000004`, porque los decimales se guardan con redondeo. Aquí el resultado es exactamente $\frac{3}{10}$.
+
+:::: tip Ejercicio
+¿Cuánto es `1/3 + 1/3 + 1/3`? ¿Y `0.1 * 3`?
+
+::: details Ver la solución
+- `1/3 + 1/3 + 1/3` → $1$
+- `0.1 * 3` → $\frac{3}{10}$, exacto
+:::
+::::
+
+### Constantes
+
+`pi` es el número π y `e` es el número de Euler. Son constantes: Nerdamer las mantiene en forma simbólica y el decimal es solo una aproximación.
+
+```nerdamer
+pi
+2*pi
+e
+e^2
+pi/4 + pi/4
+```
+
+- `pi` → $\pi$ · ≈ 3.141592654
+- `2*pi` → $2 \cdot \pi$ · ≈ 6.283185307
+- `e` → $e$ · ≈ 2.718281828
+- `e^2` → $e^{2}$ · ≈ 7.389056099
+- `pi/4 + pi/4` → $\frac{\pi}{2}$ · ≈ 1.570796327
+
+Más sobre los nombres reservados en [errores comunes](/guia/errores-comunes#nombres-reservados).
+
+:::: tip Ejercicio
+La longitud de una circunferencia de radio $r$ es $2\pi r$. ¿Cuánto mide una de radio 3?
+
+::: details Ver la solución
+```nerdamer
+2*pi*3
+```
+
+Resultado: $6 \cdot \pi$ · ≈ 18.84955592
+:::
+::::
+
 ## Variables
 
 ```text
@@ -56,6 +207,31 @@ No puedes asignar a las constantes reservadas `e`, `pi` ni a la [unidad imaginar
 $$a = 3$$
 
 </SampleCell>
+
+Un valor puede depender de otro. Con `b = a * 2`, `b` guarda el 6, no la expresión `a * 2`:
+
+```nerdamer
+a = 3
+b = a * 2
+b
+```
+
+- `a = 3` → Jaiden muestra $a = 3$
+- `b = a * 2` → $b = 6$
+- `b` → $6$
+
+:::: tip Ejercicio
+Define `r = 2` y calcula el área del círculo de radio `r`, que es $\pi r^2$.
+
+::: details Ver la solución
+```nerdamer
+r = 2
+pi*r^2
+```
+
+Resultado: $4 \cdot \pi$ · ≈ 12.56637061
+:::
+::::
 
 ## Funciones propias
 
@@ -79,91 +255,37 @@ $$\frac{d}{dx} f\left(x\right) = 3x^{2}-3$$
 Dentro de `solve(...)` usas la ecuación con `=` como en Nerdamer, por ejemplo `solve(x^2 = 4, x)`. Una línea que *empieza* con `nombre = ...` o `nombre(args) = ...` es una asignación.
 :::
 
-## Números complejos
+Una función puede tener varias variables y puede usar a otra función. Con la `g` de arriba:
 
-Con la unidad imaginaria `i` (configurable, ver [ajustes](/guia/ajustes#unidad-imaginaria)):
+- `g(3, 4)` → $25$
 
-<SampleCell code="sqrt(-4)">
+:::: tip Ejercicio
+Define `h(t) = 2*t + 1` y calcula `h(h(2))`.
 
-$$\sqrt{-4} = 2 \cdot i$$
-
-</SampleCell>
-
-<SampleCell code="solve(x^2 - 2*x + 5, x)">
-
-$$\operatorname{solve}\left(x^{2}-2x+5,x\right) = \left\{\frac{1}{2}\cdot(2+4i),\ \frac{1}{2}\cdot(2-4i)\right\}$$
-
-</SampleCell>
-
-Las expresiones complejas **no se pueden graficar ni integrar numéricamente**: `plot`, `plot3d` y `nintegrate` muestran un error si la expresión contiene la unidad imaginaria.
-
-## Cálculo
-
-```text
-diff(x^4, x, 2)            # derivada segunda
-integrate(x*e^x, x)        # integral indefinida
-defint(sin(x), x, 0, pi)   # integral definida simbólica
-sum(1/k^2, k, 1, 5)        # sumatoria
-limit(sin(x)/x, x, 0)      # límite
-taylor(sin(x), x, 0, 5)    # Taylor: función, variable, punto, orden
+::: details Ver la solución
+```nerdamer
+h(t) = 2*t + 1
+h(h(2))
 ```
 
-<SampleCell code="diff(x^4, x, 2)">
-
-$$\frac{d^2}{dx^2} x^{4} = 12 \cdot x^{2}$$
-
-</SampleCell>
-
-<SampleCell code="integrate(x*e^x, x)">
-
-$$\int x \cdot e^{x}\, dx = e^{x} \cdot \left(x-1\right)$$
-
-</SampleCell>
-
-<SampleCell code="defint(sin(x), x, 0, pi)">
-
-$$\int_{0}^{\pi} \sin\left(x\right)\, dx = 2$$
-
-</SampleCell>
-
-::: warning Orden de los argumentos de taylor
-`taylor(f, x, a, n)` recibe la función, la variable, el **punto** `a` y el **orden** `n`. Prueba `taylor(sin(x), x, 0, 5)`.
+Resultado: $11$. Primero `h(2)` vale 5 y después `h(5)` vale 11.
 :::
+::::
 
-## Álgebra
+## Matemáticas por temas
 
-<SampleCell code="factor(x^2 - 5*x + 6)">
+Las funciones de álgebra, cálculo, matrices y complejos tienen su propia página, con ejemplos y ejercicios:
 
-$$\operatorname{factor}\left(x^{2}-5 \cdot x+6\right) = \left(x-2\right) \cdot \left(x-3\right)$$
+| Tema | Funciones principales | Página |
+| --- | --- | --- |
+| Álgebra | `expand`, `factor`, `simplify`, `solve`, `solveEquations`, `roots`, `partfrac` | [Álgebra](/guia/algebra) |
+| Cálculo | `diff`, `integrate`, `defint`, `limit`, `sum`, `product`, `taylor`, `nintegrate` | [Cálculo](/guia/calculo) |
+| Matrices y vectores | `matrix`, `determinant`, `invert`, `transpose`, `dot`, `cross` | [Matrices y complejos](/guia/matrices-y-complejos) |
+| Números complejos | `i` (o `j`), `sqrt(-4)`, `realpart`, `imagpart`, `abs`, `conjugate` | [Matrices y complejos](/guia/matrices-y-complejos) |
 
-</SampleCell>
+La lista completa de funciones, agrupada por tema, está en la [referencia de funciones](/referencia/funciones).
 
-<SampleCell code="expand((x+1)^3)">
-
-$$\operatorname{expand}\left(\left(x+1\right)^{3}\right) = x^{3}+3 \cdot x^{2}+3 \cdot x+1$$
-
-</SampleCell>
-
-<SampleCell code="solve(x^2 - 5*x + 6, x)">
-
-$$\operatorname{solve}\left(x^{2}-5 \cdot x+6,x\right) = \left\{3,2\right\}$$
-
-</SampleCell>
-
-## Matrices
-
-Se crean con `matrix([fila1], [fila2], ...)`:
-
-```text
-A = matrix([1, 2], [3, 4])
-determinant(A)
-invert(A)
-transpose(A)
-```
-
-::: info Las matrices no se grafican
-Una expresión matricial no es escalar, así que `plot`, `plot3d` y `nintegrate` la rechazan con un mensaje claro. En pantalla, las matrices se muestran con la notación del motor (`matrix(…)`).
-:::
+Las expresiones con matrices o con la unidad imaginaria no se pueden graficar ni integrar numéricamente: `plot`, `plot3d` y `nintegrate` muestran un error.
 
 ## Gráficos con `plot` {#plot}
 
@@ -208,25 +330,7 @@ Con `plot3d` no se usa el ajuste de muestras: la malla es siempre de 80 × 80. M
 nintegrate(expr, variable, a, b)
 ```
 
-Calcula la integral definida con **cuadratura adaptativa** en Rust. Los límites pueden ser números, expresiones numéricas (`pi/2`) o infinitos: `inf`, `-inf`. Devuelve el valor y una estimación del error (`± …`).
-
-<SampleCell code="nintegrate(e^(-x^2), x, -inf, inf)" decimal="1.7724538509">
-
-$$\int_{-\infty}^{\infty} e^{-x^{2}}\,dx \approx$$
-
-</SampleCell>
-
-El resultado es $\sqrt{\pi} \approx 1.7724538509$.
-
-### Cuándo usarla
-
-Si Nerdamer no puede resolver una integral simbólicamente, deja la llamada sin evaluar y Jaiden muestra este aviso:
-
-> Nerdamer no pudo resolver esta integral de forma simbólica. Prueba con nintegrate(expr, x, a, b) para obtener un valor numérico.
-
-Es el caso de `integrate(sin(x^2), x)`, que Nerdamer deja sin evaluar. Con `nintegrate(sin(x^2), x, 0, 1)` obtienes $\approx 0.3102683017$.
-
-Si la integral no converge, verás un mensaje de error en lugar de un valor.
+Calcula una integral definida con **cuadratura adaptativa** en Rust, con límites numéricos o infinitos, y devuelve el valor junto con una estimación del error. Ejemplos, cuándo usarla y el aviso que muestra Jaiden están en [Cálculo](/guia/calculo#integrales-numericas).
 
 ## Comentarios
 
