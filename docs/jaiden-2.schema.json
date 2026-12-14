@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beresiartejuan.github.io/jaiden/schema/jaiden-2.schema.json",
+  "title": "Hoja de Jaiden (.jaiden), formato versión 2",
+  "description": "Esquema del JSON de una hoja .jaiden v2 (ya descomprimido). Especificación normativa: docs/FORMAT.md.",
+  "type": "object",
+  "required": ["format", "version", "cells"],
+  "properties": {
+    "format": { "const": "jaiden" },
+    "version": { "const": 2, "description": "Entero. Los lectores también deben aceptar 1." },
+    "title": { "type": "string", "default": "Sin título", "description": "Si falta o está en blanco, se usa «Sin título»." },
+    "settings": {
+      "type": "object",
+      "description": "Solo se escriben las claves cuyo valor difiere del valor por defecto. Las claves ausentes o con valor inválido toman el valor por defecto; las desconocidas se ignoran.",
+      "properties": {
+        "showDecimal": { "type": "boolean", "default": true },
+        "precision": { "type": "number", "default": 10 },
+        "plotSamples": { "type": "number", "default": 1000 },
+        "plotXMin": { "type": "number", "default": -10 },
+        "plotXMax": { "type": "number", "default": 10 },
+        "autoRun": { "type": "boolean", "default": false },
+        "imaginaryUnit": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$", "default": "i" },
+        "protectBuiltins": { "type": "boolean", "default": true },
+        "protectShortNames": { "type": "boolean", "default": false },
+        "protectedNames": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+          "default": []
+        },
+        "theme": { "enum": ["dark", "light"], "default": "dark", "description": "Se conserva por compatibilidad; Jaiden lo ignora." }
+      },
+      "additionalProperties": true
+    },
+    "meta": {
+      "type": "object",
+      "description": "Metadatos libres. Jaiden escribe solo generator.",
+      "properties": { "generator": { "type": "string", "examples": ["Jaiden 0.3.0"] } },
+      "additionalProperties": true
+    },
+    "cells": {
+      "type": "array",
+      "description": "Celdas en orden. Una lista vacía equivale a una celda de cálculo vacía.",
+      "items": { "$ref": "#/$defs/cell" }
+    },
+    "attachments": {
+      "type": "object",
+      "description": "RESERVADO. Aún no se produce; los lectores deben conservarlo.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["mime", "data"],
+        "properties": {
+          "mime": { "type": "string" },
+          "data": { "type": "string", "contentEncoding": "base64" }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "cell": {
+      "type": "object",
+      "required": ["type", "source"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "«math» o «markdown». Otro valor es un tipo de una versión futura: se conserva y se muestra de solo lectura.",
+          "examples": ["math", "markdown"]
+        },
+        "source": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" }, "description": "Líneas unidas con \"\\n\"." }
+          ]
+        },
+        "id": { "type": "string", "description": "Opcional; Jaiden no lo escribe. Si aparece (formato v1) se usa solo durante la sesión." }
+      },
+      "additionalProperties": true
+    }
+  }
+}

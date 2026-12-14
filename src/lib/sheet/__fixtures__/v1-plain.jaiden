@@ -1,0 +1,35 @@
+{
+  "format": "jaiden",
+  "version": 1,
+  "title": "Ejemplo",
+  "settings": {
+    "showDecimal": true,
+    "precision": 6,
+    "plotSamples": 1000,
+    "plotXMin": -10,
+    "plotXMax": 10,
+    "autoRun": true,
+    "imaginaryUnit": "i",
+    "protectBuiltins": true,
+    "protectShortNames": false,
+    "protectedNames": [],
+    "theme": "dark"
+  },
+  "cells": [
+    {
+      "id": "a1b2c3d0",
+      "type": "markdown",
+      "source": "# Título\nTexto con $x^2$ y ñandú"
+    },
+    {
+      "id": "a1b2c3d1",
+      "type": "math",
+      "source": "f(x) = x^2\ndiff(f(x), x)"
+    },
+    {
+      "id": "a1b2c3d2",
+      "type": "math",
+      "source": "2 + 3"
+    }
+  ]
+}

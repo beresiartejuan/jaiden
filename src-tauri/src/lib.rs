@@ -30,6 +30,7 @@ pub fn run() {
             files::write_sheet,
             files::write_binary,
             files::paths_exist,
+            files::get_launch_path,
             recovery::recovery_write,
             recovery::recovery_delete,
             recovery::recovery_list,

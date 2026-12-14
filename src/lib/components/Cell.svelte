@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Cell, CellOutput } from "../types";
+  import { isKnownCellType, type Cell, type CellOutput } from "../types";
   import type { Completion } from "../ui/editor";
   import { ui } from "../ui/state.svelte";
   import Editor from "./Editor.svelte";
@@ -51,6 +51,7 @@
 
   let frame: HTMLDivElement;
   let editor = $state<ReturnType<typeof Editor>>();
+  const known = $derived(isKnownCellType(cell.type));
   const selected = $derived(ui.selectedId === cell.id);
   const needsRun = $derived(!output || stale);
 
@@ -62,7 +63,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="cell {cell.type}"
+  class="cell {known ? cell.type : 'unknown'}"
   data-cell-id={cell.id}
   class:selected
   class:running
@@ -77,7 +78,7 @@
   <div class="toolbar">
     <button title="Subir" aria-label="Subir" disabled={first} onclick={() => onmove(-1)}><Icon name="up" size={15} /></button>
     <button title="Bajar" aria-label="Bajar" disabled={last} onclick={() => onmove(1)}><Icon name="down" size={15} /></button>
-    <button title={cell.type === "math" ? "Convertir en texto" : "Convertir en cálculo"} aria-label="Cambiar tipo" onclick={ontoggle}><Icon name="swap" size={15} /></button>
+    {#if known}<button title={cell.type === "math" ? "Convertir en texto" : "Convertir en cálculo"} aria-label="Cambiar tipo" onclick={ontoggle}><Icon name="swap" size={15} /></button>{/if}
     <button title="Duplicar" aria-label="Duplicar" onclick={ondup}><Icon name="copy" size={15} /></button>
     <button class="del" title="Eliminar" aria-label="Eliminar" onclick={ondelete}><Icon name="trash" size={15} /></button>
   </div>
@@ -95,7 +96,7 @@
             <Icon name="play" size={13} />
           </button>
         {/if}
-      {:else}
+      {:else if known}
         <span class="kind"><Icon name="text" size={15} /></span>
       {/if}
     </div>
@@ -124,6 +125,11 @@
           </div>
         {/if}
         {#if output}<Outputs {output} {stale} cellId={cell.id} />{/if}
+      {:else if !known}
+        <div class="unsupported" role="note">
+          <p>Celda de tipo «{cell.type}» no soportada por esta versión</p>
+          <pre class="mono">{cell.source}</pre>
+        </div>
       {:else}
         <MarkdownBody id={cell.id} source={cell.source} {onchange} onnext={() => { if (last) onrun("below"); else onnext(); }} />
       {/if}
@@ -154,6 +160,10 @@
   .layout { display: flex; align-items: stretch; }
   .gutter { width: 58px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0 0 3px; color: var(--muted); }
   .count { font-size: 11.5px; letter-spacing: 0.02em; }
+  .cell.unknown { border-style: dashed; }
+  .unsupported { padding: 12px 16px; color: var(--muted); font-size: 13px; }
+  .unsupported p { margin: 0 0 6px; font-style: italic; }
+  .unsupported pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; opacity: 0.85; }
   .mono { font-family: var(--font-mono); }
   .kind { opacity: 0.45; padding-top: 2px; display: grid; }
   .run { background: var(--surface-3); border: 0; color: var(--fg-2); width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; transition: background var(--t), color var(--t), transform var(--t); }

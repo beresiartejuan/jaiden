@@ -26,7 +26,7 @@ const writeBinMock = vi.mocked(writeBinary);
 function sampleSheet(): Sheet {
   return {
     format: "jaiden",
-    version: 1,
+    version: 2,
     title: "Mi hoja",
     settings: { ...DEFAULT_SETTINGS },
     cells: [{ id: "c1", type: "math", source: "a = 3" }],
@@ -69,11 +69,9 @@ describe("openSheetDialog", () => {
       }),
     );
     expect(readMock).toHaveBeenCalledWith("/home/ana/Mi hoja.jaiden");
-    expect(result).toEqual({
-      sheet: sampleSheet(),
-      path: "/home/ana/Mi hoja.jaiden",
-      kind: "jaiden",
-    });
+    expect(result).toMatchObject({ path: "/home/ana/Mi hoja.jaiden", kind: "jaiden" });
+    expect(result?.sheet.title).toBe("Mi hoja");
+    expect(result?.sheet.cells).toMatchObject([{ type: "math", source: "a = 3" }]);
   });
 
   it("opens a .md file and imports it with the file name as title", async () => {

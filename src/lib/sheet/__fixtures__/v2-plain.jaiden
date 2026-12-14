@@ -1,0 +1,32 @@
+{
+  "format": "jaiden",
+  "version": 2,
+  "title": "Ejemplo",
+  "settings": {
+    "precision": 6,
+    "autoRun": true
+  },
+  "meta": {
+    "generator": "Jaiden 0.3.0"
+  },
+  "cells": [
+    {
+      "type": "markdown",
+      "source": [
+        "# Título",
+        "Texto con $x^2$ y ñandú"
+      ]
+    },
+    {
+      "type": "math",
+      "source": [
+        "f(x) = x^2",
+        "diff(f(x), x)"
+      ]
+    },
+    {
+      "type": "math",
+      "source": "2 + 3"
+    }
+  ]
+}

@@ -28,6 +28,10 @@ export function exportMarkdown(
       if (text !== "") blocks.push(text);
       continue;
     }
+    if (cell.type !== "math") {
+      blocks.push(unknownCellBlock(cell.type, cell.source));
+      continue;
+    }
     blocks.push(mathBlock(cell.source));
     const output = outputs[cell.id];
     if (output && output.items.length > 0) {
@@ -112,6 +116,14 @@ export function importMarkdown(text: string, title?: string): Sheet {
 
   const sheetTitle = title || heading || FALLBACK_TITLE;
   return makeSheet(sheetTitle, cells);
+}
+
+/** A cell type this version does not know: an HTML comment marker plus the source in a fence. */
+function unknownCellBlock(type: string, source: string): string {
+  const fence = fenceFor(source);
+  const body = source === "" ? [] : source.split("\n");
+  const safeType = type.replace(/[^A-Za-z0-9_.-]/g, "_");
+  return [`<!-- jaiden:cell type=${safeType} -->`, fence, ...body, fence].join("\n");
 }
 
 function mathBlock(source: string): string {

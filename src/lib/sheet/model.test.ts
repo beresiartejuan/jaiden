@@ -37,7 +37,7 @@ describe("serializeSheet / parseSheet", () => {
   it("round-trips a sheet", () => {
     const sheet = {
       format: "jaiden" as const,
-      version: 1 as const,
+      version: 2 as const,
       title: "Cálculo",
       settings: { ...DEFAULT_SETTINGS, precision: 4, theme: "light" as const },
       cells: [
@@ -45,13 +45,19 @@ describe("serializeSheet / parseSheet", () => {
         { id: "c2", type: "math" as const, source: "f(x) = x^2\ndiff(f(x), x)" },
       ],
     };
-    expect(parseSheet(serializeSheet(sheet))).toEqual(sheet);
+    const back = parseSheet(serializeSheet(sheet));
+    expect(back.settings).toEqual(sheet.settings);
+    expect(back.title).toBe(sheet.title);
+    // v2 never writes cell ids: fresh ones are assigned on read.
+    expect(back.cells.map(({ type, source }) => ({ type, source }))).toEqual(
+      sheet.cells.map(({ type, source }) => ({ type, source })),
+    );
   });
 
   it("writes pretty JSON with keys in the documented order", () => {
     const text = serializeSheet(newSheet("T"));
     expect(text).toContain('\n  "format": "jaiden"');
-    expect(Object.keys(JSON.parse(text))).toEqual(["format", "version", "title", "settings", "cells"]);
+    expect(Object.keys(JSON.parse(text))).toEqual(["format", "version", "title", "meta", "cells"]);
   });
 
   it("rejects invalid JSON", () => {
@@ -67,7 +73,7 @@ describe("serializeSheet / parseSheet", () => {
   });
 
   it("rejects a newer version", () => {
-    const text = JSON.stringify({ format: "jaiden", version: 2, title: "x", cells: [] });
+    const text = JSON.stringify({ format: "jaiden", version: 3, title: "x", cells: [] });
     expect(() => parseSheet(text)).toThrow(
       "Esta hoja fue creada con una versión más nueva de Jaiden",
     );
@@ -92,7 +98,7 @@ describe("serializeSheet / parseSheet", () => {
     const badType = JSON.stringify({
       format: "jaiden",
       version: 1,
-      cells: [{ id: "a", type: "code", source: "" }],
+      cells: [{ id: "a", type: 5, source: "" }],
     });
     expect(() => parseSheet(badType)).toThrow("La celda 1 no es válida.");
 

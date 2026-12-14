@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from "../types";
 import { exportMarkdown, importMarkdown } from "./markdown";
 
 function sheetOf(cells: Sheet["cells"], title = "Hoja"): Sheet {
-  return { format: "jaiden", version: 1, title, settings: { ...DEFAULT_SETTINGS }, cells };
+  return { format: "jaiden", version: 2, title, settings: { ...DEFAULT_SETTINGS }, cells };
 }
 
 function outputOf(items: OutputItem[]): CellOutput {
@@ -230,7 +230,7 @@ describe("importMarkdown", () => {
   it("returns a complete sheet with default settings", () => {
     const sheet = importMarkdown("hola");
     expect(sheet.format).toBe("jaiden");
-    expect(sheet.version).toBe(1);
+    expect(sheet.version).toBe(2);
     expect(sheet.settings).toEqual(DEFAULT_SETTINGS);
   });
 });

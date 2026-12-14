@@ -132,6 +132,11 @@ export function pathsExist(paths: string[]): Promise<boolean[]> {
   return invoke<boolean[]>("paths_exist", { paths });
 }
 
+/** Sheet path passed as the first command-line argument at launch (file association), if any. */
+export function getLaunchPath(): Promise<string | null> {
+  return invoke<string | null>("get_launch_path");
+}
+
 // ---------- Autosave / crash recovery ----------
 
 export interface RecoveryEntry {

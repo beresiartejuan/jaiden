@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { getCurrentWindow, type CloseRequestedEvent } from "@tauri-apps/api/window";
-  import { type Cell, type CellOutput, type CellType, type Sheet } from "./lib/types";
+  import { isKnownCellType, type Cell, type CellOutput, type CellType, type Sheet } from "./lib/types";
   import { createEngine, isCancelled } from "./lib/engine";
   import {
     newCell,
@@ -16,6 +16,7 @@
   } from "./lib/sheet";
   import {
     exportPdf,
+    getLaunchPath,
     pathsExist,
     recoveryDelete,
     recoveryList,
@@ -590,6 +591,7 @@
   }
 
   function toggleType(c: Cell) {
+    if (!isKnownCellType(c.type)) return;
     record("cambiar tipo de celda");
     c.type = c.type === "math" ? "markdown" : "math";
     delete outputs[c.id];
@@ -619,7 +621,9 @@
 
   function dupCell(i: number) {
     const c = sheet.cells[i];
-    insertCell(i + 1, c.type, c.source, "duplicar celda");
+    const id = insertCell(i + 1, c.type as CellType, c.source, "duplicar celda");
+    const copy = sheet.cells.find((x) => x.id === id);
+    if (copy && c.extra) copy.extra = structuredClone($state.snapshot(c.extra));
   }
 
   function onRun(i: number, mode: "stay" | "next" | "below") {
@@ -699,7 +703,15 @@
       } catch {
         /* fuera de Tauri */
       }
-      // Crashed sessions first; otherwise the welcome sheet on the very first launch.
+      // A sheet passed on the command line (file association) replaces the welcome sheet.
+      let launchPath: string | null = null;
+      try {
+        launchPath = await getLaunchPath();
+      } catch {
+        /* fuera de Tauri */
+      }
+      if (launchPath && !dirty && path === null) await doOpenRecent(launchPath, false);
+      // Crashed sessions next; otherwise the welcome sheet on the very first launch.
       try {
         const found = await recoveryList(sessionId);
         if (found.length > 0) {
@@ -709,6 +721,7 @@
       } catch {
         /* fuera de Tauri */
       }
+      if (launchPath) return;
       if (appConfig.loaded && !appConfig.welcomeShown && !dirty && path === null) {
         showWelcome();
         updateAppConfig({ welcomeShown: true }).catch(() => {});

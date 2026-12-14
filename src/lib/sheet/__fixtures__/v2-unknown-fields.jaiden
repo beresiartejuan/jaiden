@@ -1,0 +1,45 @@
+{
+  "format": "jaiden",
+  "version": 2,
+  "title": "Campos desconocidos",
+  "meta": {
+    "generator": "Jaiden 0.3.0",
+    "author": "Ana"
+  },
+  "cells": [
+    {
+      "type": "math",
+      "source": "1 + 1"
+    },
+    {
+      "type": "plot3d",
+      "source": [
+        "surface(x*y)",
+        "en [-1, 1]"
+      ],
+      "options": {
+        "grid": 8
+      }
+    },
+    {
+      "type": "markdown",
+      "source": "Hola",
+      "tags": [
+        "intro"
+      ]
+    }
+  ],
+  "attachments": {
+    "punto.png": {
+      "mime": "image/png",
+      "data": "iVBORw0KGgo="
+    }
+  },
+  "x-futuro": {
+    "a": [
+      1,
+      2,
+      3
+    ]
+  }
+}

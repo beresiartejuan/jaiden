@@ -33,6 +33,15 @@
       "icons/icon.ico"
     ],
     "category": "Education",
+    "fileAssociations": [
+      {
+        "ext": ["jaiden"],
+        "name": "Hoja de Jaiden",
+        "description": "Hoja de cálculo simbólico de Jaiden",
+        "mimeType": "application/vnd.jaiden+json",
+        "role": "Editor"
+      }
+    ],
     "shortDescription": "Cuaderno de matemáticas de escritorio con cálculo simbólico (Nerdamer), gráficos 2D y exportación a PDF",
     "longDescription": "Jaiden es un cuaderno de matemáticas de escritorio, ligero y rápido, una especie de «Mathematica lite» construida sobre Nerdamer. Permite hacer cálculo simbólico (derivadas, integrales, límites, sumatorias, ecuaciones y matrices) con resultados exactos en LaTeX y aproximación decimal, mezclar celdas de cálculo y de texto Markdown con LaTeX, dibujar gráficos 2D con zoom y exportar el resultado a Markdown, PNG o PDF.",
     "license": "GPL-3.0-or-later",

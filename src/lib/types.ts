@@ -69,16 +69,28 @@ export type CellType = "markdown" | "math";
 
 export interface Cell {
   id: string;
-  type: CellType;
+  /** "math" | "markdown"; any other string is a cell type from a newer Jaiden (kept, read-only). */
+  type: CellType | (string & {});
   source: string;
+  /** Unknown keys of the cell in the file (docs/FORMAT.md): preserved on save. */
+  extra?: Record<string, unknown>;
 }
+
+/** True for cell types this version knows how to run/edit. */
+export const isKnownCellType = (t: string): t is CellType => t === "math" || t === "markdown";
 
 export interface Sheet {
   format: "jaiden";
-  version: 1;
+  version: 2;
   title: string;
   settings: Settings;
   cells: Cell[];
+  /** `meta` object of the file (free-form; `generator` is rewritten on save). */
+  meta?: Record<string, unknown>;
+  /** Reserved `attachments` object of the file, preserved untouched. */
+  attachments?: Record<string, unknown>;
+  /** Unknown top-level keys of the file, preserved on save. */
+  extra?: Record<string, unknown>;
 }
 
 // ---------- Engine output ----------

@@ -22,10 +22,19 @@ pub fn read(path: &str) -> Result<String, String> {
     let bytes = fs::read(path).map_err(|e| format!("No se pudo leer '{path}': {e}"))?;
     if bytes.starts_with(&GZIP_MAGIC) {
         let text = gunzip_limited(&bytes, MAX_DECOMPRESSED).map_err(|e| format!("No se pudo leer '{path}': {e}"))?;
-        return Ok(text);
+        return Ok(strip_bom(text));
     }
     String::from_utf8(bytes)
+        .map(strip_bom)
         .map_err(|_| format!("No se pudo leer '{path}': el archivo no es texto UTF-8 válido"))
+}
+
+/// Quita un BOM UTF-8 inicial (docs/FORMAT.md: los lectores deben tolerarlo).
+fn strip_bom(text: String) -> String {
+    match text.strip_prefix('\u{feff}') {
+        Some(rest) => rest.to_string(),
+        None => text,
+    }
 }
 
 /// Descomprime gzip con un tope de salida.
@@ -41,9 +50,13 @@ pub fn gunzip_limited(bytes: &[u8], limit: u64) -> Result<String, String> {
     String::from_utf8(out).map_err(|_| "el contenido no es texto UTF-8 válido".to_string())
 }
 
-/// gzip con el nivel por defecto.
+/// gzip determinista (docs/FORMAT.md): nivel 9, mtime 0, sin nombre de archivo y SO «desconocido»
+/// (255), de modo que la misma entrada produce siempre los mismos bytes.
 pub fn gzip(text: &str) -> Result<Vec<u8>, String> {
-    let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    let mut enc = flate2::GzBuilder::new()
+        .mtime(0)
+        .operating_system(255)
+        .write(Vec::new(), flate2::Compression::best());
     enc.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
     enc.finish().map_err(|e| e.to_string())
 }
@@ -111,6 +124,37 @@ pub async fn read_sheet(path: String) -> Result<String, String> {
 #[tauri::command]
 pub async fn write_sheet(path: String, contents: String, compress: Option<bool>) -> Result<(), String> {
     write_sheet_impl(&path, &contents, compress.unwrap_or(false))
+}
+
+/// Primer argumento de línea de comandos que es una hoja existente (`.jaiden`, `.md` o
+/// `.markdown`), con rutas simples o URI `file://` (como las pasan los gestores de archivos).
+pub fn launch_path_from<I: IntoIterator<Item = std::ffi::OsString>>(args: I) -> Option<String> {
+    for arg in args {
+        let Some(arg) = arg.to_str() else { continue };
+        if arg.starts_with('-') {
+            continue;
+        }
+        let candidate = match arg.strip_prefix("file://") {
+            Some(rest) => percent_decode(rest).ok()?,
+            None => arg.to_string(),
+        };
+        let lower = candidate.to_lowercase();
+        let known = [".jaiden", ".md", ".markdown"].iter().any(|e| lower.ends_with(e));
+        if known && Path::new(&candidate).is_file() {
+            return Some(
+                fs::canonicalize(&candidate)
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or(candidate),
+            );
+        }
+    }
+    None
+}
+
+/// Hoja pasada como primer argumento al lanzar la app (asociación de archivos, `jaiden hoja.jaiden`).
+#[tauri::command]
+pub fn get_launch_path() -> Option<String> {
+    launch_path_from(std::env::args_os().skip(1))
 }
 
 /// Para cada ruta, ¿existe como archivo? (Abrir reciente: atenúa los que ya no están.)
@@ -240,6 +284,45 @@ mod tests {
         write_sheet_impl(ps, &json, false).unwrap();
         assert_eq!(fs::read(&p).unwrap(), json.as_bytes());
         assert_eq!(read(ps).unwrap(), json);
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn gzip_is_deterministic_with_fixed_header() {
+        let json = sample_sheet_json(false);
+        let a = gzip(&json).unwrap();
+        assert_eq!(a, gzip(&json).unwrap());
+        // Cabecera RFC 1952: magic, CM=8, FLG=0 (sin nombre), MTIME=0, XFL=2 (máxima), OS=255.
+        assert_eq!(&a[..10], &[0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 2, 255]);
+        assert_eq!(gunzip_limited(&a, MAX_DECOMPRESSED).unwrap(), json);
+    }
+
+    #[test]
+    fn read_tolerates_utf8_bom_plain_and_gzip() {
+        let d = tmpdir("bom");
+        let p = d.join("bom.jaiden");
+        let ps = p.to_str().unwrap();
+        fs::write(&p, "\u{feff}{\"format\":\"jaiden\"}").unwrap();
+        assert_eq!(read(ps).unwrap(), "{\"format\":\"jaiden\"}");
+        fs::write(&p, gzip("\u{feff}{\"a\":1}").unwrap()).unwrap();
+        assert_eq!(read(ps).unwrap(), "{\"a\":1}");
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn launch_path_picks_first_existing_sheet_argument() {
+        let d = tmpdir("launch");
+        let p = d.join("hoja.jaiden");
+        fs::write(&p, "{}").unwrap();
+        let ps = p.to_str().unwrap().to_string();
+        let args = |v: &[&str]| v.iter().map(|s| std::ffi::OsString::from(*s)).collect::<Vec<_>>();
+        assert_eq!(launch_path_from(args(&[&ps])), Some(ps.clone()));
+        assert_eq!(launch_path_from(args(&["--flag", &ps])), Some(ps.clone()));
+        let uri = format!("file://{}", ps.replace(' ', "%20"));
+        assert_eq!(launch_path_from(args(&[&uri])), Some(ps.clone()));
+        assert_eq!(launch_path_from(args(&[])), None);
+        assert_eq!(launch_path_from(args(&["/no/existe.jaiden"])), None);
+        assert_eq!(launch_path_from(args(&[d.to_str().unwrap()])), None);
         fs::remove_dir_all(&d).unwrap();
     }
 

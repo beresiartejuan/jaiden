@@ -12,7 +12,14 @@ export const HISTORY_LIMIT = 100;
 
 /** Deep copy of the parts of a sheet that history tracks (works on $state proxies too). */
 export function snapshotOf(title: string, cells: readonly Cell[]): SheetSnapshot {
-  return { title, cells: cells.map((c) => ({ id: c.id, type: c.type, source: c.source })) };
+  return {
+    title,
+    cells: cells.map((c) => {
+      const copy: Cell = { id: c.id, type: c.type, source: c.source };
+      if (c.extra) copy.extra = structuredClone(c.extra);
+      return copy;
+    }),
+  };
 }
 
 export function sameSnapshot(a: SheetSnapshot, b: SheetSnapshot): boolean {

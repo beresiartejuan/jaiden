@@ -1,16 +1,17 @@
 // Sheet model: creation, JSON (.jaiden) serialization and validation.
 import { DEFAULT_SETTINGS, MAX_PROTECTED_NAMES, PROTECTED_NAME_RE } from "../types";
-import type { Cell, CellType, Settings, Sheet, SheetDefaults } from "../types";
+import pkg from "../../../package.json";
+import type { Cell, Settings, Sheet, SheetDefaults } from "../types";
 
 const DEFAULT_TITLE = "Sin título";
 const FORMAT = "jaiden" as const;
-const VERSION = 1 as const;
+const VERSION = 2 as const;
 
 export function newCellId(): string {
   return crypto.randomUUID().slice(0, 8);
 }
 
-export function newCell(type: CellType, source = ""): Cell {
+export function newCell(type: "math" | "markdown", source = ""): Cell {
   return { id: newCellId(), type, source };
 }
 
@@ -30,22 +31,55 @@ export function newSheet(title: string = DEFAULT_TITLE, defaults?: Partial<Sheet
   return makeSheet(title, [newCell("math")], defaults);
 }
 
-/** Pretty JSON (git-friendly) by default; `compact` for the gzip-compressed format. */
-export function serializeSheet(sheet: Sheet, compact = false): string {
-  const out = {
-    format: FORMAT,
-    version: VERSION,
-    title: sheet.title,
-    settings: { ...DEFAULT_SETTINGS, ...sheet.settings },
-    cells: sheet.cells.map((c) => ({ id: c.id, type: c.type, source: c.source })),
-  };
-  return compact ? JSON.stringify(out) : JSON.stringify(out, null, 2);
+/** Written to `meta.generator` on every save (no timestamps: files stay deterministic). */
+export const GENERATOR = `Jaiden ${pkg.version}`;
+
+/** Newest .jaiden version this build understands (docs/FORMAT.md). */
+export const SUPPORTED_VERSION = VERSION;
+
+/**
+ * Canonical .jaiden JSON (docs/FORMAT.md, section "Serialización canónica").
+ * Plain mode: 2-space indent, trailing newline, multi-line sources as arrays of lines (git-friendly).
+ * `compact` (the gzip-compressed form): minimal JSON, sources as single strings.
+ * Only settings that differ from the defaults are written; cell ids and results never are.
+ */
+export function serializeSheet(sheet: Sheet, compact = false, generator = GENERATOR): string {
+  const out: Record<string, unknown> = { format: FORMAT, version: VERSION, title: sheet.title };
+  const settings = settingsDiff(sheet.settings);
+  if (Object.keys(settings).length > 0) out.settings = settings;
+  out.meta = { generator, ...omit(sheet.meta, ["generator"]) };
+  out.cells = sheet.cells.map((c) => {
+    const cell: Record<string, unknown> = { type: c.type };
+    cell.source = !compact && c.source.includes("\n") ? c.source.split("\n") : c.source;
+    return Object.assign(cell, c.extra);
+  });
+  if (sheet.attachments !== undefined) out.attachments = sheet.attachments;
+  Object.assign(out, sheet.extra);
+  return compact ? JSON.stringify(out) : JSON.stringify(out, null, 2) + "\n";
 }
 
+/** The settings that differ from DEFAULT_SETTINGS, in canonical key order. */
+function settingsDiff(settings: Settings): Record<string, unknown> {
+  const merged = { ...DEFAULT_SETTINGS, ...settings } as unknown as Record<string, unknown>;
+  const defaults = DEFAULT_SETTINGS as unknown as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(defaults)) {
+    if (JSON.stringify(merged[key]) !== JSON.stringify(defaults[key])) out[key] = merged[key];
+  }
+  return out;
+}
+
+function omit(obj: Record<string, unknown> | undefined, keys: string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj ?? {})) if (!keys.includes(k)) out[k] = v;
+  return out;
+}
+
+/** Parses .jaiden JSON text (v1 or v2). A leading UTF-8 BOM is ignored. */
 export function parseSheet(text: string): Sheet {
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    raw = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
   } catch {
     throw new Error("El archivo no es un JSON válido.");
   }
@@ -55,19 +89,45 @@ export function parseSheet(text: string): Sheet {
   if (raw.format !== FORMAT) {
     throw new Error("El archivo no es una hoja de Jaiden.");
   }
-  if (raw.version !== VERSION) {
-    if (typeof raw.version === "number" && raw.version > VERSION) {
-      throw new Error("Esta hoja fue creada con una versión más nueva de Jaiden");
-    }
-    throw new Error(`Versión de hoja no soportada: ${String(raw.version)}.`);
+  const v = raw.version;
+  if (typeof v === "number" && Number.isInteger(v) && v > SUPPORTED_VERSION) {
+    throw new Error("Esta hoja fue creada con una versión más nueva de Jaiden");
+  }
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 1) {
+    throw new Error(`Versión de hoja no soportada: ${String(v)}.`);
   }
 
   const title =
     typeof raw.title === "string" && raw.title.trim() !== "" ? raw.title : DEFAULT_TITLE;
-  const settings = mergeSettings(raw.settings);
-  const cells = parseCells(raw.cells);
+  const sheet: Sheet = {
+    format: FORMAT,
+    version: VERSION,
+    title,
+    settings: mergeSettings(raw.settings),
+    cells: parseCells(raw.cells),
+  };
+  if (isRecord(raw.meta)) sheet.meta = copyRecord(raw.meta);
+  if (isRecord(raw.attachments)) sheet.attachments = copyRecord(raw.attachments);
+  const extra = restOf(raw, TOP_KEYS);
+  if (extra) sheet.extra = extra;
+  return sheet;
+}
 
-  return { format: FORMAT, version: VERSION, title, settings, cells };
+const TOP_KEYS = ["format", "version", "title", "settings", "meta", "cells", "attachments"];
+const CELL_KEYS = ["id", "type", "source"];
+
+function copyRecord(obj: Record<string, unknown>): Record<string, unknown> {
+  return restOf(obj, []) ?? {};
+}
+
+/** The keys of `obj` not in `known` (original order); undefined when there are none. */
+function restOf(obj: Record<string, unknown>, known: string[]): Record<string, unknown> | undefined {
+  let out: Record<string, unknown> | undefined;
+  for (const [k, v] of Object.entries(obj)) {
+    if (known.includes(k) || k === "__proto__") continue;
+    (out ??= {})[k] = v;
+  }
+  return out;
 }
 
 /**
@@ -120,9 +180,10 @@ function parseCells(raw: unknown): Cell[] {
 
   // First pass: validate shape and collect ids that can be kept (first occurrence wins).
   const keptIds = new Set<string>();
-  const drafts: { id: string | null; type: CellType; source: string }[] = [];
+  const drafts: { id: string | null; type: string; source: string; extra?: Record<string, unknown> }[] = [];
   raw.forEach((item, index) => {
-    if (!isRecord(item) || !isCellType(item.type) || typeof item.source !== "string") {
+    const source = isRecord(item) ? cellSource(item.source) : null;
+    if (!isRecord(item) || typeof item.type !== "string" || item.type === "" || source === null) {
       throw new Error(`La celda ${index + 1} no es válida.`);
     }
     let id: string | null = null;
@@ -130,7 +191,7 @@ function parseCells(raw: unknown): Cell[] {
       id = item.id;
       keptIds.add(item.id);
     }
-    drafts.push({ id, type: item.type, source: item.source });
+    drafts.push({ id, type: item.type, source, extra: restOf(item, CELL_KEYS) });
   });
 
   // Second pass: assign fresh ids where needed, never colliding with kept ones.
@@ -142,7 +203,9 @@ function parseCells(raw: unknown): Cell[] {
       } while (keptIds.has(id));
       keptIds.add(id);
     }
-    return { id, type: draft.type, source: draft.source };
+    const cell: Cell = { id, type: draft.type, source: draft.source };
+    if (draft.extra) cell.extra = draft.extra;
+    return cell;
   });
 
   if (cells.length === 0) {
@@ -155,6 +218,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isCellType(value: unknown): value is CellType {
-  return value === "markdown" || value === "math";
+/** `source` is a string, or an array of strings (lines joined with "\n"); null if neither. */
+function cellSource(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && value.every((l) => typeof l === "string")) return value.join("\n");
+  return null;
 }

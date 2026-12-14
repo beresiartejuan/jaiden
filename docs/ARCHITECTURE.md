@@ -180,27 +180,19 @@ comandos en `src/lib/api.ts`.
 
 ## Formato de hoja `.jaiden` (JSON)
 
-```json
-{
-  "format": "jaiden",
-  "version": 1,
-  "title": "Mi hoja",
-  "settings": { "...": "ver Settings" },
-  "cells": [
-    { "id": "c1", "type": "markdown", "source": "# Título\nTexto con $x^2$" },
-    { "id": "c2", "type": "math", "source": "f(x) = x^2\ndiff(f(x), x)" }
-  ]
-}
-```
+El formato (versión 2) está especificado en [`FORMAT.md`](FORMAT.md) (normativo) y en
+[`jaiden-2.schema.json`](jaiden-2.schema.json). Resumen de la implementación:
 
-### Compresión (gzip)
-
-Con `compressSheets` (por defecto **sí**, ver "Configuración de la aplicación") `write_sheet`
-guarda el JSON **compacto** comprimido con gzip (crate `flate2`, nivel por defecto). La
-extensión sigue siendo `.jaiden`. `read_sheet` detecta la firma gzip (`1f 8b`) y descomprime
-con un tope de **50 MB** de salida (defensa contra bombas de descompresión; el archivo en
-disco puede pesar como máximo 20 MB); los `.jaiden` en JSON plano se siguen leyendo igual.
-El Markdown nunca se comprime. Una hoja típica baja a ~10-15 % del JSON con sangría.
+- `src/lib/sheet/model.ts`: `serializeSheet` (serialización canónica: solo ajustes distintos del
+  defecto, sin ids, `source` en líneas en modo plano) y `parseSheet` (v1 y v2, conserva claves y
+  tipos de celda desconocidos). Las instantáneas de recuperación (`recovery.rs` + `App.svelte`)
+  usan el mismo serializador.
+- `src-tauri/src/files.rs`: `read` detecta gzip (`1f 8b`), tolera BOM y limita a **50 MB**
+  descomprimidos; `gzip` es determinista (nivel 9, mtime 0, sin nombre, OS 255). `write_sheet`
+  comprime cuando `compressSheets` está activo (el frontend envía JSON compacto). El Markdown nunca
+  se comprime. `get_launch_path` devuelve la hoja pasada como primer argumento al lanzar la app
+  (asociación de archivos; `memory.rs` reenvía los argumentos al relanzarse bajo `systemd-run`).
+- Tests de conformidad: `src/lib/sheet/format.test.ts` + `src/lib/sheet/__fixtures__/`.
 
 - Recuperar el JSON a mano: `zcat hoja.jaiden` (o `gunzip -c hoja.jaiden`).
 - Para versionar hojas con Git conviene **desactivar la compresión** (Ajustes → Aplicación):
@@ -219,6 +211,7 @@ Los gráficos 3D (`plot3d`) se dibujan con three.js (carga diferida: `import()` 
 PNG con `preserveDrawingBuffer` (render + `toBlob` en el mismo turno), `grafico-N.png` en
 Markdown y `<img>` de alta resolución en el PDF. Los ayudantes puros (malla, recorte de
 percentiles 2–98 con margen, ticks, degradado) están en `src/lib/ui/plot3d.ts`.
+Las celdas de un tipo desconocido (FORMAT.md) se exportan como un comentario `<!-- jaiden:cell type=x -->` seguido de su fuente en un bloque de código.
 Importar Markdown: inverso (bloques ` ```nerdamer ` → celdas math, el resto → markdown).
 
 ## Settings
