@@ -1,10 +1,6 @@
 # Instalación
 
-Por ahora Jaiden se instala **compilándolo desde el código fuente**. Necesitas Node.js, pnpm, Rust y las dependencias de sistema que pide Tauri 2 para tu sistema operativo.
-
-::: tip Aún no hay binarios
-Este proyecto todavía no publica instaladores. Cuando existan, aparecerán en la sección *Releases* del [repositorio](https://github.com/beresiartejuan/jaiden).
-:::
+Esta página explica cómo **compilar Jaiden desde el código fuente**. Si solo quieres usarlo en Linux, descarga un paquete ya compilado en [Descargar](/guia/descargar). Para compilar necesitas Node.js, pnpm, Rust y las dependencias de sistema que pide Tauri 2 para tu sistema operativo.
 
 ## Requisitos generales
 

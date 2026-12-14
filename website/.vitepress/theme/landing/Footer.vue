@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { observeReveal } from './reveal'
+const root = ref<HTMLElement | null>(null)
+let off = () => {}
+onMounted(() => { if (root.value) off = observeReveal(root.value) })
+onBeforeUnmount(() => off())
+const logo = "/jaiden/logo.svg"
+const year = new Date().getFullYear()
+</script>
+
+<template>
+  <div ref="root">
+    <section class="cta sec">
+      <div class="box rv">
+        <h2>Empieza a calcular en minutos</h2>
+        <p>Descarga Jaiden, abre una hoja nueva y escribe tu primera expresión.</p>
+        <div class="row">
+          <a class="btn primary" href="#descargar">Descargar</a>
+          <a class="btn ghost" href="/jaiden/guia/primeros-pasos">Primeros pasos</a>
+        </div>
+      </div>
+    </section>
+    <footer class="foot">
+      <div class="in">
+        <div class="brand"><img :src="logo" alt="" width="26" height="26" /><strong>Jaiden</strong>
+          <p>Un cuaderno de matemáticas ligero, de escritorio.</p></div>
+        <nav aria-label="Documentación"><h4>Documentación</h4>
+          <a href="/jaiden/guia/introduccion">Guía</a><a href="/jaiden/referencia/funciones">Referencia</a><a href="/jaiden/desarrollo/arquitectura">Desarrollo</a></nav>
+        <nav aria-label="Proyecto"><h4>Proyecto</h4>
+          <a href="https://github.com/beresiartejuan/jaiden" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/beresiartejuan/jaiden/releases" target="_blank" rel="noopener">Versiones</a>
+          <a href="https://github.com/beresiartejuan/jaiden/issues" target="_blank" rel="noopener">Reportar un problema</a></nav>
+      </div>
+      <p class="legal">© {{ year }} Jaiden · Software libre bajo <a href="https://github.com/beresiartejuan/jaiden/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0-or-later</a></p>
+    </footer>
+  </div>
+</template>
+
+<style scoped>
+.box { text-align: center; padding: 64px 24px; border-radius: 24px; border: 1px solid var(--jd-glass-border);
+  background: radial-gradient(ellipse 70% 120% at 50% 0%, color-mix(in srgb, var(--jd-c2) 22%, transparent), transparent 70%), var(--jd-glass); }
+.box p { margin: 14px 0 0; color: var(--vp-c-text-2); font-size: 17px; }
+.row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
+.btn { display: inline-flex; padding: 13px 28px; border-radius: 12px; font-weight: 600; font-size: 15.5px; text-decoration: none; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.btn.primary { color: #fff; background: linear-gradient(135deg, var(--jd-c1), var(--jd-c2)); box-shadow: 0 8px 30px -6px var(--jd-glow); }
+.btn.ghost { color: var(--vp-c-text-1); border: 1px solid var(--jd-glass-border); background: var(--jd-glass); }
+.btn:hover { transform: translateY(-2px); } .btn.ghost:hover { border-color: var(--jd-c2); }
+.foot { margin-top: 96px; border-top: 1px solid var(--vp-c-divider); padding: 48px 24px 28px; background: var(--vp-c-bg-alt); }
+.in { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; }
+.brand { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; align-content: start; }
+.brand p { grid-column: 1 / -1; margin: 10px 0 0; font-size: 14px; color: var(--vp-c-text-2); }
+nav { display: flex; flex-direction: column; gap: 8px; }
+h4 { margin: 0 0 4px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--vp-c-text-1); }
+nav a { font-size: 14px; color: var(--vp-c-text-2); text-decoration: none; } nav a:hover { color: var(--vp-c-brand-1); }
+.legal { max-width: 1120px; margin: 36px auto 0; padding-top: 20px; border-top: 1px solid var(--vp-c-divider); font-size: 13px; color: var(--vp-c-text-2); }
+.legal a { color: var(--vp-c-brand-1); }
+@media (max-width: 640px) { .in { grid-template-columns: 1fr 1fr; } .brand { grid-column: 1 / -1; } .box { padding: 48px 18px; } }
+</style>

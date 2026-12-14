@@ -73,4 +73,4 @@ Se publica automáticamente en GitHub Pages cuando se hace push a `main` con cam
 
 ## Licencia
 
-El proyecto aún no tiene una licencia elegida. Si planeas contribuir de forma sustancial, conviene abrir un *issue* para conversarlo.
+Jaiden se distribuye bajo la licencia **GPL-3.0-or-later**. Al contribuir aceptas que tu aporte se publique bajo esa misma licencia. Si planeas contribuir de forma sustancial, conviene abrir un *issue* para conversarlo.

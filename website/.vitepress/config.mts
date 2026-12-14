@@ -30,6 +30,7 @@ export default defineConfig({
     logo: '/logo.svg',
     siteTitle: 'Jaiden',
     nav: [
+      { text: 'Descargar', link: '/#descargar' },
       { text: 'Guía', link: '/guia/introduccion', activeMatch: '/guia/' },
       { text: 'Referencia', link: '/referencia/funciones', activeMatch: '/referencia/' },
       { text: 'Desarrollo', link: '/desarrollo/arquitectura', activeMatch: '/desarrollo/' },
@@ -40,7 +41,8 @@ export default defineConfig({
           text: 'Empezar',
           items: [
             { text: 'Introducción', link: '/guia/introduccion' },
-            { text: 'Instalación', link: '/guia/instalacion' },
+            { text: 'Descargar', link: '/guia/descargar' },
+            { text: 'Compilar desde el código', link: '/guia/instalacion' },
             { text: 'Primeros pasos', link: '/guia/primeros-pasos' },
           ],
         },
@@ -119,7 +121,7 @@ export default defineConfig({
       linkText: 'Volver al inicio',
     },
     footer: {
-      message: 'Aún sin licencia definida.',
+      message: 'Software libre bajo GPL-3.0-or-later.',
       copyright: 'Jaiden — un cuaderno de matemáticas ligero.',
     },
   },

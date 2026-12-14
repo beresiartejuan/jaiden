@@ -1,21 +1,26 @@
 import DefaultTheme from 'vitepress/theme'
 import type { Theme } from 'vitepress'
-import { h } from 'vue'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
-import HeroVisual from './components/HeroVisual.vue'
+import HomeHero from './landing/HomeHero.vue'
+import CellDemo from './landing/CellDemo.vue'
+import Features from './landing/Features.vue'
+import Arch from './landing/Arch.vue'
+import Download from './landing/Download.vue'
+import LandingFooter from './landing/Footer.vue'
 import SampleCell from './components/SampleCell.vue'
 import ArchDiagram from './components/ArchDiagram.vue'
 
 export default {
   extends: DefaultTheme,
-  Layout() {
-    return h(DefaultTheme.Layout, null, {
-      'home-hero-image': () => h(HeroVisual),
-    })
-  },
   enhanceApp({ app }) {
+    app.component('HomeHero', HomeHero)
+    app.component('CellDemo', CellDemo)
+    app.component('Features', Features)
+    app.component('Arch', Arch)
+    app.component('Download', Download)
+    app.component('LandingFooter', LandingFooter)
     app.component('SampleCell', SampleCell)
     app.component('ArchDiagram', ArchDiagram)
   },
