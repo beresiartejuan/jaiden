@@ -21,8 +21,10 @@ function num(v: number): string {
 /** One output item as a single plain-text line. */
 export function formatOutputItem(item: OutputItem): string {
   switch (item.kind) {
-    case "result":
-      return item.decimal ? `${item.text} (≈ ${item.decimal})` : item.text;
+    case "result": {
+      const base = item.decimal ? `${item.text} (≈ ${item.decimal})` : item.text;
+      return item.note ? `${base} [nota: ${item.note}]` : base;
+    }
     case "assign":
       return item.latex;
     case "numeric":
