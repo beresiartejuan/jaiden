@@ -4,6 +4,7 @@ export { exportMarkdown, importMarkdown } from "./markdown";
 export {
   titleFromPath,
   openSheetDialog,
+  openSheetPath,
   saveSheet,
   saveSheetAsDialog,
   exportMarkdownDialog,

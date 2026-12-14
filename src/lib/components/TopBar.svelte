@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
+  import RecentFiles from "./RecentFiles.svelte";
   let {
     title = $bindable(),
     dirty,
@@ -17,6 +18,16 @@
     ontheme,
     onai,
     aiOpen = false,
+    recent = [],
+    onopenrecent,
+    onclearrecent,
+    onwelcome,
+    canUndo = false,
+    canRedo = false,
+    undoLabel = null,
+    redoLabel = null,
+    onundo,
+    onredo,
   }: {
     title: string;
     dirty: boolean;
@@ -34,8 +45,36 @@
     ontheme: () => void;
     onai: () => void;
     aiOpen?: boolean;
+    recent?: string[];
+    onopenrecent: (path: string, missing: boolean) => void;
+    onclearrecent: () => void;
+    onwelcome: () => void;
+    canUndo?: boolean;
+    canRedo?: boolean;
+    /** What undo/redo would act on ("eliminar celda"), for the tooltip. */
+    undoLabel?: string | null;
+    redoLabel?: string | null;
+    onundo: () => void;
+    onredo: () => void;
   } = $props();
+
+  let menu = $state<"recent" | "help" | null>(null);
+
+  function toggle(m: "recent" | "help") {
+    menu = menu === m ? null : m;
+  }
+  function onwindowdown(e: MouseEvent) {
+    if (menu && !(e.target as HTMLElement).closest(".pop-anchor")) menu = null;
+  }
+  function onwindowkey(e: KeyboardEvent) {
+    if (e.key === "Escape" && menu) {
+      menu = null;
+      e.stopPropagation();
+    }
+  }
 </script>
+
+<svelte:window onmousedown={onwindowdown} onkeydown={onwindowkey} />
 
 <header class="bar">
   <div class="brand">
@@ -53,11 +92,23 @@
   </div>
   <div class="actions">
     <button title="Nuevo (Ctrl+N)" aria-label="Nuevo" onclick={onnew}><Icon name="new" /></button>
-    <button title="Abrir (Ctrl+O)" aria-label="Abrir" onclick={onopen}><Icon name="open" /></button>
+    <span class="pop-anchor split">
+      <button class="main" title="Abrir (Ctrl+O)" aria-label="Abrir" onclick={() => { menu = null; onopen(); }}><Icon name="open" /></button>
+      <button class="caret" title="Abrir reciente" aria-label="Abrir reciente" aria-haspopup="menu" aria-expanded={menu === "recent"} onclick={() => toggle("recent")}><Icon name="down" size={12} /></button>
+      {#if menu === "recent"}
+        <div class="pop">
+          <div class="pop-title">Abrir reciente</div>
+          <RecentFiles files={recent} onopen={(p, m) => { menu = null; onopenrecent(p, m); }} onclear={() => { menu = null; onclearrecent(); }} />
+        </div>
+      {/if}
+    </span>
     <button title="Guardar (Ctrl+S)" aria-label="Guardar" onclick={onsave}><Icon name="save" /></button>
     <button title="Guardar como (Ctrl+Shift+S)" aria-label="Guardar como" onclick={onsaveas}><Icon name="saveas" /></button>
     <button title="Exportar Markdown" aria-label="Exportar Markdown" onclick={onexport}><Icon name="export" /></button>
     <button title="Exportar PDF (Ctrl+P)" aria-label="Exportar PDF" onclick={onexportpdf}><Icon name="pdf" /></button>
+    <span class="sep"></span>
+    <button title={canUndo ? `Deshacer: ${undoLabel} (Ctrl+Z)` : "Deshacer (Ctrl+Z)"} aria-label="Deshacer" disabled={!canUndo} onclick={onundo}><Icon name="undo" /></button>
+    <button title={canRedo ? `Rehacer: ${redoLabel} (Ctrl+Shift+Z)` : "Rehacer (Ctrl+Shift+Z)"} aria-label="Rehacer" disabled={!canRedo} onclick={onredo}><Icon name="redo" /></button>
     <span class="sep"></span>
     <button class="primary" title="Ejecutar todo (Ctrl+Shift+Enter)" onclick={onrunall} disabled={running}>
       <Icon name="playall" size={16} /><span>Ejecutar todo</span>
@@ -65,6 +116,14 @@
     <span class="sep"></span>
     <button class:on={aiOpen} title="Asistente (Ctrl+Shift+A)" aria-label="Asistente" aria-pressed={aiOpen} onclick={onai}><Icon name="sparkle" /></button>
     <button title="Ajustes" aria-label="Ajustes" onclick={onsettings}><Icon name="settings" /></button>
+    <span class="pop-anchor">
+      <button class:on={menu === "help"} title="Ayuda" aria-label="Ayuda" aria-haspopup="menu" aria-expanded={menu === "help"} onclick={() => toggle("help")}><Icon name="help" /></button>
+      {#if menu === "help"}
+        <div class="pop right" role="menu">
+          <button class="mi" role="menuitem" onclick={() => { menu = null; onwelcome(); }}>Hoja de bienvenida</button>
+        </div>
+      {/if}
+    </span>
     <button title={theme === "dark" ? "Tema claro" : "Tema oscuro"} aria-label="Cambiar tema" onclick={ontheme}>
       <Icon name={theme === "dark" ? "sun" : "moon"} />
     </button>
@@ -85,6 +144,15 @@
   button { background: none; border: 0; color: var(--fg-2); height: 34px; min-width: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: background var(--t), color var(--t); }
   button:hover:not(:disabled) { background: var(--surface-3); color: var(--fg); }
   button.on { background: var(--accent-soft); color: var(--accent); }
+  .pop-anchor { position: relative; display: inline-flex; }
+  .split { align-items: center; }
+  .split .main { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+  .split .caret { min-width: 18px; width: 18px; padding: 0; border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+  .pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 6px; }
+  .pop.right { left: auto; right: 0; min-width: 190px; }
+  .pop-title { padding: 4px 10px 6px; font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .mi { width: 100%; justify-content: flex-start; padding: 0 12px; height: 32px; font-size: 13.5px; color: var(--fg); }
+  button:disabled { opacity: 0.35; cursor: default; }
   .primary { background: var(--accent); color: var(--accent-fg); padding: 0 14px; font-weight: 600; font-size: 13.5px; }
   .primary:hover:not(:disabled) { background: var(--accent-strong); color: var(--accent-fg); }
   .primary:disabled { opacity: 0.6; cursor: progress; }

@@ -113,6 +113,12 @@ pub async fn write_sheet(path: String, contents: String, compress: Option<bool>)
     write_sheet_impl(&path, &contents, compress.unwrap_or(false))
 }
 
+/// Para cada ruta, ¿existe como archivo? (Abrir reciente: atenúa los que ya no están.)
+#[tauri::command]
+pub async fn paths_exist(paths: Vec<String>) -> Vec<bool> {
+    paths.iter().map(|p| Path::new(p).is_file()).collect()
+}
+
 /// `compress`: gzip del texto (el frontend envía JSON compacto en ese caso). El Markdown nunca se comprime.
 pub fn write_sheet_impl(path: &str, contents: &str, compress: bool) -> Result<(), String> {
     if compress {

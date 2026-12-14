@@ -17,14 +17,16 @@ export interface Toast {
   id: number;
   kind: "error" | "info" | "success";
   text: string;
+  /** Optional button ("Deshacer"); clicking it runs `run` and dismisses the toast. */
+  action?: { label: string; run: () => void };
 }
 
 export const toasts = $state<Toast[]>([]);
 let nextToast = 1;
 
-export function showToast(text: string, kind: Toast["kind"] = "info", ms = 5000) {
+export function showToast(text: string, kind: Toast["kind"] = "info", ms = 5000, action?: Toast["action"]) {
   const id = nextToast++;
-  toasts.push({ id, kind, text });
+  toasts.push({ id, kind, text, action });
   setTimeout(() => dismissToast(id), ms);
 }
 

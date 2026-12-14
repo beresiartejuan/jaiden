@@ -119,6 +119,8 @@ pub struct AppConfig {
     pub compress_sheets: bool,
     pub sheet_defaults: SheetDefaults,
     pub recent_files: Vec<String>,
+    /// La hoja de bienvenida ya se mostró (primer arranque).
+    pub welcome_shown: bool,
     /// Claves que esta versión no conoce: se conservan al reescribir.
     pub extra: Map<String, Value>,
 }
@@ -132,12 +134,13 @@ impl Default for AppConfig {
             compress_sheets: true,
             sheet_defaults: SheetDefaults::default(),
             recent_files: Vec::new(),
+            welcome_shown: false,
             extra: Map::new(),
         }
     }
 }
 
-const KNOWN: [&str; 6] = ["schemaVersion", "memoryLimitMb", "theme", "compressSheets", "sheetDefaults", "recentFiles"];
+const KNOWN: [&str; 7] = ["schemaVersion", "memoryLimitMb", "theme", "compressSheets", "sheetDefaults", "recentFiles", "welcomeShown"];
 
 fn parse_limit(v: &Value) -> Option<Option<u64>> {
     if v.is_null() {
@@ -206,6 +209,12 @@ pub fn from_value(root: &Map<String, Value>) -> (AppConfig, Vec<String>) {
             None => bad.push("recentFiles".into()),
         }
     }
+    if let Some(v) = root.get("welcomeShown") {
+        match v.as_bool() {
+            Some(b) => c.welcome_shown = b,
+            None => bad.push("welcomeShown".into()),
+        }
+    }
     for (k, v) in root {
         if !KNOWN.contains(&k.as_str()) {
             c.extra.insert(k.clone(), v.clone());
@@ -226,6 +235,7 @@ impl AppConfig {
         m.insert("compressSheets".into(), json!(self.compress_sheets));
         m.insert("sheetDefaults".into(), serde_json::to_value(&self.sheet_defaults).unwrap_or_default());
         m.insert("recentFiles".into(), json!(self.recent_files));
+        m.insert("welcomeShown".into(), json!(self.welcome_shown));
         Value::Object(m)
     }
 
@@ -269,6 +279,7 @@ impl AppConfig {
                         return Err(format!("Valores inválidos: {}.", bad.join(", ")));
                     }
                 }
+                "welcomeShown" => next.welcome_shown = v.as_bool().ok_or("welcomeShown debe ser booleano.")?,
                 "recentFiles" => {
                     let a = v.as_array().ok_or("recentFiles debe ser una lista.")?;
                     next.recent_files = clean_recent(a.iter().filter_map(|x| x.as_str().map(str::to_string)));
@@ -613,6 +624,20 @@ mod tests {
         let many: Vec<String> = (0..15).map(|i| format!("/f{i}")).collect();
         c.apply_patch(&json!({"recentFiles": many})).unwrap();
         assert_eq!(c.recent_files.len(), MAX_RECENT);
+    }
+
+    #[test]
+    fn welcome_shown_defaults_false_and_roundtrips() {
+        let mut c = AppConfig::default();
+        assert!(!c.welcome_shown);
+        c.apply_patch(&json!({"welcomeShown": true})).unwrap();
+        assert!(c.welcome_shown);
+        assert!(c.apply_patch(&json!({"welcomeShown": "sí"})).is_err());
+        let (back, bad) = from_value(c.to_value().as_object().unwrap());
+        assert!(bad.is_empty() && back.welcome_shown);
+        let (inv, bad) = from_value(json!({"welcomeShown": 3}).as_object().unwrap());
+        assert_eq!(bad, vec!["welcomeShown"]);
+        assert!(!inv.welcome_shown);
     }
 
     #[test]

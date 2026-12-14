@@ -15,6 +15,7 @@ export const appConfig = $state<AppConfig & { loaded: boolean }>({
   compressSheets: true,
   sheetDefaults: defaultSheetDefaults(),
   recentFiles: [],
+  welcomeShown: true, // until the real value loads: never flash the tutorial
 });
 
 function apply(c: AppConfig) {
@@ -24,6 +25,7 @@ function apply(c: AppConfig) {
   appConfig.compressSheets = c.compressSheets;
   appConfig.sheetDefaults = { ...defaultSheetDefaults(), ...c.sheetDefaults };
   appConfig.recentFiles = c.recentFiles;
+  appConfig.welcomeShown = c.welcomeShown ?? true;
 }
 
 /** Loads the config from Rust. On failure the in-memory defaults stay (the app still works). */
@@ -57,4 +59,14 @@ export function resolveTheme(pref: ThemePref, systemDark: boolean): "dark" | "li
 export function rememberRecent(path: string): Promise<void> {
   const list = [path, ...appConfig.recentFiles.filter((p) => p !== path)].slice(0, 10);
   return updateAppConfig({ recentFiles: list }).catch(() => {});
+}
+
+/** Empties the recent-files list. */
+export function clearRecent(): Promise<void> {
+  return updateAppConfig({ recentFiles: [] }).catch(() => {});
+}
+
+/** Removes one path from the recent-files list. */
+export function forgetRecent(path: string): Promise<void> {
+  return updateAppConfig({ recentFiles: appConfig.recentFiles.filter((p) => p !== path) }).catch(() => {});
 }
