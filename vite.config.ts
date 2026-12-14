@@ -26,7 +26,11 @@ export default defineConfig(() => ({
       : undefined,
     watch: {
       // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      ignored: ["**/src-tauri/**", "**/.claude/**", "**/website/**"],
     },
+  },
+  // Vitest: only the app's tests (not agent worktrees nor the website).
+  test: {
+    include: ["src/**/*.test.ts"],
   },
 }));
