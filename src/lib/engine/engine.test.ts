@@ -380,6 +380,71 @@ describe("protected names", () => {
   });
 });
 
+describe("protection settings", () => {
+  const NO_BUILTINS: Settings = { ...DEFAULT_SETTINGS, protectBuiltins: false };
+  const SHORT: Settings = { ...DEFAULT_SETTINGS, protectShortNames: true };
+  const LIST: Settings = { ...DEFAULT_SETTINGS, protectedNames: ["g", "c"] };
+
+  it("by default blocks builtins but allows C and S as variables", async () => {
+    expect((await one("sin = 3")).kind).toBe("error");
+    expect((await one("C = 2")).kind).toBe("assign");
+    expect((await one("S = 3")).kind).toBe("assign");
+    expect((await one("C(x) = x")).message).toBe("No puedes usar 'C' como nombre: es una función de Nerdamer.");
+  });
+
+  it("protectShortNames also blocks single-letter builtins as variables", async () => {
+    expect((await one("C = 2", SHORT)).message).toBe("No puedes usar 'C' como nombre: es una función de Nerdamer.");
+    expect((await one("S = 3", SHORT)).message).toMatch(/'S'.*función de Nerdamer/);
+    expect((await one("m = 2", SHORT)).kind).toBe("assign");
+    expect((await one("sin = 3", SHORT)).message).toMatch(/'sin'/);
+  });
+
+  it("protectBuiltins false allows builtin names, which then work as variables", async () => {
+    expect((await one("sin = 3", NO_BUILTINS)).kind).toBe("assign");
+    expect((await one("sin + 1", NO_BUILTINS)).text).toBe("4");
+    expect((await one("sum = 2", NO_BUILTINS)).kind).toBe("assign");
+  });
+
+  it("protectShortNames is irrelevant when protectBuiltins is false", async () => {
+    expect((await one("C = 2", { ...SHORT, protectBuiltins: false })).kind).toBe("assign");
+  });
+
+  it("constants, the unit and Jaiden commands stay protected without protectBuiltins", async () => {
+    const off = { ...NO_BUILTINS, protectShortNames: true };
+    expect((await one("e = 2", off)).message).toMatch(/'e'.*constante/);
+    expect((await one("pi = 2", off)).message).toMatch(/'pi'.*constante/);
+    expect((await one("i = 2", off)).message).toMatch(/unidad imaginaria/);
+    expect((await one("plot = 1", off)).message).toMatch(/comando de Jaiden/);
+    expect((await one("nintegrate = 1", off)).message).toMatch(/comando de Jaiden/);
+    expect((await one("inf = 1", off)).message).toMatch(/comando de Jaiden/);
+  });
+
+  it("the user list blocks names as variables and as functions", async () => {
+    expect((await one("g = 2", LIST)).message).toBe(
+      "No puedes usar 'g' como nombre: está en tu lista de nombres protegidos (Ajustes → Nombres protegidos).",
+    );
+    expect((await one("g(x) = x^2", LIST)).message).toMatch(/'g'.*lista de nombres protegidos/);
+    expect((await one("c = 2", LIST)).message).toMatch(/'c'.*lista/);
+    expect((await one("h = 2", LIST)).kind).toBe("assign");
+  });
+
+  it("the user list also applies when protectBuiltins is false", async () => {
+    expect((await one("g = 2", { ...NO_BUILTINS, protectedNames: ["g"] })).message).toMatch(/lista de nombres protegidos/);
+    expect((await one("sin = 2", { ...NO_BUILTINS, protectedNames: ["sin"] })).message).toMatch(/lista de nombres protegidos/);
+  });
+
+  it("a name in the list is refused even if it was a user variable before", async () => {
+    expect((await one("g = 2")).kind).toBe("assign");
+    expect((await one("g = 3", LIST)).kind).toBe("error");
+    expect(await one("g", LIST)).toMatchObject({ kind: "result", text: "2" });
+  });
+
+  it("the settings reach the runner through runCell for each assignment", async () => {
+    const items = (await run("g = 1\nh = 2\nc = 3", LIST)) as any[];
+    expect(items.map((i) => i.kind)).toEqual(["error", "assign", "error"]);
+  });
+});
+
 describe("rust errors", () => {
   it("pass through untranslated", async () => {
     (integrateNumeric as any).mockRejectedValueOnce("La integral no converge");

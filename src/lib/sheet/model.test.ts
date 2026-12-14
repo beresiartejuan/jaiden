@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "../types";
-import { newCell, newCellId, newSheet, parseSheet, serializeSheet } from "./model";
+import { cleanProtectedNames, newCell, newCellId, newSheet, parseSheet, serializeSheet } from "./model";
 
 describe("newCellId / newCell / newSheet", () => {
   it("generates short unique ids", () => {
@@ -214,5 +214,69 @@ describe("parseSheet zero-cells guard", () => {
     expect(sheet.cells).toHaveLength(1);
     expect(sheet.cells[0]).toMatchObject({ type: "math", source: "" });
     expect(typeof sheet.cells[0].id).toBe("string");
+  });
+});
+
+describe("protection settings", () => {
+  const sheetWith = (settings: Record<string, unknown>) =>
+    parseSheet(JSON.stringify({ format: "jaiden", version: 1, settings, cells: [] })).settings;
+
+  it("old sheets without the new fields get the defaults", () => {
+    const s = sheetWith({ precision: 4 });
+    expect(s.protectBuiltins).toBe(true);
+    expect(s.protectShortNames).toBe(false);
+    expect(s.protectedNames).toEqual([]);
+  });
+
+  it("keeps valid booleans and a valid list", () => {
+    const s = sheetWith({ protectBuiltins: false, protectShortNames: true, protectedNames: ["g", "c"] });
+    expect(s).toMatchObject({ protectBuiltins: false, protectShortNames: true, protectedNames: ["g", "c"] });
+  });
+
+  it("falls back to the defaults for wrongly typed booleans", () => {
+    const s = sheetWith({ protectBuiltins: "no", protectShortNames: 1 });
+    expect(s.protectBuiltins).toBe(true);
+    expect(s.protectShortNames).toBe(false);
+  });
+
+  it("drops invalid entries, duplicates and non-strings from the list", () => {
+    expect(cleanProtectedNames(["g", "1x", "", "a b", "g", 3, null, "_t", "c", "é"])).toEqual(["g", "_t", "c"]);
+  });
+
+  it("keeps at most 50 names", () => {
+    const names = Array.from({ length: 60 }, (_, i) => `n${i}`);
+    const out = cleanProtectedNames(names);
+    expect(out).toHaveLength(50);
+    expect(out[0]).toBe("n0");
+    expect(out[49]).toBe("n49");
+  });
+
+  it("a non-array list gives an empty list", () => {
+    expect(cleanProtectedNames("g")).toEqual([]);
+    expect(cleanProtectedNames(undefined)).toEqual([]);
+    expect(sheetWith({ protectedNames: { a: 1 } }).protectedNames).toEqual([]);
+  });
+
+  it("does not share the default list with parsed sheets", () => {
+    const s = sheetWith({});
+    s.protectedNames.push("zz");
+    expect(DEFAULT_SETTINGS.protectedNames).toEqual([]);
+    expect(sheetWith({}).protectedNames).toEqual([]);
+  });
+
+  it("new sheets copy the app-level protected names", () => {
+    const list = ["g"];
+    const sheet = newSheet("X", { ...DEFAULT_SETTINGS, protectedNames: list });
+    expect(sheet.settings.protectedNames).toEqual(["g"]);
+    expect(sheet.settings.protectedNames).not.toBe(list);
+  });
+
+  it("round-trips the protection settings", () => {
+    const sheet = newSheet("R", { ...DEFAULT_SETTINGS, protectBuiltins: false, protectedNames: ["m", "k"] });
+    expect(parseSheet(serializeSheet(sheet)).settings).toMatchObject({
+      protectBuiltins: false,
+      protectShortNames: false,
+      protectedNames: ["m", "k"],
+    });
   });
 });

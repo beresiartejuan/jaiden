@@ -693,7 +693,7 @@
     }
     Promise.all([loadAppConfig(), refreshAiConfig()]).then(async () => {
       // The welcome sheet is still untouched: give it the user's defaults too.
-      if (!dirty && path === null) Object.assign(sheet.settings, appConfig.sheetDefaults);
+      if (!dirty && path === null) Object.assign(sheet.settings, { ...appConfig.sheetDefaults, protectedNames: [...appConfig.sheetDefaults.protectedNames] });
       try {
         for (const w of await takeConfigWarnings()) showToast(w, "info", 12000);
       } catch {

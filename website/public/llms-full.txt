@@ -955,9 +955,9 @@ pi = 3
 e = 3
 ```
 
-Jaiden te responde «'pi' es una constante reservada.» y lo mismo con `e`. Tampoco puedes asignar la unidad imaginaria (`i`, o `j` si la cambiaste en [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#unidad-imaginaria)).
+Jaiden te responde «No puedes usar 'pi' como nombre: es una constante reservada de Nerdamer.», y lo mismo con `e`. Estos nombres siempre están protegidos, como la unidad imaginaria (`i`, o `j` si la cambiaste en [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#unidad-imaginaria)) y los comandos de Jaiden (`plot`, `nintegrate`, ...).
 
-Jaiden no protege todos los nombres de funciones de Nerdamer. Por ejemplo, `sin = 3` se acepta, y después `sin + 1` da 4: la variable tapa a la función cuando la usas sin paréntesis. Elige nombres como `m`, `k` o `s0` para tus variables.
+Las funciones de Nerdamer también están protegidas por defecto. `sin = 3` da el error «No puedes usar 'sin' como nombre: es una función de Nerdamer.». Si lo desactivas en [Ajustes → Nombres protegidos](https://beresiartejuan.github.io/jaiden/guia/ajustes#nombres-protegidos), `sin = 3` se acepta, pero después `sin + 1` da 4: la variable tapa a la función cuando la usas sin paréntesis. Por eso conviene dejarlo activo. Elige nombres como `m`, `k` o `s0` para tus variables, y añade a tu lista los que quieras reservar, como `g`.
 
 ### Variables que ya tienen valor
 
@@ -1724,6 +1724,28 @@ El botón **Usar como predeterminado** (al final de la sección de cálculo) gua
 
 Ojo: **Restablecer** dentro de una hoja vuelve a los valores de fábrica, no a tus predeterminados.
 
+### Nombres protegidos
+Algunos nombres no se pueden asignar, porque taparían una función o una constante que usas después. Estos ajustes controlan cuáles:
+
+| Ajuste | Por defecto | Descripción |
+| --- | --- | --- |
+| Proteger funciones de Nerdamer | Sí | Bloquea los nombres de las funciones de Nerdamer (`sin`, `diff`, `integrate`, ...) como variables y como funciones. Evita escribir cosas como `sin = 3`, que rompen los cálculos siguientes. |
+| Proteger también letras sueltas (C, S) | No | Nerdamer usa `C` y `S` en las integrales de Fresnel. Por defecto puedes usarlas como variables, por ejemplo `C` como constante de integración. Actívalo para bloquearlas también. Solo tiene efecto si la protección de funciones está activa. |
+| Tu lista | Vacía | Nombres extra que no puedes asignar, por ejemplo `g` o `c`. Hasta 50. |
+
+Escribe un nombre en **Tu lista** y pulsa **Enter** o **Añadir**; la **×** de cada nombre lo quita. Solo se admiten identificadores: empiezan por letra o guion bajo y siguen con letras, números o guion bajo. La lista se aplica aunque desactives la protección de funciones.
+
+```nerdamer
+# con g en tu lista
+g = 9.8
+```
+
+Jaiden responde «No puedes usar 'g' como nombre: está en tu lista de nombres protegidos (Ajustes → Nombres protegidos).»
+
+Estos nombres están **siempre protegidos**, sin opción para desactivarlos: la unidad imaginaria actual, `e`, `pi`, las constantes reservadas de Nerdamer y los comandos de Jaiden (`plot`, `plot3d`, `nintegrate`, `inf`, `infinity`).
+
+Los nombres protegidos son un ajuste **de la hoja**. **Usar como predeterminado** los guarda también para las hojas nuevas, y **Restablecer** vuelve a los de fábrica (la lista queda vacía).
+
 ### Gráficos
 | Ajuste | Por defecto | Descripción |
 | --- | --- | --- |
@@ -2110,6 +2132,8 @@ En macOS, Ctrl equivale a ⌘.
 | Ctrl+S | Guardar |
 | Ctrl+Shift+S | Guardar como |
 | Ctrl+P | Exportar a PDF |
+| Ctrl+Z | Deshacer un cambio de la hoja (añadir, borrar, mover, duplicar celdas, texto, título). Dentro de una celda deshace la escritura de esa celda |
+| Ctrl+Shift+Z o Ctrl+Y | Rehacer |
 | Ctrl+Shift+Enter | Ejecutar toda la hoja (reinicia el estado) |
 
 ### Celdas de cálculo

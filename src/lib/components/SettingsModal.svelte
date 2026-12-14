@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
-  import { DEFAULT_SETTINGS, type Settings, type ThemePref } from "../types";
+  import { DEFAULT_SETTINGS, MAX_PROTECTED_NAMES, PROTECTED_NAME_RE, type Settings, type ThemePref } from "../types";
   import { appConfig, updateAppConfig } from "../appConfig.svelte";
   import Modal from "./Modal.svelte";
   import AiSettings from "./AiSettings.svelte";
@@ -89,8 +89,9 @@
 
   function reset() {
     const keepTheme = settings.theme;
-    Object.assign(settings, DEFAULT_SETTINGS, { theme: keepTheme });
+    Object.assign(settings, DEFAULT_SETTINGS, { theme: keepTheme, protectedNames: [] });
     unitText = DEFAULT_SETTINGS.imaginaryUnit;
+    nameText = "";
     onchange();
   }
   const UNIT_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -104,6 +105,34 @@
     settings.imaginaryUnit = v;
     onchange();
   }
+  // ---------- Nombres protegidos ----------
+  let nameText = $state("");
+  const nameError = $derived.by(() => {
+    const v = nameText.trim();
+    if (v === "") return "";
+    if (!PROTECTED_NAME_RE.test(v)) return "Debe empezar con una letra o guion bajo y usar solo letras, números o guion bajo.";
+    if (settings.protectedNames.includes(v)) return "Ya está en la lista.";
+    if (settings.protectedNames.length >= MAX_PROTECTED_NAMES) return `Máximo ${MAX_PROTECTED_NAMES} nombres.`;
+    return "";
+  });
+  // Always assign a new array (never push): the defaults share their array with DEFAULT_SETTINGS.
+  function addName() {
+    const v = nameText.trim();
+    if (v === "" || nameError) return;
+    settings.protectedNames = [...settings.protectedNames, v];
+    nameText = "";
+    onchange();
+  }
+  function removeName(name: string) {
+    settings.protectedNames = settings.protectedNames.filter((n) => n !== name);
+    onchange();
+  }
+  function onNameKey(e: KeyboardEvent) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    addName();
+  }
+
   function num(key: "precision" | "plotSamples" | "plotXMin" | "plotXMax", e: Event) {
     const v = (e.currentTarget as HTMLInputElement).valueAsNumber;
     if (!Number.isFinite(v)) return;
@@ -165,10 +194,49 @@
     <input class="num" type="number" value={settings.plotXMax} onchange={(e) => num("plotXMax", e)} />
   </label>
 
+  <div class="grp">Nombres protegidos</div>
+  <label class="row">
+    <span class="lbl"><b>Proteger funciones de Nerdamer</b><small>Evita escribir cosas como <code>sin = 3</code>, que rompen los cálculos siguientes.</small></span>
+    <input class="sw" type="checkbox" bind:checked={settings.protectBuiltins} onchange={onchange} />
+  </label>
+  <label class="row">
+    <span class="lbl"><b>Proteger también letras sueltas (C, S)</b><small>Nerdamer las usa para las integrales de Fresnel. Desactivado, puedes usar <code>C</code> como constante de integración.</small></span>
+    <input class="sw" type="checkbox" bind:checked={settings.protectShortNames} onchange={onchange} disabled={!settings.protectBuiltins} />
+  </label>
+  <div class="names">
+    <span class="lbl">
+      <b>Tu lista</b>
+      <small>Otros nombres que no puedes asignar, como <code>g</code> o <code>c</code>. Se aplica aunque desactives lo de arriba.</small>
+    </span>
+    <div class="add">
+      <input
+        class="num grow"
+        class:bad={!!nameError}
+        type="text"
+        maxlength="32"
+        spellcheck="false"
+        placeholder="nombre"
+        aria-label="Nombre a proteger"
+        aria-invalid={!!nameError}
+        bind:value={nameText}
+        onkeydown={onNameKey}
+      />
+      <button class="btn" disabled={nameText.trim() === "" || !!nameError} onclick={addName}>Añadir</button>
+    </div>
+    {#if nameError}<small class="err">{nameError}</small>{/if}
+    <ul class="tags">
+      {#each settings.protectedNames as n (n)}
+        <li class="tag"><code>{n}</code><button class="x" aria-label="Quitar {n}" onclick={() => removeName(n)}>×</button></li>
+      {:else}
+        <li class="none">Ninguno todavía.</li>
+      {/each}
+    </ul>
+  </div>
+
   <div class="row">
     <span class="lbl">
       <b>Usar como predeterminado para hojas nuevas</b>
-      <small>Guarda los ajustes de cálculo y gráficos de arriba como punto de partida de cada hoja nueva (no cambia las hojas existentes).</small>
+      <small>Guarda los ajustes de cálculo, nombres protegidos y gráficos de arriba como punto de partida de cada hoja nueva (no cambia las hojas existentes).</small>
     </span>
     <button class="btn" onclick={useAsDefault}>Usar como predeterminado</button>
   </div>
@@ -301,4 +369,15 @@
   .status small.err { color: var(--danger, #e5484d); }
   code { font-family: var(--font-mono); font-size: 12px; }
   .sw:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .names { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .names > small.err { color: var(--danger, #e5484d); font-size: 12.5px; }
+  .add { display: flex; gap: 8px; }
+  .grow { flex: 1; width: auto; min-width: 0; text-align: left; }
+  .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { display: inline-flex; align-items: center; gap: 2px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 999px; padding: 2px 4px 2px 10px; }
+  .tag code { font-size: 12px; }
+  .tag .x { border: 0; background: none; color: var(--muted); font-size: 15px; line-height: 1; padding: 2px 6px; border-radius: 999px; cursor: pointer; }
+  .tag .x:hover { color: var(--fg-2); background: var(--surface-3); }
+  .none { color: var(--muted); font-size: 12.5px; }
 </style>

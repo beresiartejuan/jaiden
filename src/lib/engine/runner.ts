@@ -95,12 +95,16 @@ export function nerdamerFunctions(): Set<string> {
   return builtinFunctions;
 }
 
+/** The settings that decide which names are protected. */
+export type ProtectSettings = Pick<Settings, "protectBuiltins" | "protectShortNames" | "protectedNames">;
+
 /**
  * Why `name` cannot be assigned (`name = ...` or `name(x) = ...`), or null if it is free.
- * Single-letter names (nerdamer's Fresnel `S` and `C`) are allowed as variables: they are
- * too common as constants (C of integration) to forbid.
+ * The unit, the constants and the Jaiden commands are always protected. Nerdamer builtins are
+ * protected when `protectBuiltins` is on; single-letter builtins (Fresnel's `C` and `S`) are then
+ * allowed as variables unless `protectShortNames` is on. `protectedNames` is the user's own list.
  */
-export function protectedNameProblem(name: string, kind: "var" | "func"): string | null {
+export function protectedNameProblem(name: string, kind: "var" | "func", s: ProtectSettings): string | null {
   if (name === currentUnit) {
     return `No puedes usar '${name}' como nombre: es una constante reservada de Nerdamer (la unidad imaginaria).`;
   }
@@ -110,8 +114,12 @@ export function protectedNameProblem(name: string, kind: "var" | "func"): string
   if (JAIDEN_NAMES.includes(name)) {
     return `No puedes usar '${name}' como nombre: es un comando de Jaiden.`;
   }
-  if (nerdamerFunctions().has(name) && !(kind === "var" && name.length === 1)) {
-    return `No puedes usar '${name}' como nombre: es una función de Nerdamer.`;
+  if (s.protectBuiltins && nerdamerFunctions().has(name)) {
+    const shortVariable = kind === "var" && name.length === 1 && !s.protectShortNames;
+    if (!shortVariable) return `No puedes usar '${name}' como nombre: es una función de Nerdamer.`;
+  }
+  if (s.protectedNames.includes(name)) {
+    return `No puedes usar '${name}' como nombre: está en tu lista de nombres protegidos (Ajustes → Nombres protegidos).`;
   }
   return null;
 }
@@ -275,8 +283,12 @@ export function createRunner(backend: RustBackend): Runner {
     return notices;
   }
 
-  function runAssign(line: number, a: NonNullable<ReturnType<typeof parseAssignment>>): OutputItem {
-    const problem = protectedNameProblem(a.name, a.type);
+  function runAssign(
+    line: number,
+    a: NonNullable<ReturnType<typeof parseAssignment>>,
+    settings: Settings,
+  ): OutputItem {
+    const problem = protectedNameProblem(a.name, a.type, settings);
     if (problem) throw new UserError(problem);
     if (a.type === "var") {
       const r = N(a.rhs);
@@ -458,7 +470,7 @@ export function createRunner(backend: RustBackend): Runner {
         if (plotArgs !== null) items.push(await runPlot(line, plotArgs, settings));
         else if (plot3Args !== null) items.push(await runPlot3D(line, plot3Args, settings));
         else if (nintArgs !== null) items.push(await runNIntegrate(line, nintArgs));
-        else if (assign) items.push(runAssign(line, assign));
+        else if (assign) items.push(runAssign(line, assign, settings));
         else items.push(...runExpression(line, text, settings));
       } catch (e) {
         items.push({ kind: "error", line, message: translateError(e) });

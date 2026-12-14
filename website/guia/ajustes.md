@@ -38,6 +38,29 @@ El botón **Usar como predeterminado** (al final de la sección de cálculo) gua
 
 Ojo: **Restablecer** dentro de una hoja vuelve a los valores de fábrica, no a tus predeterminados.
 
+## Nombres protegidos {#nombres-protegidos}
+
+Algunos nombres no se pueden asignar, porque taparían una función o una constante que usas después. Estos ajustes controlan cuáles:
+
+| Ajuste | Por defecto | Descripción |
+| --- | --- | --- |
+| Proteger funciones de Nerdamer | Sí | Bloquea los nombres de las funciones de Nerdamer (`sin`, `diff`, `integrate`, ...) como variables y como funciones. Evita escribir cosas como `sin = 3`, que rompen los cálculos siguientes. |
+| Proteger también letras sueltas (C, S) | No | Nerdamer usa `C` y `S` en las integrales de Fresnel. Por defecto puedes usarlas como variables, por ejemplo `C` como constante de integración. Actívalo para bloquearlas también. Solo tiene efecto si la protección de funciones está activa. |
+| Tu lista | Vacía | Nombres extra que no puedes asignar, por ejemplo `g` o `c`. Hasta 50. |
+
+Escribe un nombre en **Tu lista** y pulsa **Enter** o **Añadir**; la **×** de cada nombre lo quita. Solo se admiten identificadores: empiezan por letra o guion bajo y siguen con letras, números o guion bajo. La lista se aplica aunque desactives la protección de funciones.
+
+```nerdamer
+# con g en tu lista
+g = 9.8
+```
+
+Jaiden responde «No puedes usar 'g' como nombre: está en tu lista de nombres protegidos (Ajustes → Nombres protegidos).»
+
+Estos nombres están **siempre protegidos**, sin opción para desactivarlos: la unidad imaginaria actual, `e`, `pi`, las constantes reservadas de Nerdamer y los comandos de Jaiden (`plot`, `plot3d`, `nintegrate`, `inf`, `infinity`).
+
+Los nombres protegidos son un ajuste **de la hoja**. **Usar como predeterminado** los guarda también para las hojas nuevas, y **Restablecer** vuelve a los de fábrica (la lista queda vacía).
+
 ## Gráficos {#graficos}
 
 | Ajuste | Por defecto | Descripción |

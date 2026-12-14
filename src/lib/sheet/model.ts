@@ -1,5 +1,5 @@
 // Sheet model: creation, JSON (.jaiden) serialization and validation.
-import { DEFAULT_SETTINGS } from "../types";
+import { DEFAULT_SETTINGS, MAX_PROTECTED_NAMES, PROTECTED_NAME_RE } from "../types";
 import type { Cell, CellType, Settings, Sheet, SheetDefaults } from "../types";
 
 const DEFAULT_TITLE = "Sin título";
@@ -20,7 +20,7 @@ export function makeSheet(title: string, cells: Cell[], defaults?: Partial<Sheet
     format: FORMAT,
     version: VERSION,
     title,
-    settings: { ...DEFAULT_SETTINGS, ...defaults },
+    settings: { ...DEFAULT_SETTINGS, ...defaults, protectedNames: [...(defaults?.protectedNames ?? [])] },
     cells: cells.length > 0 ? cells : [newCell("math")],
   };
 }
@@ -70,14 +70,35 @@ export function parseSheet(text: string): Sheet {
   return { format: FORMAT, version: VERSION, title, settings, cells };
 }
 
+/**
+ * The user's protected names: valid identifiers, no duplicates, at most MAX_PROTECTED_NAMES.
+ * Invalid entries are dropped; a non-array gives an empty list.
+ */
+export function cleanProtectedNames(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (out.length >= MAX_PROTECTED_NAMES) break;
+    if (typeof item !== "string" || !PROTECTED_NAME_RE.test(item) || seen.has(item)) continue;
+    seen.add(item);
+    out.push(item);
+  }
+  return out;
+}
+
 /** Merges stored settings over the defaults, ignoring unknown keys and wrongly typed values. */
 function mergeSettings(raw: unknown): Settings {
-  const out: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+  const out: Record<string, unknown> = { ...DEFAULT_SETTINGS, protectedNames: [] };
   if (!isRecord(raw)) return out as unknown as Settings;
 
   const defaults = DEFAULT_SETTINGS as unknown as Record<string, unknown>;
   for (const key of Object.keys(defaults)) {
     const value = raw[key];
+    if (key === "protectedNames") {
+      out[key] = cleanProtectedNames(value);
+      continue;
+    }
     const expected = defaults[key];
     if (typeof value !== typeof expected) continue;
     if (typeof value === "number" && !Number.isFinite(value)) continue;

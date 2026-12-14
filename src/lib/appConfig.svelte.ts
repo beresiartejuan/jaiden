@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, type AppConfig, type SheetDefaults, type ThemePref } 
 
 export function defaultSheetDefaults(): SheetDefaults {
   const { theme: _theme, ...rest } = DEFAULT_SETTINGS;
-  return rest;
+  return { ...rest, protectedNames: [...rest.protectedNames] };
 }
 
 export const appConfig = $state<AppConfig & { loaded: boolean }>({

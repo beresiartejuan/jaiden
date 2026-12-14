@@ -23,6 +23,8 @@ pub const DEFAULT_LIMIT_MB: u64 = 1024;
 /// RAM mínima para aplicar el límite por defecto (límite + 512 MB para el sistema).
 pub const DEFAULT_LIMIT_MIN_RAM_MB: u64 = DEFAULT_LIMIT_MB + 512;
 pub const MAX_RECENT: usize = 10;
+/// Máximo de nombres en `sheetDefaults.protectedNames` (igual que en el frontend).
+pub const MAX_PROTECTED_NAMES: usize = 50;
 
 // ---------------------------------------------------------------- avisos pendientes
 
@@ -51,6 +53,9 @@ pub struct SheetDefaults {
     pub plot_x_max: f64,
     pub auto_run: bool,
     pub imaginary_unit: String,
+    pub protect_builtins: bool,
+    pub protect_short_names: bool,
+    pub protected_names: Vec<String>,
 }
 
 impl Default for SheetDefaults {
@@ -63,6 +68,9 @@ impl Default for SheetDefaults {
             plot_x_max: 10.0,
             auto_run: false,
             imaginary_unit: "i".into(),
+            protect_builtins: true,
+            protect_short_names: false,
+            protected_names: Vec::new(),
         }
     }
 }
@@ -72,6 +80,36 @@ fn valid_unit(s: &str) -> bool {
     matches!(it.next(), Some(c) if c.is_ascii_alphabetic())
         && s.len() <= 16
         && it.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Identificador válido para `protectedNames` (mismo criterio que el motor: `^[A-Za-z_][A-Za-z0-9_]*$`).
+fn valid_name(s: &str) -> bool {
+    let mut it = s.chars();
+    matches!(it.next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
+        && it.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Limpia la lista de nombres protegidos: descarta los inválidos, quita duplicados y corta en
+/// `MAX_PROTECTED_NAMES`. Devuelve la lista y si algo se descartó (para avisar).
+fn clean_names(items: &[Value]) -> (Vec<String>, bool) {
+    let mut out: Vec<String> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut dropped = false;
+    for item in items {
+        match item.as_str() {
+            Some(s) if valid_name(s) => {
+                if seen.insert(s) {
+                    if out.len() < MAX_PROTECTED_NAMES {
+                        out.push(s.to_string());
+                    } else {
+                        dropped = true;
+                    }
+                }
+            }
+            _ => dropped = true,
+        }
+    }
+    (out, dropped)
 }
 
 fn as_int_in(v: &Value, lo: u64, hi: u64) -> Option<u32> {
@@ -89,6 +127,19 @@ impl SheetDefaults {
         let mut bad = Vec::new();
         for (k, v) in src {
             let ok = match k.as_str() {
+                "protectBuiltins" => v.as_bool().map(|b| self.protect_builtins = b).is_some(),
+                "protectShortNames" => v.as_bool().map(|b| self.protect_short_names = b).is_some(),
+                "protectedNames" => match v.as_array() {
+                    Some(items) => {
+                        let (names, dropped) = clean_names(items);
+                        self.protected_names = names;
+                        if dropped {
+                            bad.push(format!("sheetDefaults.{k}"));
+                        }
+                        true
+                    }
+                    None => false,
+                },
                 "showDecimal" => v.as_bool().map(|b| self.show_decimal = b).is_some(),
                 "autoRun" => v.as_bool().map(|b| self.auto_run = b).is_some(),
                 "precision" => as_int_in(v, 1, 50).map(|n| self.precision = n).is_some(),
@@ -624,6 +675,84 @@ mod tests {
         let many: Vec<String> = (0..15).map(|i| format!("/f{i}")).collect();
         c.apply_patch(&json!({"recentFiles": many})).unwrap();
         assert_eq!(c.recent_files.len(), MAX_RECENT);
+    }
+
+    #[test]
+    fn protection_defaults_and_camel_case_keys() {
+        let c = AppConfig::default();
+        assert!(c.sheet_defaults.protect_builtins);
+        assert!(!c.sheet_defaults.protect_short_names);
+        assert!(c.sheet_defaults.protected_names.is_empty());
+        let v = c.to_value();
+        assert_eq!(v["sheetDefaults"]["protectBuiltins"], true);
+        assert_eq!(v["sheetDefaults"]["protectShortNames"], false);
+        assert_eq!(v["sheetDefaults"]["protectedNames"], json!([]));
+    }
+
+    #[test]
+    fn protection_valid_values_are_kept_and_deduped() {
+        let root = parse_root(
+            r#"{"sheetDefaults":{"protectBuiltins":false,"protectShortNames":true,
+                "protectedNames":["g","c","g","_t","a1"]}}"#,
+        )
+        .unwrap();
+        let (c, bad) = from_value(&root);
+        assert!(bad.is_empty(), "{bad:?}");
+        assert!(!c.sheet_defaults.protect_builtins);
+        assert!(c.sheet_defaults.protect_short_names);
+        assert_eq!(c.sheet_defaults.protected_names, vec!["g", "c", "_t", "a1"]);
+        // Roundtrip through the file format.
+        let (back, bad) = from_value(c.to_value().as_object().unwrap());
+        assert!(bad.is_empty());
+        assert_eq!(back.sheet_defaults, c.sheet_defaults);
+    }
+
+    #[test]
+    fn protection_invalid_values_fall_back_and_are_reported() {
+        let root = parse_root(
+            r#"{"sheetDefaults":{"protectBuiltins":"no","protectShortNames":1,"protectedNames":"g"}}"#,
+        )
+        .unwrap();
+        let (c, bad) = from_value(&root);
+        assert!(c.sheet_defaults.protect_builtins);
+        assert!(!c.sheet_defaults.protect_short_names);
+        assert!(c.sheet_defaults.protected_names.is_empty());
+        for f in ["sheetDefaults.protectBuiltins", "sheetDefaults.protectShortNames", "sheetDefaults.protectedNames"] {
+            assert!(bad.contains(&f.to_string()), "{f} en {bad:?}");
+        }
+    }
+
+    #[test]
+    fn protection_list_drops_invalid_entries_and_caps_length() {
+        let root = parse_root(r#"{"sheetDefaults":{"protectedNames":["g","1x",5,"","a b","c"]}}"#).unwrap();
+        let (c, bad) = from_value(&root);
+        assert_eq!(c.sheet_defaults.protected_names, vec!["g", "c"]);
+        assert!(bad.contains(&"sheetDefaults.protectedNames".to_string()), "{bad:?}");
+
+        let many: Vec<String> = (0..60).map(|i| format!("n{i}")).collect();
+        let mut d = SheetDefaults::default();
+        let bad = d.merge(json!({ "protectedNames": many }).as_object().unwrap());
+        assert_eq!(d.protected_names.len(), MAX_PROTECTED_NAMES);
+        assert_eq!(d.protected_names[0], "n0");
+        assert_eq!(bad, vec!["sheetDefaults.protectedNames"]);
+
+        // Un máximo exacto y sin duplicados no es un aviso.
+        let exact: Vec<String> = (0..MAX_PROTECTED_NAMES).map(|i| format!("n{i}")).collect();
+        let mut d = SheetDefaults::default();
+        assert!(d.merge(json!({ "protectedNames": exact }).as_object().unwrap()).is_empty());
+        assert_eq!(d.protected_names.len(), MAX_PROTECTED_NAMES);
+    }
+
+    #[test]
+    fn protection_patch_applies_and_rejects_bad_types() {
+        let mut c = AppConfig::default();
+        c.apply_patch(&json!({"sheetDefaults":{"protectedNames":["m","k"],"protectBuiltins":false}})).unwrap();
+        assert_eq!(c.sheet_defaults.protected_names, vec!["m", "k"]);
+        assert!(!c.sheet_defaults.protect_builtins);
+        assert_eq!(c.sheet_defaults.plot_samples, 1000, "el resto se conserva");
+        assert!(c.apply_patch(&json!({"sheetDefaults":{"protectBuiltins":"sí"}})).is_err());
+        assert!(c.apply_patch(&json!({"sheetDefaults":{"protectedNames":"x"}})).is_err());
+        assert_eq!(c.sheet_defaults.protected_names, vec!["m", "k"]);
     }
 
     #[test]

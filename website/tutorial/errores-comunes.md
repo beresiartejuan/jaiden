@@ -80,9 +80,9 @@ pi = 3
 e = 3
 ```
 
-Jaiden te responde «'pi' es una constante reservada.» y lo mismo con `e`. Tampoco puedes asignar la unidad imaginaria (`i`, o `j` si la cambiaste en [Ajustes](/guia/ajustes#unidad-imaginaria)).
+Jaiden te responde «No puedes usar 'pi' como nombre: es una constante reservada de Nerdamer.», y lo mismo con `e`. Estos nombres siempre están protegidos, como la unidad imaginaria (`i`, o `j` si la cambiaste en [Ajustes](/guia/ajustes#unidad-imaginaria)) y los comandos de Jaiden (`plot`, `nintegrate`, ...).
 
-Jaiden no protege todos los nombres de funciones de Nerdamer. Por ejemplo, `sin = 3` se acepta, y después `sin + 1` da 4: la variable tapa a la función cuando la usas sin paréntesis. Elige nombres como `m`, `k` o `s0` para tus variables.
+Las funciones de Nerdamer también están protegidas por defecto. `sin = 3` da el error «No puedes usar 'sin' como nombre: es una función de Nerdamer.». Si lo desactivas en [Ajustes → Nombres protegidos](/guia/ajustes#nombres-protegidos), `sin = 3` se acepta, pero después `sin + 1` da 4: la variable tapa a la función cuando la usas sin paréntesis. Por eso conviene dejarlo activo. Elige nombres como `m`, `k` o `s0` para tus variables, y añade a tu lista los que quieras reservar, como `g`.
 
 ## Variables que ya tienen valor
 

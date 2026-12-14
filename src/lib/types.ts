@@ -15,8 +15,20 @@ export interface Settings {
   autoRun: boolean;
   /** Symbol for the imaginary unit √-1 (default "i"; "j" is common in engineering). */
   imaginaryUnit: string;
+  /** Block Nerdamer builtin function names (sin, diff, ...) as variable or function names. */
+  protectBuiltins: boolean;
+  /** Also block single-letter builtins (C, S) as variables. Only applies when protectBuiltins is on. */
+  protectShortNames: boolean;
+  /** User list of extra names that cannot be assigned. */
+  protectedNames: string[];
   theme: "dark" | "light";
 }
+
+/** Maximum length of Settings.protectedNames. */
+export const MAX_PROTECTED_NAMES = 50;
+
+/** A valid name for protectedNames (same identifier rule as the engine). */
+export const PROTECTED_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 export const DEFAULT_SETTINGS: Settings = {
   showDecimal: true,
@@ -26,6 +38,9 @@ export const DEFAULT_SETTINGS: Settings = {
   plotXMax: 10,
   autoRun: false,
   imaginaryUnit: "i",
+  protectBuiltins: true,
+  protectShortNames: false,
+  protectedNames: [],
   theme: "dark",
 };
 

@@ -47,12 +47,25 @@ nativas de Nerdamer y se usan tal cual.
 Las celdas se ejecutan en orden y comparten estado (variables y funciones).
 "Ejecutar todo" reinicia el estado de Nerdamer antes de empezar.
 
-**Nombres protegidos.** `nombre = ...` y `nombre(x) = ...` se rechazan si `nombre` es una función
-de Nerdamer (lista leída en tiempo de ejecución con `nerdamer.functions().system`), una constante
-reservada (`nerdamer.isReserved`: `e`, `pi`, la unidad imaginaria actual) o un comando de Jaiden
-(`plot`, `plot3d`, `nintegrate`, `inf`, `infinity`). Mensaje: "No puedes usar 'sin' como nombre: es
-una función de Nerdamer." Excepción: los nombres de una letra (`C`, `S`, que Nerdamer usa para las
-integrales de Fresnel) se permiten como variables.
+**Nombres protegidos.** `nombre = ...` y `nombre(x) = ...` se rechazan según
+`protectedNameProblem(name, kind, settings)` (`engine/runner.ts`, que recibe los ajustes desde
+`runCell`):
+
+- Siempre: la unidad imaginaria actual, las constantes de Nerdamer (`nerdamer.isReserved`, `e`,
+  `pi`) y los comandos de Jaiden (`plot`, `plot3d`, `nintegrate`, `inf`, `infinity`).
+- Si `protectBuiltins` (default `true`): las funciones de Nerdamer (lista leída en tiempo de
+  ejecución con `nerdamer.functions().system`). Mensaje: "No puedes usar 'sin' como nombre: es una
+  función de Nerdamer." Como variable, los nombres de una letra (`C`, `S`, que Nerdamer usa para las
+  integrales de Fresnel) se permiten, salvo que `protectShortNames` (default `false`) lo prohíba.
+  `protectShortNames` no tiene efecto si `protectBuiltins` es `false`.
+- Siempre que esté en `protectedNames`: "No puedes usar 'g' como nombre: está en tu lista de nombres
+  protegidos (Ajustes → Nombres protegidos)." Se comprueba al final, así que los mensajes anteriores
+  no cambian.
+
+En la hoja (`sheet/model.ts → cleanProtectedNames`) la lista se limpia al cargar: solo identificadores
+válidos (`/^[A-Za-z_][A-Za-z0-9_]*$/`), sin duplicados y como máximo 50; lo demás se descarta. En
+`config.json → sheetDefaults` (Rust, `SheetDefaults::merge`) las entradas inválidas también se
+descartan y se avisa; un valor que no es lista se ignora y se avisa.
 
 **Errores en español.** `engine/errors.ts` traduce los mensajes de Nerdamer con una tabla de
 expresiones regulares (`ERROR_RULES`) sobre las plantillas del catálogo inglés de Nerdamer
@@ -221,6 +234,9 @@ interface Settings {
   imaginaryUnit: string;     // símbolo de √−1 (default "i"); se aplica con
                              // nerdamer.classes.instance.Parser.setImaginary
                              // (NO importar 'nerdamer/parser': es otra instancia)
+  protectBuiltins: boolean;  // proteger los nombres de funciones de Nerdamer (default true)
+  protectShortNames: boolean; // además, C y S como variables; solo si protectBuiltins (default false)
+  protectedNames: string[];  // lista del usuario de nombres protegidos (default []; máx. 50)
   theme: "dark" | "light";    // se lee/escribe por compatibilidad de archivo, pero se IGNORA al mostrar:
                              // el tema es de la aplicación (ver "Configuración de la aplicación")
 }
@@ -242,7 +258,8 @@ Rust (`src-tauri/src/config.rs`); el frontend la carga al arrancar en `src/lib/a
   "compressSheets": true,       // .jaiden en gzip
   "sheetDefaults": {            // Settings menos theme
     "showDecimal": true, "precision": 10, "plotSamples": 1000,
-    "plotXMin": -10, "plotXMax": 10, "autoRun": false, "imaginaryUnit": "i"
+    "plotXMin": -10, "plotXMax": 10, "autoRun": false, "imaginaryUnit": "i",
+    "protectBuiltins": true, "protectShortNames": false, "protectedNames": []
   },
   "recentFiles": [],            // máx. 10 rutas, la más reciente primero
   "welcomeShown": false         // ya se mostró la hoja de bienvenida
