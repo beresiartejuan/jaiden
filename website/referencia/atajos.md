@@ -40,6 +40,15 @@ En macOS, <kbd>Ctrl</kbd> equivale a <kbd>⌘</kbd>.
 | Arrastrar | Mover |
 | Doble clic | Restablecer vista |
 
+## Asistente de IA
+
+| Atajo | Acción |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> | Abre o cierra el [asistente](/guia/asistente) |
+| <kbd>Enter</kbd> (en el campo de mensaje) | Envía la pregunta |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd> (en el campo de mensaje) | Nueva línea |
+| <kbd>Esc</kbd> (en el campo de mensaje) | Devuelve el foco a la hoja |
+
 ## Barra superior
 
 Los botones tienen sus atajos en la descripción emergente. **Exportar Markdown** y **Ajustes** no tienen atajo de teclado.

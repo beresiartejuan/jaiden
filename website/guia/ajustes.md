@@ -74,3 +74,7 @@ Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la 
 - Si quitas el límite, también se necesita reiniciar: Jaiden se relanza en un scope sin límite.
 - Si falta `systemd-run` o `systemctl --user` no funciona, Jaiden arranca normalmente y el diálogo muestra el motivo. En macOS y Windows el control aparece deshabilitado («No disponible en este sistema»).
 - El límite vale para toda la aplicación, no por hoja.
+
+## Asistente de IA
+
+También está en **Ajustes**, al final del diálogo, en la sección **Asistente de IA**. Aquí eliges el servicio de IA que usa el [asistente](/guia/asistente), guardas sus perfiles y su llave de API. Es un ajuste de la **aplicación**: no se guarda en la hoja. Cómo configurarlo, paso a paso, está en [Conectar un servicio de IA](/guia/asistente-configuracion).

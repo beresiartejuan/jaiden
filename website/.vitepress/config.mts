@@ -53,6 +53,8 @@ export default defineConfig({
             { text: 'Sintaxis', link: '/guia/sintaxis' },
             { text: 'Gráficos', link: '/guia/graficos' },
             { text: 'Hojas y exportación', link: '/guia/hojas-y-exportacion' },
+            { text: 'Asistente de IA', link: '/guia/asistente' },
+            { text: 'Conectar un servicio de IA', link: '/guia/asistente-configuracion' },
             { text: 'Ajustes', link: '/guia/ajustes' },
           ],
         },

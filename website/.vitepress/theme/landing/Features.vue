@@ -9,6 +9,7 @@ const items = [
   { t: 'Integración numérica', d: 'Cuando la integral no tiene forma cerrada, nintegrate usa cuadratura adaptativa, incluso con límites infinitos.', l: '/guia/sintaxis#integrales-numericas', p: 'M4 17c4 0 4-10 8-10s4 10 8 10M4 20h16' },
   { t: 'Hojas .jaiden', d: 'Archivos JSON simples y legibles con celdas de texto y de cálculo. Fáciles de versionar con Git.', l: '/referencia/formato-jaiden', p: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6' },
   { t: 'Markdown y PDF', d: 'Exporta con fórmulas en LaTeX y gráficos como PNG, o genera un PDF listo para compartir. También importa Markdown.', l: '/guia/hojas-y-exportacion', p: 'M12 3v12m0 0l-4-4m4 4l4-4M4 20h16' },
+  { t: 'Asistente de IA', d: 'Un chat lateral que lee tu hoja, explica resultados y propone celdas que tú decides insertar. Funciona con OpenRouter, Ollama o cualquier API compatible. Nunca ejecuta nada.', l: '/guia/asistente', p: 'M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9zM19 15l.7 2.1 2.1.7-2.1.7L19 20.6l-.7-2.1-2.1-.7 2.1-.7z' },
   { t: 'Unidad imaginaria a tu gusto', d: 'Usa i, j o el símbolo que prefieras para √−1. Ideal si vienes de ingeniería eléctrica.', l: '/guia/ajustes#unidad-imaginaria', p: 'M10 4v10a3 3 0 0 1-6 0M14 8h6M17 5v6' },
   { t: 'Límite de memoria', d: 'En Linux ponle un tope de RAM a toda la aplicación con cgroups de systemd y mira el uso en vivo.', l: '/guia/ajustes#limite-de-memoria', p: 'M5 7h14v10H5zM9 7V4M15 7V4M9 20v-3M15 20v-3' },
   { t: 'Código abierto', d: 'Licenciado bajo GPL-3.0-or-later. Léelo, modifícalo y contribuye en GitHub.', l: '/desarrollo/contribuir', p: 'M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12' },
@@ -56,7 +57,7 @@ function leave(e: PointerEvent) {
 </template>
 
 <style scoped>
-.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; perspective: 1000px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; perspective: 1000px; }
 .card { --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%; position: relative; display: block; padding: 24px 22px 26px; border-radius: 18px; text-decoration: none; overflow: hidden;
   background: var(--jd-glass); border: 1px solid var(--jd-glass-border); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   transform-style: preserve-3d; }
