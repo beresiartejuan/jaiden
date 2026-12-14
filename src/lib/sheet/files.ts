@@ -31,8 +31,15 @@ export async function openSheetDialog(): Promise<{
     filters: [JAIDEN_FILTER, MARKDOWN_FILTER],
   });
   if (!selected) return null;
+  return openSheetPath(selected);
+}
 
-  const path = selected;
+/** Reads and parses the sheet at `path` (.jaiden, or Markdown by extension). */
+export async function openSheetPath(path: string): Promise<{
+  sheet: Sheet;
+  path: string;
+  kind: "jaiden" | "markdown";
+}> {
   const text = await readSheet(path);
   if (MARKDOWN_EXT_RE.test(path)) {
     return { sheet: importMarkdown(text, titleFromPath(path)), path, kind: "markdown" };

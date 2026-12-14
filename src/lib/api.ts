@@ -126,3 +126,34 @@ export function getMemoryUsage(): Promise<MemoryUsage> {
 export function restartApp(): Promise<void> {
   return invoke<void>("restart_app");
 }
+
+/** For each path: does it exist as a file? */
+export function pathsExist(paths: string[]): Promise<boolean[]> {
+  return invoke<boolean[]>("paths_exist", { paths });
+}
+
+// ---------- Autosave / crash recovery ----------
+
+export interface RecoveryEntry {
+  sessionId: string;
+  path: string | null;
+  title: string;
+  /** Unix seconds. */
+  savedAt: number;
+  /** The sheet as .jaiden JSON. */
+  sheet: string;
+}
+
+/** Writes (atomically, compressed) the recovery snapshot of this session. */
+export function recoveryWrite(sessionId: string, path: string | null, title: string, sheet: string): Promise<void> {
+  return invoke<void>("recovery_write", { sessionId, path, title, sheet });
+}
+
+export function recoveryDelete(sessionId: string): Promise<void> {
+  return invoke<void>("recovery_delete", { sessionId });
+}
+
+/** Snapshots left by crashed sessions (never this session's, nor those of live processes). Newest first. */
+export function recoveryList(sessionId: string): Promise<RecoveryEntry[]> {
+  return invoke<RecoveryEntry[]>("recovery_list", { sessionId });
+}

@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// plot / plot3d / nintegrate sample in Rust: mock the IPC like engine.test.ts does.
+vi.mock("../api", () => ({
+  sampleFunction: vi.fn(async () => ({ xs: [0, 1], ys: [0, 1] })),
+  sampleSurface: vi.fn(async (a: { nx: number; ny: number }) => ({
+    xs: Array.from({ length: a.nx }, (_, i) => i),
+    ys: Array.from({ length: a.ny }, (_, i) => i),
+    zs: new Array(a.nx * a.ny).fill(0),
+  })),
+  integrateNumeric: vi.fn(async () => ({ value: 1.77245385, errorEstimate: 1e-9 })),
+}));
+
+import { createEngine } from "../engine";
+import { DEFAULT_SETTINGS } from "../types";
+import { parseSheet, serializeSheet } from "./model";
+import { TUTORIAL_URL, WELCOME_SOURCES, welcomeSheet } from "./welcome";
+
+const engine = createEngine();
+
+beforeEach(() => engine.reset());
+
+describe("welcome sheet", () => {
+  it("is a valid sheet that survives a save/load roundtrip", () => {
+    const s = welcomeSheet();
+    expect(s.cells.length).toBeGreaterThan(8);
+    expect(new Set(s.cells.map((c) => c.id)).size).toBe(s.cells.length);
+    expect(parseSheet(serializeSheet(s)).cells.map((c) => c.source)).toEqual(s.cells.map((c) => c.source));
+  });
+
+  it("every math cell runs without errors, in order", async () => {
+    const kinds: string[] = [];
+    for (const [type, source] of WELCOME_SOURCES) {
+      if (type !== "math") continue;
+      const out = await engine.runCell(source, { ...DEFAULT_SETTINGS });
+      expect(out.items.length, source).toBeGreaterThan(0);
+      for (const item of out.items) {
+        expect(item.kind, `${source} -> ${JSON.stringify(item)}`).not.toBe("error");
+        kinds.push(item.kind);
+      }
+    }
+    // The tutorial shows every kind of output.
+    for (const k of ["assign", "result", "plot", "plot3d", "numeric"]) expect(kinds).toContain(k);
+  });
+
+  it("covers the promised topics", () => {
+    const all = WELCOME_SOURCES.map(([, s]) => s).join("\n");
+    for (const needle of [
+      "Shift+Enter",
+      "diff(",
+      "integrate(",
+      "solve(",
+      "plot(",
+      "plot3d(sin(sqrt(x^2+y^2)), x, -6, 6, y, -6, 6)",
+      "nintegrate(",
+      "Ctrl+Shift+A",
+      TUTORIAL_URL,
+    ]) {
+      expect(all, needle).toContain(needle);
+    }
+    expect(TUTORIAL_URL).toBe("https://beresiartejuan.github.io/jaiden/tutorial/");
+  });
+
+  it("applies the app's sheet defaults", () => {
+    expect(welcomeSheet({ precision: 20 }).settings.precision).toBe(20);
+  });
+});

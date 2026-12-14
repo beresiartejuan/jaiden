@@ -1,0 +1,78 @@
+// Hoja de bienvenida (tutorial interactivo). Se muestra en el primer arranque y desde Ayuda.
+// Cada celda de cálculo se ejecuta de verdad en welcome.test.ts: mantenla válida en Nerdamer.
+import type { Cell, SheetDefaults } from "../types";
+import { makeSheet, newCell } from "./model";
+
+export const TUTORIAL_URL = "https://beresiartejuan.github.io/jaiden/tutorial/";
+
+/** [tipo, contenido] de cada celda, en orden. */
+export const WELCOME_SOURCES: readonly (readonly ["markdown" | "math", string])[] = [
+  [
+    "markdown",
+    [
+      "# Bienvenido a Jaiden",
+      "",
+      "Un cuaderno de matemáticas: escribes expresiones, obtienes resultados **exactos** en LaTeX y puedes graficar funciones, todo en una misma hoja.",
+      "",
+      "Una hoja se compone de **celdas**. Hay dos tipos:",
+      "",
+      "- **Cálculo**: contienen expresiones de [Nerdamer](https://nerdamer.com), una instrucción por línea. Se ejecutan y muestran su resultado debajo.",
+      "- **Texto**: Markdown con matemáticas (como esta). Haz doble clic para editarla; **Esc** o **Shift+Enter** la vuelve a renderizar.",
+      "",
+      "Usa los botones **+ Cálculo** y **+ Texto** entre celdas para añadir más.",
+    ].join("\n"),
+  ],
+  [
+    "markdown",
+    "## 1. Tu primera celda\n\nHaz clic en la celda de abajo y pulsa **Shift+Enter**: la ejecuta y salta a la siguiente. **Ctrl+Enter** ejecuta y se queda; **Ctrl+Shift+Enter** ejecuta toda la hoja.",
+  ],
+  ["math", "# Las líneas que empiezan con # son comentarios\n2 + 3*4\nsqrt(2)\n(x + 1)^3"],
+  [
+    "markdown",
+    "## 2. Variables y funciones\n\nAsigna con `=`. Las celdas comparten variables y funciones, así que puedes definirlas una vez y usarlas más abajo.",
+  ],
+  ["math", "a = 5\nf(x) = x^3 - 3*x + a\nf(2)\nf(y + 1)"],
+  [
+    "markdown",
+    "## 3. Cálculo simbólico\n\n`diff` deriva, `integrate` integra y `solve` resuelve ecuaciones (igualadas a cero). También tienes `factor`, `expand`, `simplify`, `limit`, `sum`…",
+  ],
+  ["math", "diff(f(x), x)\nintegrate(f(x), x)\nsolve(x^2 - 5*x + 6, x)\nfactor(x^2 - 1)"],
+  [
+    "markdown",
+    "## 4. Gráficos 2D\n\n`plot(expr1, expr2, …, x, mín, máx)` dibuja una o varias funciones. En el gráfico: rueda para acercar, arrastra para mover y doble clic para restablecer.",
+  ],
+  ["math", "plot(f(x), diff(f(x), x), x, -3, 3)"],
+  [
+    "markdown",
+    "## 5. Superficies 3D\n\n`plot3d(expr, x, xmín, xmáx, y, ymín, ymáx)` dibuja z = f(x, y). Arrastra para girarla.",
+  ],
+  ["math", "plot3d(sin(sqrt(x^2+y^2)), x, -6, 6, y, -6, 6)"],
+  [
+    "markdown",
+    "## 6. Integrales numéricas\n\nCuando no hay primitiva simple, `nintegrate(expr, x, a, b)` calcula la integral definida con números. Acepta `inf` y `-inf` como límites.",
+  ],
+  ["math", "# La integral de Gauss: da sqrt(pi)\nnintegrate(e^(-x^2), x, -inf, inf)\nnintegrate(sin(x)/x, x, 1, 10)"],
+  [
+    "markdown",
+    [
+      "## 7. Asistente de IA",
+      "",
+      "Pulsa **Ctrl+Shift+A** para abrir el asistente: lee tu hoja y te propone celdas, que tú decides insertar. Nunca ejecuta nada por su cuenta. Configura tu proveedor en **Ajustes**.",
+      "",
+      "## Para seguir",
+      "",
+      `- Tutorial completo en línea: [${TUTORIAL_URL}](${TUTORIAL_URL})`,
+      "- **Ctrl+S** guarda, **Ctrl+O** abre, **Ctrl+N** crea una hoja nueva, **Ctrl+P** exporta a PDF.",
+      "- **Ctrl+Z** / **Ctrl+Shift+Z** deshacen y rehacen cambios en la hoja (añadir, borrar o mover celdas).",
+      "- Puedes volver a abrir esta hoja desde **Ayuda → Hoja de bienvenida**.",
+    ].join("\n"),
+  ],
+];
+
+export function welcomeCells(): Cell[] {
+  return WELCOME_SOURCES.map(([type, source]) => newCell(type, source));
+}
+
+export function welcomeSheet(defaults?: Partial<SheetDefaults>) {
+  return makeSheet("Bienvenido a Jaiden", welcomeCells(), defaults);
+}

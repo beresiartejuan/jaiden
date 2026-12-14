@@ -21,6 +21,7 @@ jaiden/
         ├── plot.rs           # Muestreo de funciones
         ├── integrate.rs      # Integración numérica
         ├── files.rs          # Leer/escribir hojas (atómico, gzip opcional)
+        ├── recovery.rs       # Instantáneas de autoguardado para recuperar tras un cierre inesperado
         └── config.rs         # Configuración de la app (config.json) + lectura robusta
 ```
 
@@ -80,6 +81,11 @@ integrate_numeric(args: {
 read_sheet(args: { path: string }): string          // contenido del archivo (gzip detectado y descomprimido)
 write_sheet(args: { path: string; contents: string; compress?: boolean }): void
 // compress=true → Rust guarda gzip(contents); el frontend envía JSON compacto en ese caso.
+paths_exist(args: { paths: string[] }): boolean[]    // ¿existe cada ruta como archivo?
+recovery_write(args: { sessionId; path: string | null; title; sheet: string }): void
+recovery_delete(args: { sessionId }): void
+recovery_list(args: { sessionId?: string }): { sessionId; path; title; savedAt; sheet }[]
+// Ver "Autoguardado y recuperación".
 write_binary(body: Uint8Array, header "x-path": encodeURIComponent(path)): void  // PNG; crea carpetas
 export_pdf(args: { path: string }): { direct: boolean }
 // Linux: PDF directo vía webkit2gtk PrintOperation ("Print to File"), sin diálogo.
@@ -171,7 +177,8 @@ Rust (`src-tauri/src/config.rs`); el frontend la carga al arrancar en `src/lib/a
     "showDecimal": true, "precision": 10, "plotSamples": 1000,
     "plotXMin": -10, "plotXMax": 10, "autoRun": false, "imaginaryUnit": "i"
   },
-  "recentFiles": []             // máx. 10 rutas, la más reciente primero
+  "recentFiles": [],            // máx. 10 rutas, la más reciente primero
+  "welcomeShown": false         // ya se mostró la hoja de bienvenida
 }
 ```
 
@@ -194,7 +201,55 @@ Rust (`src-tauri/src/config.rs`); el frontend la carga al arrancar en `src/lib/a
   aplicar y devuelve la config nueva; `take_config_warnings`. `get_memory_config` /
   `set_memory_config` siguen existiendo (escriben `memoryLimitMb` en este mismo archivo).
 - **Tema**: `"system"` sigue `prefers-color-scheme`. El tema ya no se guarda por hoja.
-- `recentFiles` se actualiza al abrir/guardar; aún no hay interfaz que lo muestre.
+- `recentFiles` se actualiza al abrir/guardar y se muestra en "Abrir reciente" (ver más abajo).
+- `welcomeShown` (bool, por defecto `false`): la hoja de bienvenida ya se mostró. El frontend lo
+  pone a `true` la primera vez; mientras la config no cargó vale `true` para no mostrarla por error.
+
+## Autoguardado y recuperación
+
+`src-tauri/src/recovery.rs`. Mientras la hoja está *dirty*, el frontend (`App.svelte`) escribe una
+instantánea cada 5 s (y al perder el foco / ocultarse la ventana) con
+`recovery_write(sessionId, path, title, sheet)` → `<app_data_dir>/recovery/<sessionId>.jaiden`:
+gzip de `{sessionId, pid, path, title, savedAt, sheet}` (`sheet` = el `.jaiden` compacto), con
+escritura atómica (`files::write_bytes`). `sessionId` lo genera el frontend (`crypto.randomUUID()`;
+Rust solo acepta `[A-Za-z0-9_-]{1,64}` para que sea un nombre de archivo seguro). Solo se reescribe
+si hubo cambios (`rev` ≠ última instantánea); las operaciones van encadenadas para que un borrado
+nunca se adelante a una escritura en vuelo.
+
+- **Se borra** (`recovery_delete`) al quedar la hoja limpia (guardar, Nuevo/Abrir/Recuperar tras
+  "No guardar"), al cerrar o reiniciar con normalidad (también tras "No guardar"). Si se cancela un
+  diálogo de abrir tras "No guardar", la hoja sigue sucia y conserva su instantánea.
+- **Al arrancar**, `recovery_list(sessionId)` devuelve las de sesiones caídas, más reciente primero:
+  excluye la sesión actual y las de procesos vivos (`pid`: `/proc/<pid>` en Linux, `kill -0` en otros
+  Unix; en Windows se asume caído), así varias ventanas/instancias no se pisan. De paso **limpia**
+  los archivos dañados, los de más de 30 días y los que superen el tope de 20.
+- **Diálogo** (`RecoveryDialog.svelte`): "¿Recuperar la hoja «X» (hace N min)?" con Recuperar /
+  Descartar; con varias, una lista con Recuperar/Descartar por fila y "Descartar todas".
+  Cerrarlo (Esc/X) = decidir luego: los archivos siguen ahí. Lo recuperado se abre *dirty* y
+  conserva su ruta original. Si hay instantáneas no se muestra la hoja de bienvenida ese arranque.
+
+## Deshacer / rehacer de la hoja
+
+`src/lib/sheet/history.ts` (puro, con tests): `SheetHistory` guarda instantáneas `{title, cells}`
+(máx. 100 pasos; `push(label, estadoAnterior)` limpia lo rehacible). `App.svelte` registra, antes de
+aplicar cada operación, añadir / eliminar / mover / duplicar celda, cambiar tipo, insertar desde el
+asistente, y los textos (celda o título) como **un paso por ráfaga**: se confirma tras 1,2 s sin
+teclear, al salir el foco de la hoja o antes de cualquier otra operación, de modo que el deshacer
+por carácter lo sigue haciendo CodeMirror. Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y actúan sobre la hoja solo
+si el foco **no** está en un editor, `input` o `textarea` (ahí rige el deshacer nativo). Los botones
+Deshacer/Rehacer de la barra muestran qué harán; tras eliminar una celda un toast ofrece
+"Deshacer" (solo si ese paso sigue siendo el último). Los resultados de celdas restauradas no se
+recuperan (hay que ejecutarlas). El historial se vacía al abrir/crear/recuperar otra hoja.
+
+## Abrir reciente y hoja de bienvenida
+
+- `RecentFiles.svelte` lista `recentFiles` (nombre + carpeta abreviada, `sheet/recent.ts`). Al
+  abrirse consulta `paths_exist` (Rust); los inexistentes salen atenuados y al pulsarlos se quitan
+  con un toast. Aparece como menú junto a "Abrir" en la barra y como tarjeta en la hoja de
+  bienvenida. Abrir uno pasa por `resolveUnsaved()` igual que Abrir. "Limpiar lista" vacía la lista.
+- `src/lib/sheet/welcome.ts`: la hoja de bienvenida (tutorial). Se carga solo en el primer arranque
+  (`welcomeShown`) y desde Ayuda → "Hoja de bienvenida"; las hojas nuevas salen vacías.
+  `welcome.test.ts` ejecuta todas sus celdas en el motor (con la API de Rust simulada).
 
 ## Límite de memoria
 

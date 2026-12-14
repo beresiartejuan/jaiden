@@ -7,13 +7,36 @@
     newCell,
     newSheet,
     openSheetDialog,
+    openSheetPath,
+    parseSheet,
     saveSheet,
     saveSheetAsDialog,
     exportMarkdownDialog,
     pickPdfPath,
   } from "./lib/sheet";
-  import { exportPdf, restartApp, takeConfigWarnings } from "./lib/api";
-  import { appConfig, loadAppConfig, resolveTheme, rememberRecent, updateAppConfig } from "./lib/appConfig.svelte";
+  import {
+    exportPdf,
+    pathsExist,
+    recoveryDelete,
+    recoveryList,
+    recoveryWrite,
+    restartApp,
+    takeConfigWarnings,
+    type RecoveryEntry,
+  } from "./lib/api";
+  import {
+    appConfig,
+    clearRecent,
+    forgetRecent,
+    loadAppConfig,
+    resolveTheme,
+    rememberRecent,
+    updateAppConfig,
+  } from "./lib/appConfig.svelte";
+  import { serializeSheet as sheetToJson } from "./lib/sheet/model";
+  import { changedCellId, sameSnapshot, SheetHistory, snapshotOf, type SheetSnapshot } from "./lib/sheet/history";
+  import { welcomeSheet } from "./lib/sheet/welcome";
+  import { fileName } from "./lib/sheet/recent";
   import { listen } from "@tauri-apps/api/event";
   import { anyPlotToPngBytes, preparePlotsForPrint } from "./lib/ui/plotExport";
   import { ui, requestFocus, showToast, errMsg, onMemoryUsage, flashCell } from "./lib/ui/state.svelte";
@@ -22,6 +45,8 @@
   import Inserter from "./lib/components/Inserter.svelte";
   import SettingsModal from "./lib/components/SettingsModal.svelte";
   import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
+  import RecoveryDialog from "./lib/components/RecoveryDialog.svelte";
+  import RecentFiles from "./lib/components/RecentFiles.svelte";
   import AiPanel from "./lib/components/AiPanel.svelte";
   import { serializeSheet } from "./lib/ai/context";
   import { refreshAiConfig } from "./lib/ai/config.svelte";
@@ -30,27 +55,7 @@
 
   const engine = createEngine();
 
-  function welcome(): Sheet {
-    const s = newSheet("Bienvenida a Jaiden");
-    s.cells = [
-      newCell(
-        "markdown",
-        "# Bienvenida a Jaiden\n\nUn cuaderno de matemáticas ligero: escribe expresiones, obtén resultados **exactos** en LaTeX y grafica funciones.\n\nPor ejemplo, el teorema fundamental del cálculo: $$\\int_a^b f'(x)\\,dx = f(b) - f(a)$$\n\nAbajo, define una función y explórala simbólicamente. Las celdas comparten variables y funciones.",
-      ),
-      newCell("math", "# Define una función\nf(x) = x^3 - 3*x"),
-      newCell("math", "diff(f(x), x)\nintegrate(f(x), x)"),
-      newCell("math", "# Puntos críticos\nsolve(diff(f(x), x), x)"),
-      newCell("math", "plot(f(x), diff(f(x), x), x, -3, 3)"),
-      newCell("math", "# Integral numérica (el integrando de Gauss)\nnintegrate(e^(-x^2), x, -inf, inf)"),
-      newCell(
-        "markdown",
-        "## Atajos\n\n- **Shift+Enter**: ejecuta la celda y pasa a la siguiente\n- **Ctrl+Enter**: ejecuta y permanece en la celda\n- **Alt+Enter**: ejecuta e inserta una celda debajo\n- **Ctrl+Shift+Enter**: ejecuta toda la hoja\n- **Ctrl+S** guarda, **Ctrl+P** exporta a PDF, **Ctrl+O** abre, **Ctrl+N** crea una hoja nueva\n- En los gráficos: rueda para acercar en X, **Mayús+rueda** en Y, **Ctrl+rueda** en ambos ejes, arrastra para mover, doble clic para restablecer\n\nHaz doble clic en un texto para editarlo; **Esc** o **Shift+Enter** lo renderiza.",
-      ),
-    ];
-    return s;
-  }
-
-  let sheet = $state<Sheet>(welcome());
+  let sheet = $state<Sheet>(newSheet("Sin título"));
   let path = $state<string | null>(null);
   let dirty = $state(false);
   let outputs = $state<Record<string, CellOutput>>({});
@@ -67,6 +72,17 @@
   let confirm = $state<{ title: string; message: string; resolve: (choice: SaveChoice) => void } | null>(null);
   let restarting = false; // app restart in progress: let the window close
   let busy = false; // an unsaved-changes flow (ask + save) is in progress: no second one may start
+
+  let recoveryEntries = $state<RecoveryEntry[]>([]);
+  let isWelcome = $state(false); // the sheet on screen is the (untouched) welcome sheet
+  const sessionId = crypto.randomUUID();
+  let rev = 0; // bumped on every user change (what autosave compares against)
+
+  /** Marks the sheet as changed (unsaved) and schedules a recovery snapshot. */
+  function touch() {
+    dirty = true;
+    rev++;
+  }
 
   const anyRunning = $derived(Object.keys(running).length > 0);
   const snap = () => $state.snapshot(sheet) as Sheet;
@@ -87,6 +103,149 @@
       /* fuera de Tauri */
     }
   });
+
+  // ---------- Deshacer / rehacer (estructura de la hoja) ----------
+  // Snapshots of title + cells. Text edits are committed as one step after a pause or when focus
+  // leaves the cell, so per-character undo stays inside the editor.
+  const history = new SheetHistory();
+  let hv = $state(0); // bumped whenever the history changes (it is a plain object)
+  let pending: { key: string; label: string; before: SheetSnapshot } | null = null;
+  // svelte-ignore state_referenced_locally
+  let shadowTitle = sheet.title; // title as of the last committed state
+  let editTimer: ReturnType<typeof setTimeout> | undefined;
+  const cur = () => snapshotOf(sheet.title, sheet.cells);
+
+  const canUndo = $derived.by(() => (void hv, history.canUndo || pending !== null));
+  const canRedo = $derived.by(() => (void hv, history.canRedo));
+  const undoLabel = $derived.by(() => (void hv, pending?.label ?? history.undoLabel));
+  const redoLabel = $derived.by(() => (void hv, history.redoLabel));
+
+  function flushEdit() {
+    clearTimeout(editTimer);
+    const p = pending;
+    pending = null;
+    if (p && !sameSnapshot(p.before, cur())) history.push(p.label, p.before);
+    shadowTitle = sheet.title;
+    hv++;
+  }
+
+  /** Call BEFORE applying a text edit (cell `key` or "title"). Consecutive edits of one target are one step. */
+  function beginEdit(key: string, label: string) {
+    if (pending && pending.key !== key) flushEdit();
+    if (!pending) {
+      history.dropRedo();
+      pending = { key, label, before: snapshotOf(shadowTitle, sheet.cells) };
+    }
+    clearTimeout(editTimer);
+    editTimer = setTimeout(flushEdit, 1200);
+    hv++;
+  }
+
+  /** Call BEFORE a structural change. Returns the step id (to tie a toast action to it). */
+  function record(label: string): number {
+    flushEdit();
+    const id = history.push(label, cur());
+    hv++;
+    return id;
+  }
+
+  function restore(to: SheetSnapshot, from: SheetSnapshot) {
+    sheet.title = to.title;
+    sheet.cells = to.cells.map((c) => ({ ...c }));
+    shadowTitle = to.title;
+    const ids = new Set(to.cells.map((c) => c.id));
+    for (const id of Object.keys(outputs)) {
+      if (!ids.has(id)) {
+        delete outputs[id];
+        delete ran[id];
+        delete counters[id];
+      }
+    }
+    touch();
+    const id = changedCellId(from, to);
+    if (id) {
+      ui.selectedId = id;
+      flashCell(id, 1200);
+      tick().then(() =>
+        document.querySelector(`[data-cell-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+      );
+    }
+  }
+
+  function doUndo(): boolean {
+    flushEdit();
+    const from = cur();
+    const step = history.undo(from);
+    if (!step) return false;
+    restore(step.state, from);
+    hv++;
+    showToast(`Deshecho: ${step.label}.`, "info", 1800);
+    return true;
+  }
+
+  function doRedo(): boolean {
+    flushEdit();
+    const from = cur();
+    const step = history.redo(from);
+    if (!step) return false;
+    restore(step.state, from);
+    hv++;
+    showToast(`Rehecho: ${step.label}.`, "info", 1800);
+    return true;
+  }
+
+  const isTextTarget = (t: EventTarget | null) =>
+    t instanceof Element && !!t.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), .cm-editor");
+
+  // ---------- Autoguardado y recuperación ----------
+  let snapWritten = false; // a snapshot file for this session may exist
+  let snapRev = -1; // `rev` of the last snapshot written
+  let snapPaused = false; // closing / restarting: no more snapshots
+  let snapChain: Promise<void> = Promise.resolve();
+  const snapEnqueue = (fn: () => Promise<void>) => (snapChain = snapChain.then(fn).catch(() => {}));
+
+  function saveSnapshot() {
+    return snapEnqueue(async () => {
+      if (snapPaused || !dirty || rev === snapRev) return;
+      const r = rev;
+      await recoveryWrite(sessionId, path, sheet.title, sheetToJson(snap(), true));
+      snapRev = r;
+      snapWritten = true;
+    });
+  }
+
+  /** Deletes this session's snapshot (clean save, discard, normal close). Safe to call repeatedly. */
+  function dropSnapshot() {
+    return snapEnqueue(async () => {
+      snapRev = -1;
+      if (!snapWritten) return;
+      await recoveryDelete(sessionId);
+      snapWritten = false;
+    });
+  }
+
+  $effect(() => {
+    if (!dirty) dropSnapshot();
+  });
+
+  async function recover(e: RecoveryEntry) {
+    if (!(await resolveUnsaved())) return;
+    try {
+      const s = parseSheet(e.sheet);
+      loadSheet(s, e.path, true);
+      rev++;
+      await recoveryDelete(e.sessionId);
+      recoveryEntries = recoveryEntries.filter((x) => x.sessionId !== e.sessionId);
+      showToast("Hoja recuperada. Guárdala para conservar los cambios.", "success", 6000);
+    } catch (err) {
+      showToast(`No se pudo recuperar la hoja: ${errMsg(err)}`, "error");
+    }
+  }
+
+  async function discardRecovery(list: RecoveryEntry[]) {
+    for (const e of list) await recoveryDelete(e.sessionId).catch(() => {});
+    recoveryEntries = recoveryEntries.filter((x) => !list.some((d) => d.sessionId === x.sessionId));
+  }
 
   // ---------- Ejecución ----------
   function enqueue(fn: () => Promise<void>): Promise<void> {
@@ -138,6 +297,12 @@
 
   function loadSheet(s: Sheet, p: string | null, isDirty: boolean) {
     gen++;
+    clearTimeout(editTimer);
+    pending = null;
+    history.clear();
+    shadowTitle = s.title;
+    hv++;
+    isWelcome = false;
     sheet = s;
     path = p;
     dirty = isDirty;
@@ -191,6 +356,39 @@
     if (sheet.cells.length === 0) sheet.cells.push(newCell("math"));
   }
 
+  function showWelcome() {
+    loadSheet(welcomeSheet(appConfig.sheetDefaults), null, false);
+    isWelcome = true;
+  }
+
+  async function doWelcome() {
+    if (!(await resolveUnsaved())) return;
+    showWelcome();
+  }
+
+  async function doOpenRecent(p: string, missing: boolean) {
+    const gone = () => {
+      forgetRecent(p);
+      showToast(`No se encontró «${fileName(p)}»; se quitó de la lista.`, "error");
+    };
+    if (missing) return gone();
+    if (!(await resolveUnsaved())) return;
+    try {
+      const r = await openSheetPath(p);
+      loadSheet(r.sheet, r.kind === "jaiden" ? r.path : null, false);
+      rememberRecent(r.path);
+    } catch (e) {
+      let exists = true;
+      try {
+        exists = (await pathsExist([p]))[0] !== false;
+      } catch {
+        /* sin Tauri */
+      }
+      if (exists) showToast(errMsg(e), "error");
+      else gone();
+    }
+  }
+
   async function doOpen() {
     if (!(await resolveUnsaved())) return;
     try {
@@ -236,6 +434,8 @@
   // ---------- Cierre de ventana (X, Alt+F4, cierre del SO) ----------
   async function closeFlow() {
     if (!(await resolveUnsaved())) return; // cancelled or save failed: stay open
+    snapPaused = true;
+    await dropSnapshot(); // normal close (also after "No guardar"): nothing to recover
     try {
       // destroy() does not re-emit close-requested, so this cannot loop.
       await getCurrentWindow().destroy();
@@ -250,9 +450,12 @@
     try {
       if (!(await resolveUnsaved())) return;
       restarting = true; // app.restart() does not go through the close flow, but be safe
+      snapPaused = true;
+      await dropSnapshot();
       await restartApp();
     } catch (e) {
       restarting = false;
+      snapPaused = false;
       showToast(errMsg(e), "error");
     }
   }
@@ -319,10 +522,11 @@
   }
 
   // ---------- Edición de celdas ----------
-  function insertCell(index: number, type: CellType, source = ""): string {
+  function insertCell(index: number, type: CellType, source = "", label = "añadir celda"): string {
+    record(label);
     const c = newCell(type, source);
     sheet.cells.splice(index, 0, c);
-    dirty = true;
+    touch();
     requestFocus(c.id);
     return c.id;
   }
@@ -330,33 +534,43 @@
   function moveCell(i: number, dir: -1 | 1) {
     const j = i + dir;
     if (j < 0 || j >= sheet.cells.length) return;
+    record("mover celda");
     const [c] = sheet.cells.splice(i, 1);
     sheet.cells.splice(j, 0, c);
-    dirty = true;
+    touch();
   }
 
   function toggleType(c: Cell) {
+    record("cambiar tipo de celda");
     c.type = c.type === "math" ? "markdown" : "math";
     delete outputs[c.id];
     delete ran[c.id];
     delete counters[c.id];
-    dirty = true;
+    touch();
     requestFocus(c.id);
   }
 
   function deleteCell(i: number) {
+    const step = record("eliminar celda");
     const [c] = sheet.cells.splice(i, 1);
     delete outputs[c.id];
     delete ran[c.id];
     delete counters[c.id];
-    dirty = true;
+    touch();
     const n = sheet.cells[Math.min(i, sheet.cells.length - 1)];
     requestFocus(n ? n.id : null);
+    showToast("Celda eliminada.", "info", 7000, {
+      label: "Deshacer",
+      run: () => {
+        if (history.topId === step) doUndo();
+        else showToast("Ya no se puede deshacer esa eliminación.", "info", 2500);
+      },
+    });
   }
 
   function dupCell(i: number) {
     const c = sheet.cells[i];
-    insertCell(i + 1, c.type, c.source);
+    insertCell(i + 1, c.type, c.source, "duplicar celda");
   }
 
   function onRun(i: number, mode: "stay" | "next" | "below") {
@@ -395,7 +609,7 @@
   function insertFromAi(kind: CodeBlockKind, code: string) {
     const sel = ui.selectedId ? sheet.cells.findIndex((c) => c.id === ui.selectedId) : -1;
     const at = sel >= 0 ? sel + 1 : sheet.cells.length;
-    const id = insertCell(at, kind === "nerdamer" ? "math" : "markdown", code);
+    const id = insertCell(at, kind === "nerdamer" ? "math" : "markdown", code, "insertar celda del asistente");
     flashCell(id);
     showToast("Celda insertada (sin ejecutar).", "success", 2000);
   }
@@ -436,7 +650,28 @@
       } catch {
         /* fuera de Tauri */
       }
+      // Crashed sessions first; otherwise the welcome sheet on the very first launch.
+      try {
+        const found = await recoveryList(sessionId);
+        if (found.length > 0) {
+          recoveryEntries = found;
+          return;
+        }
+      } catch {
+        /* fuera de Tauri */
+      }
+      if (appConfig.loaded && !appConfig.welcomeShown && !dirty && path === null) {
+        showWelcome();
+        updateAppConfig({ welcomeShown: true }).catch(() => {});
+      }
     });
+
+    const snapTimer = setInterval(saveSnapshot, 5000);
+    const onhide = () => {
+      if (document.hidden) saveSnapshot();
+    };
+    window.addEventListener("blur", saveSnapshot);
+    document.addEventListener("visibilitychange", onhide);
 
     let unlistenMem: (() => void) | null = null;
     try {
@@ -461,6 +696,14 @@
         if (!busy && !confirm && !showSettings) toggleAi();
         return;
       }
+      if (k === "z" || (k === "y" && !e.shiftKey)) {
+        // Inside an editor / input the native undo wins; otherwise it acts on the sheet.
+        if (isTextTarget(e.target) || busy || confirm || showSettings || recoveryEntries.length) return;
+        e.preventDefault();
+        if (k === "y" || e.shiftKey) doRedo();
+        else doUndo();
+        return;
+      }
       if (k === "n" && !e.shiftKey) fn = doNew;
       else if (k === "o" && !e.shiftKey) fn = doOpen;
       else if (k === "s") fn = e.shiftKey ? doSaveAs : doSave;
@@ -479,6 +722,10 @@
         /* nada */
       }
       mounted = false;
+      clearInterval(snapTimer);
+      window.removeEventListener("blur", saveSnapshot);
+      document.removeEventListener("visibilitychange", onhide);
+      clearTimeout(editTimer);
       unlistenClose?.();
       unlistenMem?.();
       window.removeEventListener("keydown", onkey, true);
@@ -492,9 +739,22 @@
     {dirty}
     {theme}
     running={anyRunning}
-    ontitle={() => (dirty = true)}
+    ontitle={() => {
+      beginEdit("title", "cambiar título");
+      touch();
+    }}
     onnew={doNew}
     onopen={doOpen}
+    recent={appConfig.recentFiles}
+    onopenrecent={doOpenRecent}
+    onclearrecent={clearRecent}
+    onwelcome={doWelcome}
+    {canUndo}
+    {canRedo}
+    {undoLabel}
+    {redoLabel}
+    onundo={doUndo}
+    onredo={doRedo}
     onsave={doSave}
     onsaveas={doSaveAs}
     onexport={doExport}
@@ -512,9 +772,15 @@
   />
 
   <div class="body">
-  <main class="scroll">
+  <main class="scroll" onfocusout={flushEdit}>
     <div class="sheet">
       <h1 class="print-title">{sheet.title || "Sin título"}</h1>
+      {#if isWelcome && !dirty && appConfig.recentFiles.length > 0}
+        <section class="recent-card">
+          <h2>Abrir reciente</h2>
+          <RecentFiles compact files={appConfig.recentFiles} onopen={doOpenRecent} onclear={clearRecent} />
+        </section>
+      {/if}
       {#if sheet.cells.length === 0}
         <Inserter always oninsert={(t) => insertCell(0, t)} />
       {/if}
@@ -531,8 +797,9 @@
           autoRun={sheet.settings.autoRun}
           completions={() => engine.completions()}
           onchange={(v) => {
+            beginEdit(cell.id, "editar celda");
             cell.source = v;
-            dirty = true;
+            touch();
           }}
           onrun={(m) => onRun(i, m)}
           onmove={(d) => moveCell(i, d)}
@@ -554,7 +821,16 @@
 </div>
 
 {#if showSettings}
-  <SettingsModal settings={sheet.settings} section={settingsSection} onclose={() => (showSettings = false)} onchange={() => (dirty = true)} onrestart={doRestart} />
+  <SettingsModal settings={sheet.settings} section={settingsSection} onclose={() => (showSettings = false)} onchange={touch} onrestart={doRestart} />
+{/if}
+{#if recoveryEntries.length > 0}
+  <RecoveryDialog
+    entries={recoveryEntries}
+    onrecover={recover}
+    ondiscard={(e) => discardRecovery([e])}
+    ondiscardall={() => discardRecovery(recoveryEntries)}
+    onclose={() => (recoveryEntries = [])}
+  />
 {/if}
 {#if confirm}
   <ConfirmDialog title={confirm.title} message={confirm.message} onchoose={confirm.resolve} />
@@ -565,5 +841,7 @@
   .app { display: flex; flex-direction: column; height: 100vh; }
   .body { flex: 1; display: flex; min-height: 0; position: relative; }
   .scroll { flex: 1; min-width: 0; overflow-y: auto; }
+  .recent-card { margin: 0 0 18px; padding: 12px 14px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .recent-card h2 { margin: 0 0 6px; padding: 0 8px; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
   .sheet { max-width: 920px; margin: 0 auto; padding: 28px 24px 30vh; }
 </style>

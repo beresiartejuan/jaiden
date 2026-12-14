@@ -46,6 +46,8 @@ export interface AppConfig {
   sheetDefaults: SheetDefaults;
   /** Most recent first, at most 10. */
   recentFiles: string[];
+  /** The welcome sheet was already shown (first launch). */
+  welcomeShown: boolean;
 }
 
 export type CellType = "markdown" | "math";

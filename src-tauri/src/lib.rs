@@ -7,6 +7,7 @@ mod memory;
 mod pdf;
 mod integrate;
 mod plot;
+mod recovery;
 mod surface;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -28,6 +29,10 @@ pub fn run() {
             files::read_sheet,
             files::write_sheet,
             files::write_binary,
+            files::paths_exist,
+            recovery::recovery_write,
+            recovery::recovery_delete,
+            recovery::recovery_list,
             pdf::export_pdf,
             config::get_app_config,
             config::set_app_config,
