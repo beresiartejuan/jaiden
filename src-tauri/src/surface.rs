@@ -1,0 +1,172 @@
+//! Muestreo de superficies z = f(x, y) para `plot3d(...)`: malla regular nx × ny.
+
+use crate::expr;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+const MAX_GRID: usize = 400;
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SurfaceArgs {
+    pub expr: String,
+    pub x_var: String,
+    pub y_var: String,
+    pub x_min: f64,
+    pub x_max: f64,
+    pub y_min: f64,
+    pub y_max: f64,
+    #[serde(default = "default_grid")]
+    pub nx: usize,
+    #[serde(default = "default_grid")]
+    pub ny: usize,
+    #[serde(default)]
+    pub vars: HashMap<String, f64>,
+}
+
+fn default_grid() -> usize {
+    80
+}
+
+#[derive(Debug, Serialize)]
+pub struct SurfaceResult {
+    pub xs: Vec<f64>,
+    pub ys: Vec<f64>,
+    /// Fila por fila (índice `j * nx + i`); `None` si no es finito.
+    pub zs: Vec<Option<f64>>,
+}
+
+pub fn sample_surface_impl(a: &SurfaceArgs) -> Result<SurfaceResult, String> {
+    if !(2..=MAX_GRID).contains(&a.nx) || !(2..=MAX_GRID).contains(&a.ny) {
+        return Err(format!(
+            "La malla de la superficie debe tener entre 2 y {MAX_GRID} puntos por eje"
+        ));
+    }
+    if ![a.x_min, a.x_max, a.y_min, a.y_max]
+        .iter()
+        .all(|v| v.is_finite())
+    {
+        return Err("Los límites del gráfico deben ser números finitos".into());
+    }
+    if a.x_min >= a.x_max || a.y_min >= a.y_max {
+        return Err("El mínimo del rango debe ser menor que el máximo".into());
+    }
+    if a.x_var == a.y_var {
+        return Err("Las variables x e y del gráfico 3D deben ser distintas".into());
+    }
+    let prog = expr::compile2(&a.expr, &a.x_var, &a.y_var, &a.vars)?;
+    let axis = |lo: f64, hi: f64, n: usize| -> Vec<f64> {
+        (0..n)
+            .map(|i| {
+                if i == n - 1 {
+                    hi
+                } else {
+                    lo + (hi - lo) * (i as f64 / (n - 1) as f64)
+                }
+            })
+            .collect()
+    };
+    let xs = axis(a.x_min, a.x_max, a.nx);
+    let ys = axis(a.y_min, a.y_max, a.ny);
+    let mut stack = Vec::new();
+    let mut zs = Vec::with_capacity(a.nx * a.ny);
+    for &y in &ys {
+        for &x in &xs {
+            let z = prog.eval2(x, y, &mut stack);
+            zs.push(z.is_finite().then_some(z));
+        }
+    }
+    Ok(SurfaceResult { xs, ys, zs })
+}
+
+#[tauri::command]
+pub async fn sample_surface(args: SurfaceArgs) -> Result<SurfaceResult, String> {
+    sample_surface_impl(&args)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(expr: &str) -> SurfaceArgs {
+        SurfaceArgs {
+            expr: expr.into(),
+            x_var: "x".into(),
+            y_var: "y".into(),
+            x_min: -1.0,
+            x_max: 1.0,
+            y_min: 0.0,
+            y_max: 2.0,
+            nx: 3,
+            ny: 5,
+            vars: HashMap::new(),
+        }
+    }
+
+    #[test]
+    fn grid_is_row_major() {
+        let r = sample_surface_impl(&args("x + 10*y")).unwrap();
+        assert_eq!(r.xs, vec![-1.0, 0.0, 1.0]);
+        assert_eq!(r.ys, vec![0.0, 0.5, 1.0, 1.5, 2.0]);
+        assert_eq!(r.zs.len(), 15);
+        // j = 1 (y = 0.5), i = 2 (x = 1)
+        assert_eq!(r.zs[3 + 2], Some(6.0));
+        assert_eq!(r.zs[0], Some(-1.0));
+    }
+
+    #[test]
+    fn non_finite_is_none_and_vars_bound() {
+        let mut a = args("a/x");
+        a.vars.insert("a".into(), 2.0);
+        let r = sample_surface_impl(&a).unwrap();
+        assert_eq!(r.zs[1], None); // x = 0
+        assert_eq!(r.zs[0], Some(-2.0));
+    }
+
+    #[test]
+    fn swapped_variables() {
+        let mut a = args("x - y");
+        a.x_var = "y".into();
+        a.y_var = "x".into();
+        // el primer eje se llama "y" (xs = -1..1) y el segundo "x" (ys = 0..2)
+        let r = sample_surface_impl(&a).unwrap();
+        assert_eq!(r.zs[0], Some(0.0 - -1.0));
+    }
+
+    #[test]
+    fn validation() {
+        let mut a = args("x");
+        a.nx = 1;
+        assert!(sample_surface_impl(&a).is_err());
+        let mut a = args("x");
+        a.ny = 401;
+        assert!(sample_surface_impl(&a).unwrap_err().contains("400"));
+        let mut a = args("x");
+        a.y_min = 5.0;
+        assert!(sample_surface_impl(&a).is_err());
+        let mut a = args("x");
+        a.x_max = f64::INFINITY;
+        assert!(sample_surface_impl(&a).is_err());
+        let mut a = args("x");
+        a.y_var = "x".into();
+        assert!(sample_surface_impl(&a).is_err());
+        assert!(
+            sample_surface_impl(&args("z"))
+                .unwrap_err()
+                .contains("Símbolo desconocido")
+        );
+    }
+
+    #[test]
+    fn json_shape_and_defaults() {
+        let a: SurfaceArgs = serde_json::from_str(
+            r#"{"expr":"x*y","xVar":"x","yVar":"y","xMin":0,"xMax":1,"yMin":0,"yMax":1,"vars":{}}"#,
+        )
+        .unwrap();
+        assert_eq!((a.nx, a.ny), (80, 80));
+        let r = sample_surface_impl(&a).unwrap();
+        assert_eq!(r.zs.len(), 6400);
+        let s = serde_json::to_string(&sample_surface_impl(&args("1/x")).unwrap()).unwrap();
+        assert!(s.contains("\"zs\"") && s.contains("null"));
+    }
+}

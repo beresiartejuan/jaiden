@@ -159,6 +159,15 @@ function renderItem(item: OutputItem, image?: string): string {
       }
       return `_Gráfico de ${labels} en [${item.xMin}, ${item.xMax}]_`;
     }
+    case "plot3d": {
+      const labels = item.series.map((s) => s.label).join(", ");
+      if (image) {
+        const alt = `Superficie 3D de ${labels}`.replace(/[[\]]/g, "\\$&");
+        const target = /[\s()]/.test(image) ? `<${image}>` : image;
+        return `![${alt}](${target})`;
+      }
+      return `_Superficie 3D de ${labels} en ${item.xVar} ∈ [${item.xMin}, ${item.xMax}], ${item.yVar} ∈ [${item.yMin}, ${item.yMax}]_`;
+    }
     case "error":
       return item.line > 0 ? `> ⚠️ Línea ${item.line}: ${item.message}` : `> ⚠️ ${item.message}`;
   }

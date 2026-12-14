@@ -7,8 +7,8 @@
 // `import "nerdamer"` resolves to dist/bundle.js, which already includes the
 // Algebra, Calculus, Solve, Structures, ... modules (no Calculus/Solve loading needed).
 import nerdamer from "nerdamer";
-import { integrateNumeric, sampleFunction, type Bound } from "../api";
-import type { CellOutput, MathEngine, OutputItem, PlotSeries, Settings } from "../types";
+import { integrateNumeric, sampleFunction, sampleSurface, type Bound } from "../api";
+import type { CellOutput, MathEngine, OutputItem, PlotSeries, Settings, SurfaceSeries } from "../types";
 import { BUILTIN_COMPLETIONS } from "./completions";
 import {
   IDENT,
@@ -28,6 +28,9 @@ const N: any = nerdamer;
 
 class UserError extends Error {}
 
+/** Grid points per axis for plot3d surfaces. */
+const SURFACE_GRID = 80;
+
 // The imaginary unit lives in nerdamer's (global) parser, so track it at module level too.
 let currentUnit = "i";
 
@@ -36,7 +39,7 @@ function setUnit(unit: string) {
   currentUnit = unit;
 }
 
-const NON_UNIT_NAMES = new Set(["e", "pi", "inf", "infinity", "plot", "nintegrate"]);
+const NON_UNIT_NAMES = new Set(["e", "pi", "inf", "infinity", "plot", "plot3d", "nintegrate"]);
 
 // ---------- error translation ----------
 
@@ -287,6 +290,55 @@ export function createEngine(): MathEngine {
     return { kind: "plot", line, variable, xMin, xMax, vars, series };
   }
 
+  async function runPlot3D(line: number, inner: string, settings: Settings): Promise<OutputItem> {
+    const args = splitTopLevel(inner);
+    if (args.length === 0 || args[0] === "") throw new UserError("plot3d necesita al menos una expresión.");
+    const n = args.length;
+    let xVar = "x";
+    let yVar = "y";
+    let [xMin, xMax, yMin, yMax] = [settings.plotXMin, settings.plotXMax, settings.plotXMin, settings.plotXMax];
+    let exprArgs = args;
+    const b = n >= 7 ? [5, 4, 2, 1].map((k) => numericValue(args[n - k])) : [];
+    if (n >= 7 && IDENT.test(args[n - 6]) && IDENT.test(args[n - 3]) && b.every((v) => v !== null)) {
+      xVar = args[n - 6];
+      yVar = args[n - 3];
+      [xMin, xMax, yMin, yMax] = [numericValue(args[n - 5])!, numericValue(args[n - 4])!, numericValue(args[n - 2])!, numericValue(args[n - 1])!];
+      exprArgs = args.slice(0, n - 6);
+    } else if (n >= 3 && IDENT.test(args[n - 1]) && IDENT.test(args[n - 2])) {
+      xVar = args[n - 2];
+      yVar = args[n - 1];
+      exprArgs = args.slice(0, n - 2);
+    } else {
+      throw new UserError("Uso: plot3d(expr, x, xmin, xmax, y, ymin, ymax) o plot3d(expr, x, y).");
+    }
+    if (xVar === yVar) throw new UserError("Las dos variables de plot3d deben ser distintas.");
+    if (!(xMin < xMax) || !(yMin < yMax)) {
+      throw new UserError("El rango del gráfico es inválido: el mínimo debe ser menor que el máximo.");
+    }
+
+    const prepared = exprArgs.map((arg) => ({ arg, ...prepareExpr(arg, [xVar, yVar], "graficar") }));
+    const vars: Record<string, number> = {};
+    for (const p of prepared) Object.assign(vars, p.vars);
+    const nx = SURFACE_GRID;
+    const ny = SURFACE_GRID;
+    const sampled = await Promise.all(
+      prepared.map((p) =>
+        sampleSurface({ expr: p.expr, xVar, yVar, xMin, xMax, yMin, yMax, nx, ny, vars: p.vars }),
+      ),
+    );
+    const series: SurfaceSeries[] = prepared.map((p, i) => ({
+      label: p.arg,
+      latex: p.latex,
+      expr: p.expr,
+      nx,
+      ny,
+      xs: sampled[i].xs,
+      ys: sampled[i].ys,
+      zs: sampled[i].zs,
+    }));
+    return { kind: "plot3d", line, xVar, yVar, xMin, xMax, yMin, yMax, vars, series };
+  }
+
   async function runNIntegrate(line: number, inner: string): Promise<OutputItem> {
     const args = splitTopLevel(inner);
     if (args.length !== 4) throw new UserError("Uso: nintegrate(expresión, variable, a, b)");
@@ -341,9 +393,11 @@ export function createEngine(): MathEngine {
     for (const { line, text } of splitLines(source)) {
       try {
         const plotArgs = matchCall(text, "plot");
+        const plot3Args = matchCall(text, "plot3d");
         const nintArgs = matchCall(text, "nintegrate");
-        const assign = plotArgs === null && nintArgs === null ? parseAssignment(text) : null;
+        const assign = plotArgs === null && plot3Args === null && nintArgs === null ? parseAssignment(text) : null;
         if (plotArgs !== null) items.push(await runPlot(line, plotArgs, settings));
+        else if (plot3Args !== null) items.push(await runPlot3D(line, plot3Args, settings));
         else if (nintArgs !== null) items.push(await runNIntegrate(line, nintArgs));
         else if (assign) items.push(runAssign(line, assign));
         else items.push(...runExpression(line, text, settings));

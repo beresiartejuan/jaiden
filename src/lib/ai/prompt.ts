@@ -14,6 +14,7 @@ Cada línea no vacía de una celda de cálculo es una instrucción:
 - \`a = 3\` define una variable.
 - \`f(x) = x^2 + 1\` define una función.
 - \`plot(f(x), sin(x), x, -5, 5)\` grafica una o más expresiones en una variable y un rango.
+- \`plot3d(f(x, y), x, -3, 3, y, -3, 3)\` grafica una o más superficies z = f(x, y); la forma corta \`plot3d(f(x, y), x, y)\` usa el rango por defecto de la hoja en ambos ejes.
 - \`nintegrate(expr, x, a, b)\` calcula una integral definida numérica (admite \`inf\` y \`-inf\`).
 - \`# texto\` es un comentario.
 - Cualquier otra línea es una expresión de Nerdamer que se evalúa de forma simbólica y exacta.

@@ -10,6 +10,7 @@ describe("buildSystemPrompt", () => {
     expect(p).toContain("```nerdamer");
     expect(p).toContain("markdown-cell");
     expect(p).toContain("nintegrate");
+    expect(p).toContain("plot3d(");
     expect(p.indexOf("Reglas")).toBeLessThan(p.indexOf("SHEET-CONTENT-123"));
   });
   it("lists the Nerdamer functions from the completions", () => {

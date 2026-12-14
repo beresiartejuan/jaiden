@@ -17,7 +17,7 @@ import {
 import { markdown } from "@codemirror/lang-markdown";
 import { tags } from "@lezer/highlight";
 
-const KEYWORDS = new Set(["plot", "nintegrate"]);
+const KEYWORDS = new Set(["plot", "plot3d", "nintegrate"]);
 const CONSTS = new Set(["pi", "e", "inf"]);
 
 const mathLang = StreamLanguage.define<Record<string, never>>({

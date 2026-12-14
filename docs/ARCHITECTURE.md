@@ -33,6 +33,8 @@ lenguaje nuevo: son expresiones de Nerdamer más tres atajos.
 | `a = 3`                        | Define variable (`nerdamer.setVar`)                       |
 | `f(x) = x^2 + 1`               | Define función (`nerdamer.setFunction`)                   |
 | `plot(f(x), sin(x), x, -5, 5)` | Gráfico 2D: N expresiones, variable, mínimo, máximo       |
+| `plot3d(f(x,y), x, -3, 3, y, -3, 3)` | Superficie 3D z = f(x,y): N expresiones, `x, xmin, xmax, y, ymin, ymax` |
+| `plot3d(f(x,y), x, y)`         | Forma corta: rango por defecto (`plotXMin`/`plotXMax`) en ambos ejes |
 | `nintegrate(expr, x, a, b)`    | Integral definida numérica (en Rust)                      |
 | `# texto`                      | Comentario, se ignora                                     |
 | cualquier otra cosa            | `nerdamer(expr)` → se muestra en LaTeX (+ decimal opcional) |
@@ -57,6 +59,17 @@ sample_function(args: {
   expr: string; var: string; xMin: number; xMax: number; samples: number;
   vars: Record<string, number>;
 }): { xs: number[]; ys: (number | null)[] }   // null = indefinido/no finito → corta la línea
+
+sample_surface(args: {
+  expr: string; xVar: string; yVar: string;
+  xMin: number; xMax: number; yMin: number; yMax: number;
+  nx: number; ny: number;            // por defecto 80×80; 2..=400 por eje
+  vars: Record<string, number>;
+}): { xs: number[]; ys: number[]; zs: (number | null)[] }
+// Se invoca como `invoke("sample_surface", { args })`. Malla regular; `zs` por filas
+// (índice j*nx + i, con i sobre xs y j sobre ys), longitud nx*ny; null = no finito (agujero).
+// Reusa el evaluador de `expr/` con una segunda variable (`compile2` / `eval2`).
+// Rangos no finitos o con mínimo >= máximo, o x e y con el mismo nombre → error en español.
 
 integrate_numeric(args: {
   expr: string; var: string; a: Bound; b: Bound; vars: Record<string, number>;
@@ -100,6 +113,11 @@ dentro del bloque de salida. Los PNG se dibujan con el mismo renderer que la
 pantalla (`src/lib/ui/plotRender.ts`).
 Exportar PDF: estilos `@media print` + clase `printing` en `<html>`; los canvas de
 gráficos se reemplazan por `<img>` en alta resolución durante la exportación.
+Los gráficos 3D (`plot3d`) se dibujan con three.js (carga diferida: `import()` dinámico de
+`src/lib/ui/plot3dScene.ts`, así el bundle inicial no crece). Se exportan igual que los 2D:
+PNG con `preserveDrawingBuffer` (render + `toBlob` en el mismo turno), `grafico-N.png` en
+Markdown y `<img>` de alta resolución en el PDF. Los ayudantes puros (malla, recorte de
+percentiles 2–98 con margen, ticks, degradado) están en `src/lib/ui/plot3d.ts`.
 Importar Markdown: inverso (bloques ` ```nerdamer ` → celdas math, el resto → markdown).
 
 ## Settings

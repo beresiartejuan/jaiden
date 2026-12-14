@@ -17,6 +17,8 @@ use std::collections::HashMap;
 enum Op {
     Const(f64),
     Var,
+    /// Segunda variable (superficies 3D).
+    Var2,
     Add,
     Sub,
     Mul,
@@ -59,6 +61,11 @@ impl Compiled {
 
     /// Evalúa con una pila provista por el llamador (se redimensiona si hace falta).
     pub fn eval(&self, x: f64, stack: &mut Vec<f64>) -> f64 {
+        self.eval2(x, f64::NAN, stack)
+    }
+
+    /// Como [`Compiled::eval`], con valor para la segunda variable (si se compiló con [`compile2`]).
+    pub fn eval2(&self, x: f64, y: f64, stack: &mut Vec<f64>) -> f64 {
         if stack.len() < self.max_stack {
             stack.resize(self.max_stack, 0.0);
         }
@@ -72,6 +79,10 @@ impl Compiled {
                 }
                 Op::Var => {
                     s[sp] = x;
+                    sp += 1;
+                }
+                Op::Var2 => {
+                    s[sp] = y;
                     sp += 1;
                 }
                 Op::Add => {
@@ -137,6 +148,7 @@ fn pow(b: f64, e: f64) -> f64 {
 enum Node {
     Const(f64),
     Var,
+    Var2,
     Neg(Box<Node>),
     Bin(BinOp, Box<Node>, Box<Node>),
     F1(funcs::F1, Box<Node>),
@@ -145,6 +157,7 @@ enum Node {
 
 struct Ctx<'a> {
     var: &'a str,
+    var2: Option<&'a str>,
     vars: &'a HashMap<String, f64>,
 }
 
@@ -164,6 +177,8 @@ fn link(ast: &Ast, ctx: &Ctx) -> Result<Node, String> {
         Ast::Ident(name, pos) => {
             if name == ctx.var {
                 Node::Var
+            } else if ctx.var2 == Some(name.as_str()) {
+                Node::Var2
             } else if let Some(v) = ctx.vars.get(name) {
                 Node::Const(*v)
             } else if name == "pi" {
@@ -232,6 +247,7 @@ fn emit(n: &Node, ops: &mut Vec<Op>, depth: usize, max: &mut usize) {
     match n {
         Node::Const(c) => ops.push(Op::Const(*c)),
         Node::Var => ops.push(Op::Var),
+        Node::Var2 => ops.push(Op::Var2),
         Node::Neg(a) => {
             emit(a, ops, depth, max);
             ops.push(Op::Neg);
@@ -287,8 +303,17 @@ fn odd_denominator_sign(p: f64) -> Option<bool> {
 
 /// Compila `src` con `var` como variable muestreada y `vars` como constantes.
 pub fn compile(src: &str, var: &str, vars: &HashMap<String, f64>) -> Result<Compiled, String> {
+    compile_with(src, var, None, vars)
+}
+
+/// Como [`compile`], con una segunda variable muestreada (se evalúa con [`Compiled::eval2`]).
+pub fn compile2(src: &str, var: &str, var2: &str, vars: &HashMap<String, f64>) -> Result<Compiled, String> {
+    compile_with(src, var, Some(var2), vars)
+}
+
+fn compile_with(src: &str, var: &str, var2: Option<&str>, vars: &HashMap<String, f64>) -> Result<Compiled, String> {
     let ast = parser::parse(src)?;
-    let node = link(&ast, &Ctx { var, vars })?;
+    let node = link(&ast, &Ctx { var, var2, vars })?;
     let mut ops = Vec::new();
     let mut max_stack = 1;
     emit(&node, &mut ops, 0, &mut max_stack);

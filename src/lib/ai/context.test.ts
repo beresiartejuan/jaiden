@@ -21,6 +21,15 @@ describe("formatOutputItem", () => {
   it("error", () => {
     expect(formatOutputItem({ kind: "error", line: 3, message: "boom" })).toBe("Error línea 3: boom");
   });
+  it("plot3d", () => {
+    const s = { label: "x*y", latex: "", expr: "", nx: 2, ny: 1, xs: [0, 1], ys: [0], zs: [null, 4] as (number | null)[] };
+    expect(
+      formatOutputItem({ kind: "plot3d", line: 1, xVar: "x", yVar: "y", xMin: -1, xMax: 1, yMin: 0, yMax: 2, vars: {}, series: [s] }),
+    ).toBe("Superficie 3D de x*y en x ∈ [-1, 1], y ∈ [0, 2], z entre 4 y 4");
+    expect(
+      formatOutputItem({ kind: "plot3d", line: 1, xVar: "x", yVar: "y", xMin: -1, xMax: 1, yMin: 0, yMax: 2, vars: {}, series: [{ ...s, zs: [null, null] }] }),
+    ).toContain("sin valores finitos");
+  });
   it("plot", () => {
     const s = { label: "f(x)", latex: "", expr: "", xs: [], ys: [] };
     expect(formatOutputItem({ kind: "plot", line: 1, variable: "x", xMin: -3, xMax: 3, vars: {}, series: [s, { ...s, label: "sin(x)" }] })).toBe(

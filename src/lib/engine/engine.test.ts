@@ -5,10 +5,15 @@ vi.mock("../api", () => ({
     xs: [0, 1],
     ys: [0, 1].slice(0, Math.min(2, a.samples)),
   })),
+  sampleSurface: vi.fn(async (a: { nx: number; ny: number }) => ({
+    xs: Array.from({ length: a.nx }, (_, i) => i),
+    ys: Array.from({ length: a.ny }, (_, i) => i),
+    zs: new Array(a.nx * a.ny).fill(0),
+  })),
   integrateNumeric: vi.fn(async () => ({ value: 1.5, errorEstimate: 1e-9 })),
 }));
 
-import { integrateNumeric, sampleFunction } from "../api";
+import { integrateNumeric, sampleFunction, sampleSurface } from "../api";
 import { DEFAULT_SETTINGS, type OutputItem, type Settings } from "../types";
 import { createEngine } from "./index";
 import { formatDecimal, splitTopLevel } from "./parse";
@@ -117,6 +122,38 @@ describe("plot", () => {
     const expr = (sampleFunction as any).mock.calls[0][0].expr as string;
     expect(expr).not.toMatch(/\^-/);
     expect(expr).not.toMatch(/\bfact\(/);
+  });
+});
+
+describe("plot3d", () => {
+  it("full form with ranges and several surfaces", async () => {
+    const p = await one("plot3d(x^2 + y^2, sin(x)*y, x, -2, 2, y, 0, pi)");
+    expect(p).toMatchObject({ kind: "plot3d", xVar: "x", yVar: "y", xMin: -2, xMax: 2, yMin: 0, yMax: Math.PI });
+    expect(p.series.map((s: any) => s.label)).toEqual(["x^2 + y^2", "sin(x)*y"]);
+    expect(p.series[0]).toMatchObject({ nx: 80, ny: 80 });
+    expect(p.series[0].zs).toHaveLength(6400);
+    expect(sampleSurface).toHaveBeenCalledTimes(2);
+    expect(sampleSurface).toHaveBeenCalledWith(
+      expect.objectContaining({ expr: "x^2+y^2", xVar: "x", yVar: "y", xMin: -2, xMax: 2, yMin: 0, nx: 80, ny: 80 }),
+    );
+  });
+  it("short form uses the default range on both axes", async () => {
+    const p = await one("plot3d(u*v, u, v)", { ...S, plotXMin: -3, plotXMax: 4 });
+    expect(p).toMatchObject({ xVar: "u", yVar: "v", xMin: -3, xMax: 4, yMin: -3, yMax: 4 });
+  });
+  it("expands user functions and variables", async () => {
+    await run("a = 2\nf(x, y) = a*x*y + 1");
+    const p = await one("plot3d(f(x, y), x, y)");
+    expect(p.kind).toBe("plot3d");
+    expect(p.series[0].expr).toBe("1+2*x*y");
+    expect(p.vars).toEqual({});
+  });
+  it("errors", async () => {
+    expect(((await run("plot3d(x, x, 0, 1)"))[0] as any).message).toContain("Uso: plot3d");
+    expect(((await run("plot3d(x, x, 1, 0, y, 0, 1)"))[0] as any).message).toContain("rango");
+    expect(((await run("plot3d(x, x, x)"))[0] as any).message).toContain("distintas");
+    expect(((await run("plot3d(k*x, x, y)"))[0] as any).message).toContain("'k'");
+    expect(sampleSurface).not.toHaveBeenCalled();
   });
 });
 

@@ -8,6 +8,7 @@ const F = (label: string, detail: string): Completion => ({ label, type: "functi
 
 export const BUILTIN_COMPLETIONS: Completion[] = [
   { label: "plot", type: "keyword", detail: "Gráfico 2D: plot(f(x), g(x), x, xMin, xMax)" },
+  { label: "plot3d", type: "keyword", detail: "Superficie 3D: plot3d(f(x, y), x, xMin, xMax, y, yMin, yMax) o plot3d(f(x, y), x, y)" },
   { label: "nintegrate", type: "keyword", detail: "Integral definida numérica: nintegrate(f, x, a, b)" },
   { label: "pi", type: "constant", detail: "π" },
   { label: "e", type: "constant", detail: "Número de Euler" },

@@ -22,6 +22,28 @@ export function sampleFunction(args: {
   return invoke<SampleResult>("sample_function", args);
 }
 
+export interface SurfaceResult {
+  xs: number[];
+  ys: number[];
+  /** Row-major, length xs.length * ys.length; null = non-finite. */
+  zs: (number | null)[];
+}
+
+export function sampleSurface(args: {
+  expr: string;
+  xVar: string;
+  yVar: string;
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+  nx: number;
+  ny: number;
+  vars: Record<string, number>;
+}): Promise<SurfaceResult> {
+  return invoke<SurfaceResult>("sample_surface", { args });
+}
+
 /** JSON can't carry Infinity, so infinite bounds travel as strings. */
 export type Bound = number | "inf" | "-inf";
 

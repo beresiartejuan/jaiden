@@ -73,6 +73,17 @@ describe("exportMarkdown", () => {
     expect(md).toContain("$$ \\int_0^1 x\\,dx 0.5 $$");
   });
 
+  it("renders plot3d as text or as an image", () => {
+    const sheet = sheetOf([{ id: "a", type: "math", source: "plot3d(x*y, x, y)" }]);
+    const item = {
+      kind: "plot3d", line: 1, xVar: "x", yVar: "y", xMin: -5, xMax: 5, yMin: -2, yMax: 2, vars: {},
+      series: [{ label: "x*y", latex: "", expr: "x*y", nx: 2, ny: 2, xs: [0, 1], ys: [0, 1], zs: [0, 0, 0, 1] }],
+    } as OutputItem;
+    expect(exportMarkdown(sheet, { a: outputOf([item]) })).toContain("_Superficie 3D de x*y en x ∈ [-5, 5], y ∈ [-2, 2]_");
+    const md = exportMarkdown(sheet, { a: outputOf([item]) }, { plotImage: () => "h_archivos/grafico-1.png" });
+    expect(md).toContain("![Superficie 3D de x*y](h_archivos/grafico-1.png)");
+  });
+
   it("renders a plot summary with its labels and range", () => {
     const md = exportMarkdown(sheetOf([{ id: "a", type: "math", source: "plot(f(x))" }]), {
       a: outputOf([

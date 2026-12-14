@@ -1,5 +1,6 @@
 // Offscreen PNG rendering of plots and a registry of live plot views (so exports honor the user's zoom/pan).
 import { fixedTheme, renderPlot, type PlotItem, type PlotView } from "./plotRender";
+import type { Plot3DItem } from "./plot3d";
 
 interface Live {
   getItem: () => PlotItem;
@@ -7,6 +8,39 @@ interface Live {
 }
 
 const live = new Map<string, Live>();
+
+/** Mounted 3D plots: render a PNG of the live scene (keeps the user's camera). */
+interface Live3D {
+  snapshot: (width: number, height: number, theme: "light" | "dark") => Promise<Blob>;
+}
+const live3d = new Map<string, Live3D>();
+
+export function registerPlot3D(key: string, entry: Live3D): () => void {
+  live3d.set(key, entry);
+  return () => {
+    if (live3d.get(key) === entry) live3d.delete(key);
+  };
+}
+
+/** PNG of a 3D plot: the mounted view if any (`o.key`), otherwise a temporary offscreen scene. */
+export async function plot3dToPngBlob(item: Plot3DItem, o: PngOptions): Promise<Blob> {
+  const entry = o.key ? live3d.get(o.key) : undefined;
+  if (entry) return entry.snapshot(o.width, o.height, o.theme);
+  const { createScene } = await import("./plot3dScene");
+  const canvas = document.createElement("canvas");
+  const scene = createScene(canvas, item, { theme: o.theme, wireframe: false });
+  try {
+    return await scene.snapshot(o.width, o.height, o.theme);
+  } finally {
+    scene.dispose();
+  }
+}
+
+/** PNG bytes of any plot item (2D or 3D). */
+export async function anyPlotToPngBytes(item: PlotItem | Plot3DItem, o: PngOptions): Promise<Uint8Array> {
+  const blob = item.kind === "plot3d" ? await plot3dToPngBlob(item, o) : await plotToPngBlob(item, o);
+  return new Uint8Array(await blob.arrayBuffer());
+}
 
 export function plotKey(cellId: string, index: number): string {
   return `${cellId}:${index}`;
@@ -80,18 +114,18 @@ export async function preparePlotsForPrint(): Promise<() => void> {
   const undo: (() => void)[] = [];
   const canvases = document.querySelectorAll<HTMLCanvasElement>("canvas[data-plot-key]");
   for (const cv of canvases) {
-    const entry = live.get(cv.dataset.plotKey ?? "");
-    if (!entry) continue;
+    const k = cv.dataset.plotKey ?? "";
+    const entry = live.get(k);
+    const entry3 = live3d.get(k);
+    if (!entry && !entry3) continue;
     try {
       const cssW = cv.clientWidth || 800;
       const cssH = cv.clientHeight || 330;
-      const blob = await plotToPngBlob(entry.getItem(), {
-        width: 1600,
-        height: Math.round((1600 * cssH) / cssW),
-        theme: "light",
-        legend: false,
-        key: cv.dataset.plotKey,
-      });
+      const width = 1600;
+      const height = Math.round((1600 * cssH) / cssW);
+      const blob = entry3
+        ? await entry3.snapshot(width, height, "light")
+        : await plotToPngBlob(entry!.getItem(), { width, height, theme: "light", legend: false, key: k });
       const url = URL.createObjectURL(blob);
       const img = new Image();
       img.className = "print-plot";

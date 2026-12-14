@@ -29,6 +29,19 @@ export function formatOutputItem(item: OutputItem): string {
       return `${num(item.value)} ± ${item.errorEstimate.toExponential(1)}`;
     case "error":
       return `Error línea ${item.line}: ${item.message}`;
+    case "plot3d": {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const s of item.series) {
+        for (const z of s.zs) {
+          if (z === null || !Number.isFinite(z)) continue;
+          if (z < lo) lo = z;
+          if (z > hi) hi = z;
+        }
+      }
+      const zr = lo <= hi ? `, z entre ${num(lo)} y ${num(hi)}` : ", sin valores finitos";
+      return `Superficie 3D de ${item.series.map((s) => s.label).join(", ")} en ${item.xVar} ∈ [${num(item.xMin)}, ${num(item.xMax)}], ${item.yVar} ∈ [${num(item.yMin)}, ${num(item.yMax)}]${zr}`;
+    }
     case "plot":
       return `Gráfico de ${item.series.map((s) => s.label).join(", ")} en [${num(item.xMin)}, ${num(item.xMax)}]`;
   }

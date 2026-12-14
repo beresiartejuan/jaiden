@@ -29,12 +29,14 @@
     "codemirror": "^6.0.2",
     "katex": "^0.19.1",
     "marked": "^18.4.1",
-    "nerdamer": "^2.1.0"
+    "nerdamer": "^2.1.0",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tauri-apps/cli": "^2",
     "@types/katex": "^0.16.8",
+    "@types/three": "0.187.0",
     "svelte": "^5.61.0",
     "svelte-check": "^4.8.0",
     "typescript": "~6.0.3",

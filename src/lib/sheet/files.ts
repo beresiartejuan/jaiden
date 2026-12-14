@@ -89,7 +89,7 @@ export async function exportMarkdownDialog(
     for (const cell of sheet.cells) {
       const items = cell.type === "math" ? (outputs[cell.id]?.items ?? []) : [];
       for (const [i, item] of items.entries()) {
-        if (item.kind !== "plot") continue;
+        if (item.kind !== "plot" && item.kind !== "plot3d") continue;
         const rel = `${folder}/grafico-${++n}.png`;
         await writeBinary(`${dir}${rel}`, await options.plotPng(cell.id, i));
         images.set(`${cell.id}:${i}`, rel);

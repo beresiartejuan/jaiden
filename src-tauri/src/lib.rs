@@ -6,6 +6,7 @@ mod memory;
 mod pdf;
 mod integrate;
 mod plot;
+mod surface;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -20,6 +21,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             plot::sample_function,
+            surface::sample_surface,
             integrate::integrate_numeric,
             files::read_sheet,
             files::write_sheet,

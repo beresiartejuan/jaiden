@@ -14,7 +14,7 @@
   } from "./lib/sheet";
   import { exportPdf, restartApp } from "./lib/api";
   import { listen } from "@tauri-apps/api/event";
-  import { plotToPngBytes, preparePlotsForPrint } from "./lib/ui/plotExport";
+  import { anyPlotToPngBytes, preparePlotsForPrint } from "./lib/ui/plotExport";
   import { ui, requestFocus, showToast, errMsg, onMemoryUsage, flashCell } from "./lib/ui/state.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
   import CellView from "./lib/components/Cell.svelte";
@@ -268,8 +268,8 @@
       const p = await exportMarkdownDialog(snap(), outs, {
         plotPng: (cellId, i) => {
           const item = outs[cellId]?.items[i];
-          if (!item || item.kind !== "plot") return Promise.reject(new Error("Gráfico no disponible."));
-          return plotToPngBytes(item, { width: 1600, height: 900, theme: "light", key: `${cellId}:${i}` });
+          if (!item || (item.kind !== "plot" && item.kind !== "plot3d")) return Promise.reject(new Error("Gráfico no disponible."));
+          return anyPlotToPngBytes(item, { width: 1600, height: 900, theme: "light", key: `${cellId}:${i}` });
         },
       });
       if (p) showToast("Markdown exportado.", "success", 2500);

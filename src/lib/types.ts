@@ -59,6 +59,20 @@ export interface PlotSeries {
   ys: (number | null)[];
 }
 
+export interface SurfaceSeries {
+  /** Expression as typed by the user, e.g. "f(x, y)". */
+  label: string;
+  latex: string;
+  /** Expanded expression in the Rust evaluator syntax. */
+  expr: string;
+  nx: number;
+  ny: number;
+  xs: number[];
+  ys: number[];
+  /** Row-major (`j * nx + i`), length nx * ny; null = undefined / non-finite (a hole). */
+  zs: (number | null)[];
+}
+
 export type OutputItem =
   /** Plain expression evaluated by Nerdamer. */
   | { kind: "result"; line: number; inputLatex: string; latex: string; text: string; decimal?: string }
@@ -74,6 +88,19 @@ export type OutputItem =
       /** Numeric values of other variables used by the series (passed back to sampleFunction). */
       vars: Record<string, number>;
       series: PlotSeries[];
+    }
+  /** `plot3d(...)`: surfaces z = f(x, y). */
+  | {
+      kind: "plot3d";
+      line: number;
+      xVar: string;
+      yVar: string;
+      xMin: number;
+      xMax: number;
+      yMin: number;
+      yMax: number;
+      vars: Record<string, number>;
+      series: SurfaceSeries[];
     }
   /** `nintegrate(...)`. */
   | { kind: "numeric"; line: number; latex: string; value: number; errorEstimate: number }

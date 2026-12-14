@@ -3,6 +3,7 @@
   import Latex from "./Latex.svelte";
   import Icon from "./Icon.svelte";
   import Plot from "./Plot.svelte";
+  import Plot3D from "./Plot3D.svelte";
 
   let { output, stale = false, cellId = "" }: { output: CellOutput; stale?: boolean; cellId?: string } = $props();
 
@@ -38,6 +39,8 @@
       </div>
     {:else if item.kind === "plot"}
       <Plot {item} {cellId} index={idx} />
+    {:else if item.kind === "plot3d"}
+      <Plot3D {item} {cellId} index={idx} />
     {/if}
   {/each}
   <div class="dur mono">{output.durationMs < 1 ? "<1" : Math.round(output.durationMs)} ms</div>
