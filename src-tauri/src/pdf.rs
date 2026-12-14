@@ -1,8 +1,9 @@
 //! Exportación a PDF de la hoja actual.
 //!
 //! Linux: se usa `PrintOperation` de WebKitGTK con la impresora virtual
-//! "Print to File", sin diálogo. Otros sistemas: se abre el diálogo de impresión
-//! del sistema (donde se puede elegir "Guardar como PDF").
+//! "Print to File" (buscada por capacidades, no por nombre, porque GTK la
+//! traduce al idioma del usuario), sin diálogo. Otros sistemas: se abre el
+//! diálogo de impresión del sistema (donde se puede elegir "Guardar como PDF").
 
 use serde::Serialize;
 
@@ -13,6 +14,12 @@ pub struct ExportPdfResult {
     /// abrió el diálogo de impresión del sistema.
     pub direct: bool,
 }
+
+/// Error cuando GTK no tiene ninguna impresora virtual que escriba PDF.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+const NO_FILE_PRINTER_MSG: &str = "No se encontró la impresora virtual para guardar PDF \
+    (Imprimir a un archivo). Instala el paquete de backends de impresión de GTK \
+    (p. ej. libgtk-3-common / gtk3 print backends).";
 
 /// URI `file://` con la ruta codificada (solo se dejan sin codificar los
 /// caracteres no reservados y `/`).
@@ -28,6 +35,112 @@ fn path_to_file_uri(path: &str) -> String {
         }
     }
     out
+}
+
+/// Elige la impresora de GTK que escribe a un archivo: virtual y capaz de
+/// producir PDF. Si hay varias, prefiere el nombre localizado de "Print to File"
+/// y después el nombre en inglés; si no, la primera.
+///
+/// `candidates` son `(nombre, es_virtual, acepta_pdf)`.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub(crate) fn choose_file_printer(
+    candidates: &[(String, bool, bool)],
+    localized: Option<&str>,
+) -> Option<String> {
+    let usable: Vec<&str> = candidates
+        .iter()
+        .filter(|(_, is_virtual, accepts_pdf)| *is_virtual && *accepts_pdf)
+        .map(|(name, _, _)| name.as_str())
+        .collect();
+    localized
+        .into_iter()
+        .chain(std::iter::once("Print to File"))
+        .find_map(|wanted| usable.iter().copied().find(|name| *name == wanted))
+        .or_else(|| usable.first().copied())
+        .map(str::to_string)
+}
+
+/// Enumeración de impresoras de GTK. gtk-rs 0.19 no expone `GtkPrinter`, así que
+/// se declaran a mano las funciones de `gtkprinter.h` (libgtk-3, ya enlazada).
+#[cfg(target_os = "linux")]
+pub(crate) mod gtk_printers {
+    use std::ffi::{c_char, c_int, c_void, CStr};
+
+    pub enum GtkPrinter {}
+
+    type PrinterFunc = unsafe extern "C" fn(*mut GtkPrinter, *mut c_void) -> c_int;
+
+    unsafe extern "C" {
+        fn gtk_enumerate_printers(
+            func: PrinterFunc,
+            data: *mut c_void,
+            destroy: Option<unsafe extern "C" fn(*mut c_void)>,
+            wait: c_int,
+        );
+        fn gtk_printer_get_name(printer: *mut GtkPrinter) -> *const c_char;
+        fn gtk_printer_is_virtual(printer: *mut GtkPrinter) -> c_int;
+        fn gtk_printer_accepts_pdf(printer: *mut GtkPrinter) -> c_int;
+    }
+
+    #[derive(Debug, Clone)]
+    pub struct PrinterInfo {
+        pub name: String,
+        pub is_virtual: bool,
+        pub accepts_pdf: bool,
+    }
+
+    unsafe extern "C" fn collect(printer: *mut GtkPrinter, data: *mut c_void) -> c_int {
+        // SAFETY: `data` es el `Vec` que pasa `enumerate`, vivo durante toda la llamada
+        // (que es síncrona porque `wait` es TRUE).
+        let out = unsafe { &mut *data.cast::<Vec<PrinterInfo>>() };
+        // SAFETY: GTK entrega un puntero válido a una impresora durante el callback.
+        let info = unsafe {
+            PrinterInfo {
+                name: CStr::from_ptr(gtk_printer_get_name(printer))
+                    .to_string_lossy()
+                    .into_owned(),
+                is_virtual: gtk_printer_is_virtual(printer) != 0,
+                accepts_pdf: gtk_printer_accepts_pdf(printer) != 0,
+            }
+        };
+        out.push(info);
+        0 // FALSE: seguir enumerando
+    }
+
+    /// Lista todas las impresoras de GTK. Debe llamarse desde el hilo principal de GTK.
+    pub fn enumerate() -> Vec<PrinterInfo> {
+        let mut out: Vec<PrinterInfo> = Vec::new();
+        // SAFETY: `collect` solo usa `data` como `&mut Vec<PrinterInfo>` mientras
+        // dura esta llamada síncrona (wait = TRUE); `out` sigue vivo hasta el final.
+        unsafe {
+            gtk_enumerate_printers(
+                collect,
+                (&mut out as *mut Vec<PrinterInfo>).cast::<c_void>(),
+                None,
+                1,
+            );
+        }
+        out
+    }
+}
+
+/// Nombre de la impresora virtual "Print to File" tal como la expone GTK en
+/// este idioma (GTK la traduce con el dominio `gtk30`).
+#[cfg(target_os = "linux")]
+pub(crate) fn localized_print_to_file() -> String {
+    gtk::glib::dgettext(Some("gtk30"), "Print to File").to_string()
+}
+
+/// Busca la impresora de GTK para guardar PDF a archivo. Debe llamarse en el hilo
+/// principal de GTK.
+#[cfg(target_os = "linux")]
+pub(crate) fn find_file_printer() -> Option<String> {
+    let localized = localized_print_to_file();
+    let candidates: Vec<(String, bool, bool)> = gtk_printers::enumerate()
+        .into_iter()
+        .map(|p| (p.name, p.is_virtual, p.accepts_pdf))
+        .collect();
+    choose_file_printer(&candidates, Some(&localized))
 }
 
 #[cfg(target_os = "linux")]
@@ -48,11 +161,16 @@ pub async fn export_pdf(
 
     webview
         .with_webview(move |wv| {
+            let Some(printer) = find_file_printer() else {
+                let _ = tx.send(Err(NO_FILE_PRINTER_MSG.to_string()));
+                return;
+            };
+
             let view = wv.inner();
             let op = webkit2gtk::PrintOperation::new(&view);
 
             let settings = gtk::PrintSettings::new();
-            settings.set_printer("Print to File");
+            settings.set_printer(&printer);
             settings.set(gtk::PRINT_SETTINGS_OUTPUT_URI, Some(&uri));
             settings.set(gtk::PRINT_SETTINGS_OUTPUT_FILE_FORMAT, Some("pdf"));
             op.set_print_settings(&settings);
@@ -119,6 +237,10 @@ pub async fn export_pdf(
 mod tests {
     use super::*;
 
+    fn c(name: &str, is_virtual: bool, accepts_pdf: bool) -> (String, bool, bool) {
+        (name.to_string(), is_virtual, accepts_pdf)
+    }
+
     #[test]
     fn uri_is_percent_encoded() {
         assert_eq!(path_to_file_uri("/home/a/hoja.pdf"), "file:///home/a/hoja.pdf");
@@ -126,5 +248,63 @@ mod tests {
             path_to_file_uri("/home/ñu/mi hoja #1.pdf"),
             "file:///home/%C3%B1u/mi%20hoja%20%231.pdf"
         );
+    }
+
+    #[test]
+    fn file_printer_localized_name() {
+        let candidates = [
+            c("Brother HL-L2350", false, true),
+            c("Imprimir a un archivo", true, true),
+        ];
+        assert_eq!(
+            choose_file_printer(&candidates, Some("Imprimir a un archivo")).as_deref(),
+            Some("Imprimir a un archivo")
+        );
+    }
+
+    #[test]
+    fn file_printer_english_name() {
+        let candidates = [c("Print to File", true, true)];
+        assert_eq!(
+            choose_file_printer(&candidates, None).as_deref(),
+            Some("Print to File")
+        );
+    }
+
+    #[test]
+    fn file_printer_skips_virtual_without_pdf() {
+        // Una impresora virtual tipo LPR que no acepta PDF no sirve.
+        let candidates = [
+            c("Imprimir a un archivo", true, false),
+            c("Print to File", true, true),
+        ];
+        assert_eq!(
+            choose_file_printer(&candidates, Some("Imprimir a un archivo")).as_deref(),
+            Some("Print to File")
+        );
+        assert_eq!(
+            choose_file_printer(&[c("LPR", true, false)], Some("Imprimir a un archivo")),
+            None
+        );
+    }
+
+    #[test]
+    fn file_printer_prefers_localized_over_english_then_first() {
+        let candidates = [c("Otra virtual", true, true), c("Print to File", true, true)];
+        assert_eq!(
+            choose_file_printer(&candidates, Some("Imprimir a un archivo")).as_deref(),
+            Some("Print to File")
+        );
+        assert_eq!(
+            choose_file_printer(&[c("Otra virtual", true, true)], None).as_deref(),
+            Some("Otra virtual")
+        );
+    }
+
+    #[test]
+    fn file_printer_none_found() {
+        assert_eq!(choose_file_printer(&[], Some("Imprimir a un archivo")), None);
+        let candidates = [c("Brother", false, true), c("Impresora", true, false)];
+        assert_eq!(choose_file_printer(&candidates, Some("Imprimir a un archivo")), None);
     }
 }
