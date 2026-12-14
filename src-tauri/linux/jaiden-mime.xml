@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/vnd.jaiden+json">
+    <comment>Jaiden sheet</comment>
+    <comment xml:lang="es">Hoja de Jaiden</comment>
+    <generic-icon name="x-office-document"/>
+    <glob pattern="*.jaiden" weight="80"/>
+  </mime-type>
+</mime-info>
