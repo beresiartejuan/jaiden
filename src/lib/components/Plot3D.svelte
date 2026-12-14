@@ -209,7 +209,14 @@
       { rootMargin: "250px 0px" },
     );
     io.observe(wrap);
-    const mo = new MutationObserver(() => scene?.setTheme(currentTheme()));
+    const mo = new MutationObserver(() => {
+      scene?.setTheme(currentTheme());
+      if (!live) {
+        // The idle snapshot has the old theme: drop it (placeholder) until the plot is activated again.
+        lastSnap = "";
+        snapUrl = "";
+      }
+    });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const unreg = registerPlot3D(key, { snapshot });
     return () => {

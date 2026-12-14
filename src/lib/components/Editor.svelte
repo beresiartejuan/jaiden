@@ -57,13 +57,38 @@
     });
   }
 
-  export async function focus() {
+  /** Text offset under a screen point inside `pre` (read before the <pre> is removed). */
+  function offsetAt(pre: HTMLElement, x: number, y: number): number | null {
+    let node: Node | null = null;
+    let off = 0;
+    const d = document as any;
+    if (d.caretPositionFromPoint) {
+      const c = d.caretPositionFromPoint(x, y);
+      if (c) [node, off] = [c.offsetNode, c.offset];
+    } else if (d.caretRangeFromPoint) {
+      const r = d.caretRangeFromPoint(x, y);
+      if (r) [node, off] = [r.startContainer, r.startOffset];
+    }
+    if (!node || !pre.contains(node)) return null;
+    const r = document.createRange();
+    r.setStart(pre, 0);
+    r.setEnd(node, off);
+    return r.toString().length;
+  }
+
+  /** Focuses the editor, creating the view if needed; `at` = screen point to put the caret on. */
+  export async function focus(at?: { x: number; y: number; fallback: number | null }) {
     if (!active) {
       active = true;
       await tick(); // removes the static <pre>
     }
     create();
-    view?.focus();
+    if (!view) return;
+    if (at) {
+      const pos = view.posAtCoords({ x: at.x, y: at.y }) ?? at.fallback;
+      if (pos !== null) view.dispatch({ selection: { anchor: Math.min(pos, view.state.doc.length) } });
+    }
+    view.focus();
   }
 
   onMount(() => {
@@ -89,7 +114,7 @@
       aria-label="Editor de cálculo"
       onmousedown={(e) => {
         e.preventDefault();
-        focus();
+        focus({ x: e.clientX, y: e.clientY, fallback: offsetAt(e.currentTarget, e.clientX, e.clientY) });
       }}
       onfocus={() => focus()}
     >{#if value}{@html staticHtml}{:else}<span class="ph">{placeholder ?? ""}</span>{/if}</pre>
