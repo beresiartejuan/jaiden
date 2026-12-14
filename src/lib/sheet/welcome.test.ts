@@ -11,7 +11,7 @@ vi.mock("../api", () => ({
   integrateNumeric: vi.fn(async () => ({ value: 1.77245385, errorEstimate: 1e-9 })),
 }));
 
-import { createEngine } from "../engine";
+import { createLocalEngine as createEngine } from "../engine/local";
 import { DEFAULT_SETTINGS } from "../types";
 import { parseSheet, serializeSheet } from "./model";
 import { TUTORIAL_URL, WELCOME_SOURCES, welcomeSheet } from "./welcome";

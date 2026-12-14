@@ -96,7 +96,16 @@ export interface SurfaceSeries {
 
 export type OutputItem =
   /** Plain expression evaluated by Nerdamer. */
-  | { kind: "result"; line: number; inputLatex: string; latex: string; text: string; decimal?: string }
+  | {
+      kind: "result";
+      line: number;
+      inputLatex: string;
+      latex: string;
+      text: string;
+      decimal?: string;
+      /** Informative (non-error) note, e.g. Nerdamer returned the limit/integral unevaluated. */
+      note?: string;
+    }
   /** `a = 3` or `f(x) = x^2`. */
   | { kind: "assign"; line: number; latex: string }
   /** `plot(...)`. */
@@ -133,10 +142,22 @@ export interface CellOutput {
 }
 
 export interface MathEngine {
-  /** Clear all user variables and functions. */
+  /** Clear all user variables and functions. Ordered with respect to runCell calls. */
   reset(): void;
-  /** Run one math cell. Never throws: errors become `error` items (execution continues with the next line). */
+  /**
+   * Run one math cell. Errors inside the cell become `error` items (execution continues with
+   * the next line). Rejects only if the computation is cancelled (see `cancel`, `isCancelled`
+   * in engine/) or the engine crashes.
+   */
   runCell(source: string, settings: Settings): Promise<CellOutput>;
-  /** Names for autocompletion: Nerdamer builtins + shortcuts + user-defined vars/functions. */
+  /**
+   * Names for autocompletion: Nerdamer builtins + shortcuts + user-defined vars/functions.
+   * Synchronous: with the worker engine it is the list cached after the last run/reset.
+   */
   completions(): { label: string; type: "function" | "variable" | "constant" | "keyword"; detail?: string }[];
+  /**
+   * Abort whatever is running: every pending runCell rejects with a cancellation error and the
+   * engine restarts empty (all variables and functions are lost, as after reset()).
+   */
+  cancel(): void;
 }

@@ -14,6 +14,7 @@
     onexport,
     onexportpdf,
     onrunall,
+    onstop,
     onsettings,
     ontheme,
     onai,
@@ -41,6 +42,8 @@
     onexport: () => void;
     onexportpdf: () => void;
     onrunall: () => void;
+    /** Stop the computation in progress (shown instead of "Ejecutar todo" while running). */
+    onstop?: () => void;
     onsettings: () => void;
     ontheme: () => void;
     onai: () => void;
@@ -72,6 +75,16 @@
       e.stopPropagation();
     }
   }
+  // Swap "Ejecutar todo" for "Detener" only if the run lasts a moment (no flicker on quick runs).
+  let showStop = $state(false);
+  $effect(() => {
+    if (!running) {
+      showStop = false;
+      return;
+    }
+    const t = setTimeout(() => (showStop = true), 400);
+    return () => clearTimeout(t);
+  });
 </script>
 
 <svelte:window onmousedown={onwindowdown} onkeydown={onwindowkey} />
@@ -110,9 +123,15 @@
     <button title={canUndo ? `Deshacer: ${undoLabel} (Ctrl+Z)` : "Deshacer (Ctrl+Z)"} aria-label="Deshacer" disabled={!canUndo} onclick={onundo}><Icon name="undo" /></button>
     <button title={canRedo ? `Rehacer: ${redoLabel} (Ctrl+Shift+Z)` : "Rehacer (Ctrl+Shift+Z)"} aria-label="Rehacer" disabled={!canRedo} onclick={onredo}><Icon name="redo" /></button>
     <span class="sep"></span>
-    <button class="primary" title="Ejecutar todo (Ctrl+Shift+Enter)" onclick={onrunall} disabled={running}>
-      <Icon name="playall" size={16} /><span>Ejecutar todo</span>
-    </button>
+    {#if showStop && onstop}
+      <button class="primary stop" title="Detener el cálculo" onclick={onstop}>
+        <Icon name="stop" size={16} /><span>Detener</span>
+      </button>
+    {:else}
+      <button class="primary" title="Ejecutar todo (Ctrl+Shift+Enter)" onclick={onrunall} disabled={running}>
+        <Icon name="playall" size={16} /><span>Ejecutar todo</span>
+      </button>
+    {/if}
     <span class="sep"></span>
     <button class:on={aiOpen} title="Asistente (Ctrl+Shift+A)" aria-label="Asistente" aria-pressed={aiOpen} onclick={onai}><Icon name="sparkle" /></button>
     <button title="Ajustes" aria-label="Ajustes" onclick={onsettings}><Icon name="settings" /></button>
@@ -156,5 +175,6 @@
   .primary { background: var(--accent); color: var(--accent-fg); padding: 0 14px; font-weight: 600; font-size: 13.5px; }
   .primary:hover:not(:disabled) { background: var(--accent-strong); color: var(--accent-fg); }
   .primary:disabled { opacity: 0.6; cursor: progress; }
+  .primary.stop, .primary.stop:hover:not(:disabled) { background: var(--danger); color: #fff; }
   @media (max-width: 860px) { .primary span { display: none; } .primary { padding: 0; } }
 </style>

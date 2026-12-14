@@ -14,6 +14,7 @@
     output,
     stale,
     running,
+    slow = false,
     execNum,
     autoRun,
     completions,
@@ -24,6 +25,7 @@
     ondup,
     ondelete,
     onnext,
+    onstop,
   }: {
     cell: Cell;
     first: boolean;
@@ -31,6 +33,8 @@
     output?: CellOutput;
     stale: boolean;
     running: boolean;
+    /** The computation has been running for a while: offer to stop it. */
+    slow?: boolean;
     execNum?: number;
     autoRun: boolean;
     completions: () => Completion[];
@@ -41,6 +45,8 @@
     ondup: () => void;
     ondelete: () => void;
     onnext: () => void;
+    /** Stop the computation in progress (and everything queued). */
+    onstop?: () => void;
   } = $props();
 
   let frame: HTMLDivElement;
@@ -80,9 +86,15 @@
     <div class="gutter">
       {#if cell.type === "math"}
         <span class="count mono" title="Orden de ejecución">[{running ? "*" : (execNum ?? " ")}]</span>
-        <button class="run" class:attn={needsRun && !running} title="Ejecutar (Ctrl+Enter)" aria-label="Ejecutar" onclick={() => onrun("stay")}>
-          {#if running}<span class="spin"></span>{:else}<Icon name="play" size={13} />{/if}
-        </button>
+        {#if running}
+          <button class="run stop" title="Detener" aria-label="Detener" onclick={() => onstop?.()}>
+            <span class="spin"></span><span class="stopic"><Icon name="stop" size={14} /></span>
+          </button>
+        {:else}
+          <button class="run" class:attn={needsRun} title="Ejecutar (Ctrl+Enter)" aria-label="Ejecutar" onclick={() => onrun("stay")}>
+            <Icon name="play" size={13} />
+          </button>
+        {/if}
       {:else}
         <span class="kind"><Icon name="text" size={15} /></span>
       {/if}
@@ -105,6 +117,12 @@
             if (autoRun && needsRun && cell.source.trim()) onrun("stay");
           }}
         />
+        {#if running && slow}
+          <div class="slow" role="status">
+            <span>Este cálculo está tardando…</span>
+            <button onclick={() => onstop?.()}><Icon name="stop" size={13} />Detener</button>
+          </div>
+        {/if}
         {#if output}<Outputs {output} {stale} cellId={cell.id} />{/if}
       {:else}
         <MarkdownBody id={cell.id} source={cell.source} {onchange} onnext={() => { if (last) onrun("below"); else onnext(); }} />
@@ -141,6 +159,14 @@
   .run { background: var(--surface-3); border: 0; color: var(--fg-2); width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; transition: background var(--t), color var(--t), transform var(--t); }
   .run:hover { background: var(--accent); color: var(--accent-fg); transform: scale(1.06); }
   .run.attn { color: var(--accent); }
+  .run.stop .stopic { display: none; }
+  .run.stop:hover { background: var(--danger); color: #fff; }
+  .run.stop:hover .spin { display: none; }
+  .run.stop:hover .stopic { display: grid; }
+  .slow { display: flex; align-items: center; gap: 10px; margin: 0 16px 10px; padding: 6px 6px 6px 12px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--fg-2); font-size: 13px; }
+  .slow span { flex: 1; }
+  .slow button { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-3); border: 0; color: var(--fg); border-radius: 7px; padding: 4px 10px; font-size: 12.5px; font-weight: 600; }
+  .slow button:hover { background: var(--danger); color: #fff; }
   .content { flex: 1; min-width: 0; }
   .toolbar {
     position: absolute; top: 6px; right: 8px; z-index: 3; display: flex; gap: 1px; padding: 2px;

@@ -144,6 +144,7 @@ function renderItem(item: OutputItem, image?: string): string {
     case "result": {
       const lines = [`$$ ${item.inputLatex} = ${item.latex} $$`];
       if (item.decimal) lines.push(` ≈ ${item.decimal}`);
+      if (item.note) lines.push("", `> ℹ️ ${item.note}`);
       return lines.join("\n");
     }
     case "assign":
