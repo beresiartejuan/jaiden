@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - name: Crear la release si no existe
@@ -56,6 +57,7 @@ jobs:
             arch: aarch64
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       TAG: ${{ inputs.tag || github.ref_name }}
       ARCH: ${{ matrix.arch }}
       # AppImage: evita depender de FUSE en el runner.
