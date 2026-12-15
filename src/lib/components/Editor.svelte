@@ -15,6 +15,9 @@
     onescape,
     onfocus,
     onblur,
+    onenter,
+    singleLine = false,
+    label,
   }: {
     value: string;
     lang: "math" | "markdown";
@@ -27,6 +30,12 @@
     onescape?: () => void;
     onfocus?: () => void;
     onblur?: () => void;
+    /** Single-line editors: Enter (when no completion is open). */
+    onenter?: () => void;
+    /** One line only (the fields of a plot cell). */
+    singleLine?: boolean;
+    /** Accessible name (default "Editor de cálculo"). */
+    label?: string;
   } = $props();
 
   let host: HTMLDivElement;
@@ -47,12 +56,13 @@
       change: onchange,
       focus: onfocus,
       blur: onblur,
+      enter: onenter,
     });
     view = new EditorView({
       parent: host,
       state: EditorState.create({
         doc: value,
-        extensions: buildExtensions({ lang, placeholder, completions, handlers }),
+        extensions: buildExtensions({ lang, placeholder, completions, handlers, singleLine, label }),
       }),
     });
   }
@@ -115,7 +125,7 @@
       class="cm-static"
       tabindex="0"
       role="textbox"
-      aria-label="Editor de cálculo"
+      aria-label={label ?? "Editor de cálculo"}
       onmousedown={(e) => {
         e.preventDefault();
         focus({ x: e.clientX, y: e.clientY, fallback: offsetAt(e.currentTarget, e.clientX, e.clientY) });

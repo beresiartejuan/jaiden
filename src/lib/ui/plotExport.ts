@@ -67,10 +67,12 @@ export interface PngOptions {
 
 const SCALE = 2;
 
-/** View of a plot that is not mounted: full x range, automatic y range. */
+/** View of a plot that is not mounted: full x range, automatic y range (or the plot cell's manual one). */
 function defaultView(item: PlotItem): PlotView {
   const x1 = item.xMax > item.xMin ? item.xMax : item.xMin + 1;
-  return { x0: item.xMin, x1, data: item.series.map((s) => ({ xs: s.xs, ys: s.ys })), yAuto: true };
+  const data = item.series.map((s) => ({ xs: s.xs, ys: s.ys }));
+  if (item.yView) return { x0: item.xMin, x1, data, yAuto: false, yMin: item.yView[0], yMax: item.yView[1] };
+  return { x0: item.xMin, x1, data, yAuto: true };
 }
 
 export async function plotToPngBlob(item: PlotItem, o: PngOptions): Promise<Blob> {
@@ -86,7 +88,8 @@ export async function plotToPngBlob(item: PlotItem, o: PngOptions): Promise<Blob
     height: o.height / SCALE,
     dpr: SCALE,
     theme: fixedTheme(o.theme),
-    legend: o.legend === false ? undefined : item.series.map((s) => s.label),
+    legend: o.legend === false ? undefined : item.series.map((s) => s.name ?? s.label),
+    colors: item.series.map((s) => s.color),
   });
   const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, "image/png"));
   if (!blob) throw new Error("No se pudo generar la imagen del gráfico.");

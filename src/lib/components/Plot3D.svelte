@@ -37,7 +37,8 @@
   /** Bumped to force a fresh <canvas> (a disposed/lost context cannot be reused). */
   let gen = $state(0);
   let snapUrl = $state("");
-  const several = $derived(item.series.length > 1);
+  /** One chip per surface with its colour; a single uncoloured surface shows the height gradient instead. */
+  const several = $derived(item.series.length > 1 || !!item.series[0]?.color);
 
   /** Keeps a recent PNG so the plot can be shown after the renderer is released or its context lost. */
   function captureSnap() {
@@ -219,12 +220,12 @@
     <div class="legend">
       {#if several}
         {#each item.series as s, i}
-          <span class="chip"><i style="background:{PALETTE[i % PALETTE.length]}"></i><Latex tex={s.latex || s.label} /></span>
+          <span class="chip"><i style="background:{s.color ?? PALETTE[i % PALETTE.length]}"></i>{#if s.name}<span>{s.name}</span>{:else}<Latex tex={s.latex || s.label} />{/if}</span>
         {/each}
       {:else}
         <span class="chip">
           <i class="grad" style="background:linear-gradient(90deg,{GRADIENT[currentTheme()].join(',')})"></i>
-          <Latex tex={item.series[0]?.latex || item.series[0]?.label || ""} />
+          {#if item.series[0]?.name}<span>{item.series[0].name}</span>{:else}<Latex tex={item.series[0]?.latex || item.series[0]?.label || ""} />{/if}
         </span>
       {/if}
     </div>

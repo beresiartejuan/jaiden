@@ -115,6 +115,8 @@ export interface EditorHandlers {
   ctrlEnter?: () => boolean | void;
   altEnter?: () => boolean | void;
   escape?: () => boolean | void;
+  /** Single-line editors only. */
+  enter?: () => boolean | void;
   change?: (value: string) => void;
   focus?: () => void;
   blur?: () => void;
@@ -125,6 +127,10 @@ export function buildExtensions(opts: {
   placeholder?: string;
   completions?: () => Completion[];
   handlers: () => EditorHandlers;
+  /** One line only (plot cell fields): line breaks are refused; Enter calls `handlers.enter`. */
+  singleLine?: boolean;
+  /** Accessible name of the editable area. */
+  label?: string;
 }): Extension[] {
   const call = (k: keyof EditorHandlers) => () => {
     const f = opts.handlers()[k] as (() => boolean | void) | undefined;
@@ -156,6 +162,12 @@ export function buildExtensions(opts: {
     }),
   ];
   if (opts.placeholder) exts.push(placeholder(opts.placeholder));
+  if (opts.label) exts.push(EditorView.contentAttributes.of({ "aria-label": opts.label }));
+  if (opts.singleLine) {
+    // Before the default keymap (same precedence, earlier wins); an open completion list still takes Enter.
+    exts.unshift(keymap.of([{ key: "Enter", run: call("enter") }]));
+    exts.push(EditorState.transactionFilter.of((tr) => (tr.docChanged && tr.newDoc.lines > 1 ? [] : tr)));
+  }
   if (opts.lang === "math") {
     exts.push(mathLang, closeBrackets());
     const getC = opts.completions;

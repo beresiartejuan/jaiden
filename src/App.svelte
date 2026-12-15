@@ -251,10 +251,14 @@
           execNum={runs.counters[cell.id]}
           autoRun={session.sheet.settings.autoRun}
           completions={() => engine.completions()}
+          plotDefaults={session.sheet.settings}
+          imaginaryUnit={session.sheet.settings.imaginaryUnit}
           onchange={(v) => session.editSource(cell, v)}
+          onplot={(spec, how) => session.editPlot(cell, spec, how)}
           onrun={(m) => session.run(i, m)}
           onmove={(d) => session.moveCell(i, d)}
-          ontoggle={() => session.toggleType(cell)}
+          canConvert={(t) => session.canConvert(cell, t)}
+          onconvert={(t) => session.convertCell(cell, t)}
           onisolate={() => session.toggleIsolated(cell)}
           ondup={() => session.duplicateCell(i)}
           ondelete={() => session.deleteCell(i)}

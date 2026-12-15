@@ -50,7 +50,9 @@
     x0 = item.xMin;
     x1 = item.xMax;
     if (!(x1 > x0)) x1 = x0 + 1;
-    yAuto = true;
+    // Plot cells can fix the y range in their form; the toolbar's "Y auto" still frees it.
+    yAuto = !item.yView;
+    if (item.yView) [yMin, yMax] = item.yView;
     draw();
   }
 
@@ -90,7 +92,7 @@
     tr = renderPlot(
       ctx,
       { x0, x1, data, yAuto, yMin, yMax },
-      { width: w, height: HEIGHT, dpr, theme: cssTheme(canvas), hover: drag ? null : hover },
+      { width: w, height: HEIGHT, dpr, theme: cssTheme(canvas), hover: drag ? null : hover, colors: item.series.map((s) => s.color) },
     );
     oscillates = !!tr.oscillates;
   }
@@ -291,7 +293,7 @@
   <div class="head">
     <div class="legend">
       {#each item.series as s, i}
-        <span class="chip"><i style="background:{PALETTE[i % PALETTE.length]}"></i><Latex tex={s.latex || s.label} /></span>
+        <span class="chip"><i style="background:{s.color ?? PALETTE[i % PALETTE.length]}"></i>{#if s.name}<span class="name">{s.name}</span>{:else}<Latex tex={s.latex || s.label} />{/if}</span>
       {/each}
     </div>
     <div class="tools" class:manual={!yAuto}>

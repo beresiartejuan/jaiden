@@ -1,10 +1,12 @@
 <script lang="ts">
-  import { isKnownCellType, type Cell, type CellOutput } from "../types";
+  import { isKnownCellType, type Cell, type CellOutput, type CellType, type PlotSpec } from "../types";
+  import type { RangeDefaults } from "../sheet/plotSpec";
   import type { Completion } from "../ui/editor";
   import { ui } from "../ui/state.svelte";
   import Editor from "./Editor.svelte";
   import MarkdownBody from "./MarkdownBody.svelte";
   import Outputs from "./Outputs.svelte";
+  import PlotCell from "./PlotCell.svelte";
   import Icon from "./Icon.svelte";
   import Menu from "./Menu.svelte";
 
@@ -19,10 +21,14 @@
     execNum,
     autoRun,
     completions,
+    plotDefaults,
+    imaginaryUnit = "i",
     onchange,
+    onplot,
     onrun,
     onmove,
-    ontoggle,
+    canConvert,
+    onconvert,
     onisolate,
     ondup,
     ondelete,
@@ -40,10 +46,17 @@
     execNum?: number;
     autoRun: boolean;
     completions: () => Completion[];
+    /** Range used by plot cells whose bounds are empty (the sheet's settings). */
+    plotDefaults: RangeDefaults;
+    imaginaryUnit?: string;
     onchange: (v: string) => void;
+    /** Plot cells: an edit of the form. */
+    onplot: (spec: PlotSpec, how: { text: string } | { step: string }) => void;
     onrun: (mode: "stay" | "next" | "below") => void;
     onmove: (dir: -1 | 1) => void;
-    ontoggle: () => void;
+    /** Whether the cell can become a cell of type `to`. */
+    canConvert: (to: CellType) => boolean;
+    onconvert: (to: CellType) => void;
     /** Toggle the isolated state (blank context, shares nothing with the other cells). */
     onisolate: () => void;
     ondup: () => void;
@@ -55,13 +68,25 @@
 
   let frame: HTMLDivElement;
   let editor = $state<ReturnType<typeof Editor>>();
-  const known = $derived(isKnownCellType(cell.type));
+  let plotView = $state<ReturnType<typeof PlotCell>>();
+  /** Plot cell whose form could be read (otherwise it is shown read-only, like an unknown type). */
+  const plotCell = $derived(cell.type === "plot" && cell.plot ? (cell as Cell & { plot: PlotSpec }) : null);
+  const runnable = $derived(cell.type === "math" || !!plotCell);
+  const known = $derived(isKnownCellType(cell.type) && (cell.type !== "plot" || !!cell.plot));
   const selected = $derived(ui.selectedId === cell.id);
   const needsRun = $derived(!output || stale);
 
+  const CONVERSIONS: [CellType, string][] = [
+    ["math", "Convertir en cálculo"],
+    ["markdown", "Convertir en texto"],
+    ["plot", "Convertir en gráfico"],
+  ];
+
   $effect(() => {
     void ui.focusTick;
-    if (ui.focusId === cell.id && cell.type === "math") editor?.focus();
+    if (ui.focusId !== cell.id) return;
+    if (cell.type === "math") editor?.focus();
+    else if (plotCell) plotView?.focus();
   });
 </script>
 
@@ -86,11 +111,13 @@
     <Menu label="Acciones de la celda" title="Más acciones" align="right">
       {#snippet trigger()}<Icon name="dots" size={15} />{/snippet}
       {#snippet children(close)}
-        {#if known}
-          <button class="menu-item" role="menuitem" onclick={() => { close(); ontoggle(); }}>
-            <Icon name="swap" size={16} /><span class="lbl">{cell.type === "math" ? "Convertir en texto" : "Convertir en cálculo"}</span>
-          </button>
-        {/if}
+        {#each CONVERSIONS as [to, text]}
+          {#if canConvert(to)}
+            <button class="menu-item" role="menuitem" onclick={() => { close(); onconvert(to); }}>
+              <Icon name={to === "plot" ? "chart" : "swap"} size={16} /><span class="lbl">{text}</span>
+            </button>
+          {/if}
+        {/each}
         {#if cell.type === "math"}
           <button class="menu-item" role="menuitem" title="Una celda aislada no ve ni modifica las variables de las demás" onclick={() => { close(); onisolate(); }}>
             <Icon name="isolate" size={16} /><span class="lbl">{cell.isolated ? "Dejar de aislar" : "Aislar celda"}</span>
@@ -105,7 +132,7 @@
 
   <div class="layout">
     <div class="gutter">
-      {#if cell.type === "math"}
+      {#if runnable}
         <span class="count mono" title="Orden de ejecución">[{running ? "*" : (execNum ?? " ")}]</span>
         {#if running}
           <button class="run stop" title="Detener" aria-label="Detener" onclick={() => onstop?.()}>
@@ -119,6 +146,7 @@
       {:else if known}
         <span class="kind"><Icon name="text" size={15} /></span>
       {/if}
+      {#if plotCell}<span class="kind plotkind" title="Celda de gráfico"><Icon name="chart" size={15} /></span>{/if}
     </div>
     <div class="content">
       {#if cell.type === "math"}
@@ -148,9 +176,32 @@
           </div>
         {/if}
         {#if output && output.items.length > 0}<Outputs {output} {stale} cellId={cell.id} />{/if}
+      {:else if plotCell}
+        <PlotCell
+          bind:this={plotView}
+          cell={plotCell}
+          {output}
+          {stale}
+          defaults={plotDefaults}
+          {imaginaryUnit}
+          {completions}
+          onedit={onplot}
+          {onrun}
+          onescape={() => frame.focus()}
+        />
+        {#if running && slow}
+          <div class="slow" role="status">
+            <span>Este cálculo está tardando…</span>
+            <button onclick={() => onstop?.()}><Icon name="stop" size={13} />Detener</button>
+          </div>
+        {/if}
       {:else if !known}
         <div class="unsupported" role="note">
-          <p>Celda de tipo «{cell.type}» no soportada por esta versión</p>
+          {#if cell.type === "plot"}
+            <p>No se pudo leer esta celda de gráfico; se conserva tal cual</p>
+          {:else}
+            <p>Celda de tipo «{cell.type}» no soportada por esta versión</p>
+          {/if}
           <pre class="mono">{cell.source}</pre>
         </div>
       {:else}

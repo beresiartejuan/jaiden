@@ -122,7 +122,8 @@ export function createScene(canvas: HTMLCanvasElement, item: Plot3DItem, opts: S
   scene.add(key, fill);
 
   const ranges: Ranges = itemRanges(item);
-  const single = item.series.length === 1;
+  // One surface is coloured by height, unless a plot cell chose its colour.
+  const single = item.series.length === 1 && !item.series[0].color;
 
   // --- surfaces ---
   const surfaces = new THREE.Group();
@@ -139,7 +140,7 @@ export function createScene(canvas: HTMLCanvasElement, item: Plot3DItem, opts: S
       polygonOffset: true,
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
-      ...(single ? { vertexColors: true } : { color: PALETTE[i % PALETTE.length] }),
+      ...(single ? { vertexColors: true } : { color: s.color ?? PALETTE[i % PALETTE.length] }),
     });
     if (single) geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(m.positions.length), 3));
     geo.computeVertexNormals();

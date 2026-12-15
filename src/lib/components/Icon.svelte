@@ -26,6 +26,7 @@
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     text: '<path d="M5 6h14M12 6v13M9 19h6"/>',
+    chart: '<path d="M4 4v16h16"/><path d="m7.5 15 3.5-4.5 3 2.5 5-6.5"/>',
     sparkle: '<path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15l.7 2.1 2.1.7-2.1.7L19 20.6l-.7-2.1-2.1-.7 2.1-.7z"/>',
     send: '<path d="M12 19V6"/><path d="m6 11 6-6 6 6"/>',
     stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/>',

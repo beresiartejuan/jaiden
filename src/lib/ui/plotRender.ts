@@ -81,6 +81,13 @@ export interface RenderOptions {
   hover?: { mx: number; my: number } | null;
   /** Series labels to draw as a canvas legend (self-contained images). */
   legend?: string[];
+  /** Colour of each series (plot cells); missing entries use PALETTE by position. */
+  colors?: (string | undefined)[];
+}
+
+/** Colour of series `i`: the chosen one, else the palette's. */
+export function seriesColor(i: number, colors?: (string | undefined)[]): string {
+  return colors?.[i] ?? PALETTE[i % PALETTE.length];
 }
 
 export interface PlotTransform {
@@ -514,7 +521,7 @@ export function renderPlot(ctx: CanvasRenderingContext2D, view: PlotView, o: Ren
     for (const [r, row] of legend.rows.entries()) {
       const cy = PAD.t + r * 20 + 8;
       for (const c of row) {
-        ctx.fillStyle = PALETTE[c.i % PALETTE.length];
+        ctx.fillStyle = seriesColor(c.i, o.colors);
         ctx.beginPath();
         ctx.arc(PAD.l + c.x + 5, cy, 4.5, 0, Math.PI * 2);
         ctx.fill();
@@ -581,7 +588,7 @@ export function renderPlot(ctx: CanvasRenderingContext2D, view: PlotView, o: Ren
   const bandHi = bot + ph;
   let crowded = 0;
   data.forEach((d, si) => {
-    ctx.strokeStyle = PALETTE[si % PALETTE.length];
+    ctx.strokeStyle = seriesColor(si, o.colors);
     ctx.beginPath();
     // Only the visible slice plus one point on each side (sampled xs are ascending; the
     // backend samples a margin around the view for panning, which is off-screen here).
@@ -719,7 +726,7 @@ export function renderPlot(ctx: CanvasRenderingContext2D, view: PlotView, o: Ren
       ctx.lineTo(PAD.l + pw, Math.round(b.py) + 0.5);
       ctx.stroke();
       ctx.restore();
-      ctx.fillStyle = PALETTE[b.si % PALETTE.length];
+      ctx.fillStyle = seriesColor(b.si, o.colors);
       ctx.strokeStyle = theme.surface;
       ctx.lineWidth = 2;
       ctx.beginPath();

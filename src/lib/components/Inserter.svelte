@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  let { oninsert, always = false }: { oninsert: (t: "math" | "markdown") => void; always?: boolean } = $props();
+  let { oninsert, always = false }: { oninsert: (t: "math" | "markdown" | "plot") => void; always?: boolean } = $props();
 </script>
 
 <div class="ins" class:always>
@@ -8,6 +8,7 @@
   <div class="btns">
     <button onclick={() => oninsert("math")}><Icon name="plus" size={13} /> Cálculo</button>
     <button onclick={() => oninsert("markdown")}><Icon name="plus" size={13} /> Texto</button>
+    <button onclick={() => oninsert("plot")} title="Gráfico 2D o 3D con un formulario, sin escribir plot(...)"><Icon name="plus" size={13} /> Gráfico</button>
   </div>
   <span class="line"></span>
 </div>
