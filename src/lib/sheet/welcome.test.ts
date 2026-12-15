@@ -28,10 +28,10 @@ describe("welcome sheet", () => {
     expect(parseSheet(serializeSheet(s)).cells.map((c) => c.source)).toEqual(s.cells.map((c) => c.source));
   });
 
-  it("every math cell runs without errors, in order", async () => {
+  it("every math and plot cell runs without errors, in order", async () => {
     const kinds: string[] = [];
     for (const [type, source] of WELCOME_SOURCES) {
-      if (type !== "math") continue;
+      if (type === "markdown") continue;
       const out = await engine.runCell(source, { ...DEFAULT_SETTINGS });
       expect(out.items.length, source).toBeGreaterThan(0);
       for (const item of out.items) {
@@ -53,12 +53,20 @@ describe("welcome sheet", () => {
       "plot(",
       "plot3d(sin(sqrt(x^2+y^2)), x, -6, 6, y, -6, 6)",
       "nintegrate(",
+      "+ Gráfico",
       "Ctrl+Shift+A",
       TUTORIAL_URL,
     ]) {
       expect(all, needle).toContain(needle);
     }
     expect(TUTORIAL_URL).toBe("https://beresiartejuan.github.io/jaiden/guia/sintaxis#que-es-nerdamer");
+  });
+
+  it("has a plot cell built from its command", () => {
+    const plots = welcomeSheet().cells.filter((c) => c.type === "plot");
+    expect(plots).toHaveLength(1);
+    expect(plots[0].plot!.functions.map((f) => f.expr)).toEqual(["f(x)", "sin(x)"]);
+    expect(plots[0].source).toBe("plot(f(x), sin(x), x, -2, 2)");
   });
 
   it("applies the app's sheet defaults", () => {

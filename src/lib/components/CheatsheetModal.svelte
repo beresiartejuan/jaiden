@@ -54,6 +54,7 @@
           </tbody>
         </table>
       </div>
+      {#if s.note}<p class="note">{s.note}</p>{/if}
     </section>
   {:else}
     <p class="empty">Ninguna función coincide con «{query}».</p>
@@ -89,6 +90,7 @@
   .ex :global(svg) { flex: none; opacity: 0.45; }
   .ex:hover, .ex:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
   .ex:hover :global(svg) { opacity: 1; }
+  .note { margin: 6px 2px 0; font-size: 12.5px; color: var(--muted); }
   .empty { margin: 24px 0; text-align: center; color: var(--muted); font-size: 14px; }
   .guide { color: var(--accent); font-weight: 600; font-size: 13.5px; text-decoration: none; }
   .guide:hover { text-decoration: underline; }

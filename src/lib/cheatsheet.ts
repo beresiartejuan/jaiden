@@ -15,6 +15,8 @@ export interface CheatRow {
 export interface CheatSection {
   title: string;
   rows: CheatRow[];
+  /** Nota bajo la tabla (algo que no es una función, p. ej. un tipo de celda). */
+  note?: string;
 }
 
 export const CHEATSHEET: CheatSection[] = [
@@ -101,6 +103,7 @@ export const CHEATSHEET: CheatSection[] = [
       { fn: "plot3d", example: "plot3d(x^2 + y^2, x, -2, 2, y, -2, 2)", desc: "Superficie 3D z = f(x, y) con rangos en x e y." },
       { fn: "plot3d", example: "plot3d(x*y, x, y)", desc: "Superficie 3D en forma corta: usa el rango por defecto." },
     ],
+    note: "Sin escribir comandos: añade una celda «Gráfico» con + Gráfico entre celdas (2D o 3D, funciones, colores y rangos en un formulario).",
   },
 ];
 
@@ -115,7 +118,7 @@ export function filterCheatsheet(query: string, sections: CheatSection[] = CHEAT
   if (q === "") return sections;
   return sections
     .map((s) => ({
-      title: s.title,
+      ...s,
       rows: s.rows.filter((r) => normalizeSearch(`${r.fn} ${r.example} ${r.desc}`).includes(q)),
     }))
     .filter((s) => s.rows.length > 0);
