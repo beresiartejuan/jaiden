@@ -408,6 +408,34 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "benchmark: cargo test --release bench_ -- --ignored --nocapture"]
+    fn bench_oscillating_zoom() {
+        // Ventanas como las que pide el frontend al hacer zoom hacia 0 en plot(sin(1/x), x).
+        let mut windows: Vec<(f64, f64)> = Vec::new();
+        for s in [10.0, 1.0, 0.1, 1e-3, 1e-6, 1e-9] {
+            windows.push((-s, s));
+        }
+        for (c, s) in [(0.05, 0.01), (1e-3, 1e-4), (1e-5, 1e-7), (3e-7, 1e-9)] {
+            windows.push((c - s, c + s));
+        }
+        for n in [1000usize, 6000] {
+            for &(a, b) in &windows {
+                let span = b - a;
+                let (a, b) = (a - 0.25 * span, b + 0.25 * span);
+                let t = std::time::Instant::now();
+                let r = run("sin(1/x)", a, b, n);
+                let el = t.elapsed();
+                let json = serde_json::to_string(&r).unwrap().len();
+                eprintln!(
+                    "n={n:5} [{a:+.3e}, {b:+.3e}] -> {el:>10.2?}  {:6} puntos  {:7} B json",
+                    r.xs.len(),
+                    json
+                );
+            }
+        }
+    }
+
+    #[test]
     fn json_shape() {
         let r = run("1/x", -1.0, 1.0, 3);
         let s = serde_json::to_string(&r).unwrap();
