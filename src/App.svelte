@@ -42,7 +42,7 @@
   import { sheetBackgroundHex } from "./lib/ui/pdfBackground";
   import { listen } from "@tauri-apps/api/event";
   import { anyPlotToPngBytes, preparePlotsForPrint } from "./lib/ui/plotExport";
-  import { ui, requestFocus, showToast, errMsg, onMemoryUsage, flashCell } from "./lib/ui/state.svelte";
+  import { ui, requestFocus, showToast, errMsg, onMemoryUsage, flashCell, startBusy } from "./lib/ui/state.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
   import CellView from "./lib/components/Cell.svelte";
   import Inserter from "./lib/components/Inserter.svelte";
@@ -60,6 +60,7 @@
   import type { SheetView, ToolHost } from "./lib/ai/tools";
   import type { CodeBlockKind } from "./lib/ai/prompt";
   import Toasts from "./lib/components/Toasts.svelte";
+  import BusyIndicator from "./lib/components/BusyIndicator.svelte";
 
   const engine = createEngine();
 
@@ -70,6 +71,8 @@
   let ran = $state<Record<string, string>>({});
   let counters = $state<Record<string, number>>({});
   let running = $state<Record<string, boolean>>({});
+  /** "Ejecutar todo" in progress (cells finished / total), for the top bar. */
+  let runProgress = $state<{ done: number; total: number } | null>(null);
   /** Cell whose computation is in progress in the engine (not just queued), and whether it is slow. */
   let executingId: string | null = null;
   let slowId = $state<string | null>(null);
@@ -318,13 +321,21 @@
     for (const id of ids) running[id] = true;
     return enqueue(async () => {
       if (g === gen) engine.reset();
-      for (const id of ids) {
-        try {
-          const c = sheet.cells.find((x) => x.id === id);
-          if (c && g === gen) await execOne(c, g);
-        } finally {
-          delete running[id];
+      // Runs are serialized by the queue, so only one "Ejecutar todo" reports progress at a time.
+      let done = 0;
+      if (g === gen) runProgress = { done, total: ids.length };
+      try {
+        for (const id of ids) {
+          try {
+            const c = sheet.cells.find((x) => x.id === id);
+            if (c && g === gen) await execOne(c, g);
+          } finally {
+            delete running[id];
+            if (g === gen) runProgress = { done: ++done, total: ids.length };
+          }
         }
+      } finally {
+        runProgress = null;
       }
     });
   }
@@ -342,6 +353,7 @@
     clearTimeout(slowTimer);
     executingId = slowId = null;
     running = {};
+    runProgress = null;
     ran = {};
     const cell = id ? sheet.cells.find((c) => c.id === id) : undefined;
     if (cell) {
@@ -446,6 +458,7 @@
     };
     if (missing) return gone();
     if (!(await resolveUnsaved())) return;
+    const done = startBusy(`Abriendo «${fileName(p)}»…`);
     try {
       const r = await openSheetPath(p);
       loadSheet(r.sheet, r.kind === "jaiden" ? r.path : null, false);
@@ -459,26 +472,32 @@
       }
       if (exists) showToast(errMsg(e), "error");
       else gone();
+    } finally {
+      done();
     }
   }
 
   async function doOpen() {
     if (!(await resolveUnsaved())) return;
+    let done = () => {};
     try {
-      const r = await openSheetDialog();
+      const r = await openSheetDialog(() => (done = startBusy("Abriendo la hoja…")));
       if (!r) return;
       loadSheet(r.sheet, r.kind === "jaiden" ? r.path : null, false);
       rememberRecent(r.path);
     } catch (e) {
       showToast(errMsg(e), "error");
+    } finally {
+      done();
     }
   }
 
   /** Returns true only if the sheet was actually written (not cancelled, no error). */
   async function doSaveAs(): Promise<boolean> {
+    let done = () => {};
     try {
       const old = path;
-      const p = await saveSheetAsDialog(snap(), sheet.title, appConfig.compressSheets);
+      const p = await saveSheetAsDialog(snap(), sheet.title, appConfig.compressSheets, () => (done = startBusy("Guardando…")));
       if (!p) return false;
       path = p;
       // Pinned and grouped references follow the sheet to its new path.
@@ -490,12 +509,15 @@
     } catch (e) {
       showToast(errMsg(e), "error");
       return false;
+    } finally {
+      done();
     }
   }
 
   /** Returns true only if the sheet was actually written (not cancelled, no error). */
   async function doSave(): Promise<boolean> {
     if (!path) return doSaveAs();
+    const done = startBusy("Guardando…");
     try {
       await saveSheet(snap(), path, appConfig.compressSheets);
       dirty = false;
@@ -504,6 +526,8 @@
     } catch (e) {
       showToast(errMsg(e), "error");
       return false;
+    } finally {
+      done();
     }
   }
 
@@ -548,6 +572,7 @@
   }
 
   async function doExport() {
+    let done = () => {};
     try {
       const outs = $state.snapshot(outputs) as Record<string, CellOutput>;
       const p = await exportMarkdownDialog(snap(), outs, {
@@ -556,10 +581,13 @@
           if (!item || (item.kind !== "plot" && item.kind !== "plot3d")) return Promise.reject(new Error("Gráfico no disponible."));
           return anyPlotToPngBytes(item, { width: 1600, height: 900, theme: "light", key: `${cellId}:${i}` });
         },
+        onpicked: () => (done = startBusy("Exportando Markdown…")),
       });
       if (p) showToast("Markdown exportado.", "success", 2500);
     } catch (e) {
       showToast(errMsg(e), "error");
+    } finally {
+      done();
     }
   }
 
@@ -573,9 +601,11 @@
     if (ui.printing) return;
     let restore = () => {};
     let delay = 0;
+    let done = () => {};
     try {
       const p = await pickPdfPath(sheet.title || "Sin título");
       if (!p) return;
+      done = startBusy("Exportando PDF…", true);
       // Hoja oscura: el PDF lleva el fondo también en los márgenes (pdf_background.rs).
       const background = theme === "dark" ? sheetBackgroundHex() : null;
       ui.printing = true;
@@ -596,6 +626,7 @@
       restore();
       document.documentElement.classList.remove("printing");
       ui.printing = false;
+      done();
     }
   }
 
@@ -926,6 +957,7 @@
     {dirty}
     {theme}
     running={anyRunning}
+    progress={runProgress}
     ontitle={() => {
       beginEdit("title", "cambiar título");
       touch();
@@ -964,7 +996,7 @@
 
   <div class="body">
   {#if starting}
-    <div class="scroll"></div>
+    <div class="scroll boot" aria-busy="true"><span class="spinner lg delayed" role="status" aria-label="Cargando"></span></div>
   {:else if showHome}
     <Home
       returnTitle={returnable ? sheet.title : null}
@@ -1040,11 +1072,16 @@
 {#if confirm}
   <ConfirmDialog title={confirm.title} message={confirm.message} onchoose={confirm.resolve} />
 {/if}
+<BusyIndicator />
 <Toasts />
 
 <style>
   .app { display: flex; flex-direction: column; height: 100vh; }
   .body { flex: 1; display: flex; min-height: 0; position: relative; }
   .scroll { flex: 1; min-width: 0; overflow-y: auto; }
-  .sheet { max-width: 920px; margin: 0 auto; padding: 28px 24px 30vh; }
+  .boot { display: grid; place-items: center; color: var(--muted); }
+  /* Readable column that grows on wide screens (plots and long results use the extra width). */
+  .sheet { max-width: 940px; margin: 0 auto; padding: 28px 24px 30vh; }
+  @media (min-width: 1600px) { .sheet { max-width: 1080px; } }
+  @media (max-width: 640px) { .sheet { padding: 16px 10px 30vh; } }
 </style>

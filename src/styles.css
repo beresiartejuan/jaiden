@@ -1,7 +1,12 @@
 :root {
   --font-ui: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* Radii: controls (sm), menus/inputs (md), cards/cells (lg = --radius), dialogs (xl). */
+  --r-sm: 7px;
+  --r-md: 9px;
   --radius: 12px;
+  --r-xl: 16px;
+  --bar-h: 52px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --t: 160ms;
 }
@@ -18,7 +23,7 @@
   --border-strong: #363846;
   --fg: #e8e9f0;
   --fg-2: #b6b8c6;
-  --muted: #7b7e92;
+  --muted: #868aa0;
   --accent: #9394f8;
   --accent-strong: #7a7bf0;
   --accent-fg: #11121a;
@@ -26,6 +31,7 @@
   --danger: #f27b8a;
   --danger-soft: rgba(242, 123, 138, 0.1);
   --success: #6fd3a5;
+  --warning: #f1cb7e;
   --selection: rgba(147, 148, 248, 0.28);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.55);
@@ -53,7 +59,7 @@
   --border-strong: #cfd1de;
   --fg: #1a1b26;
   --fg-2: #454759;
-  --muted: #7d8095;
+  --muted: #676a80;
   --accent: #5a5bd8;
   --accent-strong: #4647c4;
   --accent-fg: #ffffff;
@@ -61,6 +67,7 @@
   --danger: #d23c52;
   --danger-soft: rgba(210, 60, 82, 0.07);
   --success: #1f9d6b;
+  --warning: #a6700a;
   --selection: rgba(90, 91, 216, 0.2);
   --shadow: 0 1px 2px rgba(30, 30, 60, 0.06), 0 8px 24px rgba(30, 30, 60, 0.06);
   --shadow-lg: 0 24px 64px rgba(30, 30, 60, 0.22);
@@ -112,6 +119,59 @@ button { cursor: pointer; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* ---------- Primitivas compartidas (botones, menús, cargadores) ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 14px;
+  border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--fg); border-radius: var(--r-md);
+  font-size: 13.5px; font-weight: 550; white-space: nowrap; transition: background var(--t), border-color var(--t), color var(--t);
+}
+.btn:hover:not(:disabled) { background: var(--surface-3); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: var(--r-sm); gap: 5px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); }
+.btn.danger { color: var(--danger); }
+.btn.danger:hover:not(:disabled) { background: var(--danger-soft); }
+.btn.danger.solid { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger.solid:hover:not(:disabled) { filter: brightness(1.08); background: var(--danger); }
+
+/* Menús desplegables (Menu.svelte y menús contextuales). */
+.menu {
+  min-width: 200px; max-width: min(340px, calc(100vw - 16px)); padding: 5px; background: var(--surface-2);
+  border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-lg); outline: none;
+  max-height: calc(100vh - var(--bar-h) - 16px); overflow-y: auto; animation: menu-in 120ms var(--ease);
+}
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 10px; background: none; border: 0;
+  border-radius: var(--r-sm); color: var(--fg); font-size: 13.5px; text-align: left;
+}
+.menu-item > .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-item > .key { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.menu-item > svg { flex: none; color: var(--fg-2); }
+.menu-item:hover:not(:disabled), .menu-item:focus-visible { background: var(--surface-3); outline: none; }
+.menu-item:disabled { opacity: 0.4; cursor: default; }
+.menu-item.danger, .menu-item.danger > svg { color: var(--danger); }
+.menu-sep { height: 1px; background: var(--border); margin: 5px 4px; }
+.menu-label { padding: 6px 10px 3px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-3px); } }
+
+/* Cargadores */
+.spinner {
+  display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor;
+  animation: spin 0.7s linear infinite;
+}
+.spinner.lg { width: 22px; height: 22px; border-width: 2.5px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.skeleton {
+  border-radius: 4px; background: linear-gradient(90deg, var(--surface-3) 0%, color-mix(in srgb, var(--surface-3) 40%, var(--surface-2)) 50%, var(--surface-3) 100%);
+  background-size: 200% 100%; animation: shimmer 1.3s ease-in-out infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* Aparece solo si la espera dura: evita parpadeos en operaciones rápidas. */
+.delayed { animation: delayed-in 160ms var(--ease) 220ms both; }
+@keyframes delayed-in { from { opacity: 0; } }
+
 .katex { font-size: 1.12em; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -139,7 +199,7 @@ button { cursor: pointer; }
 
   /* Interfaz que no se imprime */
   .app > .bar, header.bar, .ins, .toolbar, .gutter, .stack, .tools, .ph, .dur, .bar,
-  .kind, .count { display: none !important; }
+  .kind, .count, .no-print { display: none !important; }
   .print-title { display: block; margin: 0 0 14pt; font-size: 22pt; line-height: 1.2; letter-spacing: -0.02em; }
   .print-src { display: block; margin: 0; padding: 8pt 12pt; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 10pt; line-height: 1.5; background: #f6f6fa; color: #1a1b26; border-bottom: 1px solid #e2e3ec; }
 

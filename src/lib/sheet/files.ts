@@ -20,7 +20,8 @@ export function titleFromPath(path: string): string {
   return base.trim() || DEFAULT_TITLE;
 }
 
-export async function openSheetDialog(): Promise<{
+/** `onpicked` runs once the user chose a file (before reading it), e.g. to show a loader. */
+export async function openSheetDialog(onpicked?: () => void): Promise<{
   sheet: Sheet;
   path: string;
   kind: "jaiden" | "markdown";
@@ -31,6 +32,7 @@ export async function openSheetDialog(): Promise<{
     filters: [JAIDEN_FILTER, MARKDOWN_FILTER],
   });
   if (!selected) return null;
+  onpicked?.();
   return openSheetPath(selected);
 }
 
@@ -56,7 +58,12 @@ export async function saveSheet(sheet: Sheet, path: string, compress = false): P
 }
 
 /** Asks for a path, saves the sheet there (.jaiden extension enforced) and returns it; null if cancelled. */
-export async function saveSheetAsDialog(sheet: Sheet, defaultName?: string, compress = false): Promise<string | null> {
+export async function saveSheetAsDialog(
+  sheet: Sheet,
+  defaultName?: string,
+  compress = false,
+  onpicked?: () => void,
+): Promise<string | null> {
   const selected = await save({
     title: "Guardar hoja como",
     defaultPath: withExtension(sanitizeFileName(defaultName ?? sheet.title), JAIDEN_EXT),
@@ -65,6 +72,7 @@ export async function saveSheetAsDialog(sheet: Sheet, defaultName?: string, comp
   if (!selected) return null;
 
   const path = withExtension(selected, JAIDEN_EXT);
+  onpicked?.();
   await saveSheet(sheet, path, compress);
   return path;
 }
@@ -77,7 +85,7 @@ export async function saveSheetAsDialog(sheet: Sheet, defaultName?: string, comp
 export async function exportMarkdownDialog(
   sheet: Sheet,
   outputs?: Record<string, CellOutput>,
-  options?: { plotPng?: (cellId: string, itemIndex: number) => Promise<Uint8Array> },
+  options?: { plotPng?: (cellId: string, itemIndex: number) => Promise<Uint8Array>; onpicked?: () => void },
 ): Promise<string | null> {
   const selected = await save({
     title: "Exportar a Markdown",
@@ -87,6 +95,7 @@ export async function exportMarkdownDialog(
   if (!selected) return null;
 
   const path = MARKDOWN_EXT_RE.test(selected) ? selected : `${selected}.md`;
+  options?.onpicked?.();
   const images = new Map<string, string>();
   if (options?.plotPng && outputs) {
     const sep = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
