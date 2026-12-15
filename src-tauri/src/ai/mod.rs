@@ -6,9 +6,10 @@
 mod config;
 mod keys;
 mod sse;
+mod webfetch;
 mod wire;
 
-use config::{Profile, StoredConfig};
+use config::{Permissions, Profile, StoredConfig};
 use futures_util::StreamExt;
 use keys::{KeyStore, redact};
 use reqwest::Client;
@@ -19,7 +20,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::Manager;
 use tauri::async_runtime::{JoinHandle, spawn, spawn_blocking};
-use wire::{AiChatEvent, ChatMessage};
+use wire::{AiChatEvent, ChatInput, ChatMessage, ToolSpec};
 
 const KEYS_IN_FILE: &str = "aiKeysInFile";
 const SHORT_TIMEOUT: Duration = Duration::from_secs(60);
@@ -83,6 +84,7 @@ fn find_profile(dir: &std::path::Path, id: &str) -> Result<Profile, String> {
 pub struct AiConfig {
     profiles: Vec<Profile>,
     active_profile_id: Option<String>,
+    permissions: Permissions,
     key_storage: &'static str,
 }
 
@@ -91,7 +93,7 @@ fn build_config(st: &AiState, mut cfg: StoredConfig) -> AiConfig {
     for p in &mut cfg.profiles {
         p.has_key = st.0.keys.resolve(&p.id, active.as_deref() == Some(p.id.as_str())).is_some();
     }
-    AiConfig { profiles: cfg.profiles, active_profile_id: cfg.active_profile_id, key_storage: st.0.keys.storage() }
+    AiConfig { profiles: cfg.profiles, active_profile_id: cfg.active_profile_id, permissions: cfg.permissions, key_storage: st.0.keys.storage() }
 }
 
 #[tauri::command]
@@ -151,6 +153,22 @@ pub async fn ai_set_active_profile(
             return Err("El perfil de IA no existe.".to_string());
         }
         cfg.active_profile_id = id;
+        config::write_config(&dir, &cfg)
+    })
+    .await?
+}
+
+#[tauri::command]
+pub async fn ai_set_permissions(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AiState>,
+    permissions: Permissions,
+) -> Result<(), String> {
+    let (st, dir) = (state.inner().clone(), config_dir(&app)?);
+    blocking(move || {
+        let _g = st.0.cfg_lock.lock().unwrap();
+        let mut cfg = config::read_config(&dir);
+        cfg.permissions = permissions;
         config::write_config(&dir, &cfg)
     })
     .await?
@@ -221,11 +239,10 @@ async fn stream_chat(
     client: &Client,
     p: &Profile,
     key: Option<&str>,
-    system: &str,
-    messages: &[ChatMessage],
+    input: &ChatInput<'_>,
     mut emit: impl FnMut(AiChatEvent) -> bool,
 ) {
-    let req = match wire::chat_request(client, p, key, system, messages, p.max_tokens, true) {
+    let req = match wire::chat_request(client, p, key, input, p.max_tokens, true) {
         Ok(r) => r,
         Err(m) => {
             emit(AiChatEvent::error(m));
@@ -303,8 +320,9 @@ pub struct AiTestResult {
 async fn test_connection(client: &Client, p: &Profile, key: Option<&str>) -> AiTestResult {
     let started = Instant::now();
     let fail = |message: String| AiTestResult { ok: false, latency_ms: started.elapsed().as_millis() as u64, message };
-    let msgs = [ChatMessage { role: "user".into(), content: "Responde solo con la palabra: ok".into() }];
-    let req = match wire::chat_request(client, p, key, "Eres un asistente breve.", &msgs, 16, false) {
+    let msgs = [ChatMessage::new("user", "Responde solo con la palabra: ok")];
+    let input = ChatInput { system: "Eres un asistente breve.", messages: &msgs, tools: &[] };
+    let req = match wire::chat_request(client, p, key, &input, 16, false) {
         Ok(r) => r.timeout(SHORT_TIMEOUT),
         Err(m) => return fail(m),
     };
@@ -376,6 +394,8 @@ pub struct AiChatRequest {
     profile_id: String,
     system: String,
     messages: Vec<ChatMessage>,
+    #[serde(default)]
+    tools: Vec<ToolSpec>,
 }
 
 /// Arranca el streaming y devuelve el id de petición enseguida. Los problemas previos
@@ -390,8 +410,8 @@ pub async fn ai_chat(
     if request.messages.is_empty() {
         return Err("No hay mensajes que enviar.".into());
     }
-    if request.messages.iter().any(|m| m.role != "user" && m.role != "assistant") {
-        return Err("Rol de mensaje inválido (solo 'user' y 'assistant').".into());
+    if request.messages.iter().any(|m| !matches!(m.role.as_str(), "user" | "assistant" | "tool")) {
+        return Err("Rol de mensaje inválido (solo 'user', 'assistant' y 'tool').".into());
     }
     let (st, dir) = (state.inner().clone(), config_dir(&app)?);
     let (p, key) = {
@@ -411,14 +431,18 @@ pub async fn ai_chat(
     let task_state = st.clone();
     let task_id = id.clone();
     let handle = spawn(async move {
-        stream_chat(&task_state.0.client, &p, key.as_deref(), &request.system, &request.messages, |ev| {
-            on_event.send(ev).is_ok()
-        })
-        .await;
+        let input = ChatInput { system: &request.system, messages: &request.messages, tools: &request.tools };
+        stream_chat(&task_state.0.client, &p, key.as_deref(), &input, |ev| on_event.send(ev).is_ok()).await;
         task_state.0.running.lock().unwrap().remove(&task_id);
     });
     running.insert(id.clone(), handle);
     Ok(id)
+}
+
+/// Herramienta `web_fetch`: texto legible de una URL pública (ver `webfetch.rs`).
+#[tauri::command]
+pub async fn ai_web_fetch(url: String) -> Result<String, String> {
+    webfetch::fetch_text(&url, false).await
 }
 
 /// Aborta la petición. Cancelar no envía ningún evento más (ni `done` ni `error`):
@@ -457,6 +481,7 @@ mod live_tests {
             anthropic_version: "2023-06-01".into(),
             extra_headers: BTreeMap::new(),
             has_key: false,
+            use_tools: true,
         }
     }
 
@@ -466,12 +491,13 @@ mod live_tests {
             return;
         };
         let client = AiState::new().0.client.clone();
-        let msgs = [ChatMessage { role: "user".into(), content: "Di hola en una frase corta.".into() }];
+        let msgs = [ChatMessage::new("user", "Di hola en una frase corta.")];
         let mut last_err: Option<AiChatEvent> = None;
         for model in MODELS {
             let p = profile(protocol, base, model);
             let mut events = vec![];
-            stream_chat(&client, &p, Some(&k), "Responde en español, muy breve.", &msgs, |e| {
+            let input = ChatInput { system: "Responde en español, muy breve.", messages: &msgs, tools: &[] };
+            stream_chat(&client, &p, Some(&k), &input, |e| {
                 events.push(e);
                 true
             })
@@ -535,7 +561,9 @@ mod live_tests {
         let client = AiState::new().0.client.clone();
         let p = profile(Protocol::Openai, "https://openrouter.ai/api/v1", MODELS[0]);
         let mut events = vec![];
-        stream_chat(&client, &p, Some("sk-or-invalid-dummy-key"), "s", &[ChatMessage { role: "user".into(), content: "hi".into() }], |e| {
+        let msgs = [ChatMessage::new("user", "hi")];
+        let input = ChatInput { system: "s", messages: &msgs, tools: &[] };
+        stream_chat(&client, &p, Some("sk-or-invalid-dummy-key"), &input, |e| {
             events.push(e);
             true
         })

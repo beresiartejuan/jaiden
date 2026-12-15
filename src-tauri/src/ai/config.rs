@@ -42,6 +42,48 @@ pub struct Profile {
     /// Solo salida: lo rellena Rust. Se ignora al entrar y no se persiste como verdadero.
     #[serde(default)]
     pub has_key: bool,
+    /// Si el asistente puede usar herramientas con este modelo (desactivar si el proveedor no las admite).
+    #[serde(default = "default_true")]
+    pub use_tools: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// Qué hacer cuando el modelo pide usar una herramienta.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum PermissionMode {
+    Allow,
+    Ask,
+    Block,
+}
+
+/// Permisos globales del asistente (un solo juego para todos los perfiles).
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Permissions {
+    /// Leer la hoja (herramientas de lectura y hoja incluida en el prompt).
+    pub read_sheet: bool,
+    pub insert: PermissionMode,
+    pub modify: PermissionMode,
+    pub run: PermissionMode,
+    pub evaluate: PermissionMode,
+    pub internet: PermissionMode,
+}
+
+impl Default for Permissions {
+    fn default() -> Self {
+        Self {
+            read_sheet: true,
+            insert: PermissionMode::Ask,
+            modify: PermissionMode::Ask,
+            run: PermissionMode::Ask,
+            evaluate: PermissionMode::Allow,
+            internet: PermissionMode::Block,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
@@ -51,6 +93,8 @@ pub struct StoredConfig {
     pub profiles: Vec<Profile>,
     #[serde(default)]
     pub active_profile_id: Option<String>,
+    #[serde(default)]
+    pub permissions: Permissions,
 }
 
 const RESERVED_HEADERS: [&str; 4] = ["authorization", "x-api-key", "content-type", "anthropic-version"];
@@ -203,6 +247,7 @@ mod tests {
             anthropic_version: "2023-06-01".into(),
             extra_headers: BTreeMap::new(),
             has_key: true,
+            use_tools: true,
         }
     }
 
@@ -322,5 +367,28 @@ mod tests {
         assert_eq!(j, "\"x-api-key\"");
         assert_eq!(join_url("https://a.b/api/v1/", "/chat/completions"), "https://a.b/api/v1/chat/completions");
         assert_eq!(join_url("https://a.b/api", "v1/messages"), "https://a.b/api/v1/messages");
+    }
+
+    #[test]
+    fn old_files_load_with_default_permissions_and_tools_on() {
+        let old = r#"{"profiles":[{"id":"a","name":"n","protocol":"openai","baseUrl":"https://x.test/v1","authStyle":"bearer","model":"m","maxTokens":10}],"activeProfileId":"a"}"#;
+        let c = parse_stored(old).unwrap();
+        assert!(c.profiles[0].use_tools);
+        assert_eq!(c.permissions, Permissions::default());
+        assert!(c.permissions.read_sheet);
+        assert_eq!(c.permissions.insert, PermissionMode::Ask);
+        assert_eq!(c.permissions.evaluate, PermissionMode::Allow);
+        assert_eq!(c.permissions.internet, PermissionMode::Block);
+    }
+
+    #[test]
+    fn permissions_roundtrip_and_partial_objects() {
+        let c = parse_stored(r#"{"permissions":{"internet":"allow","readSheet":false}}"#).unwrap();
+        assert_eq!(c.permissions.internet, PermissionMode::Allow);
+        assert!(!c.permissions.read_sheet);
+        assert_eq!(c.permissions.run, PermissionMode::Ask);
+        let j = serde_json::to_value(&c).unwrap();
+        assert_eq!(j["permissions"]["internet"], "allow");
+        assert!(parse_stored(&serde_json::to_string(&c).unwrap()).is_some());
     }
 }

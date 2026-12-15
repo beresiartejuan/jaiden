@@ -1,6 +1,17 @@
 // App-wide AI configuration (profiles live in Rust; keys are write-only).
-import { aiGetConfig } from "./api";
-import type { AiConfig, AiProfile } from "./types";
+import { aiGetConfig, aiSetPermissions } from "./api";
+import { DEFAULT_PERMISSIONS, type AiConfig, type AiPermissions, type AiProfile } from "./types";
+
+/** Current global permissions (defaults until the config is loaded or if Rust sent none). */
+export function currentPermissions(config: AiConfig | null = aiState.config): AiPermissions {
+  return { ...DEFAULT_PERMISSIONS, ...(config?.permissions ?? {}) };
+}
+
+/** Saves the permissions and updates the in-memory config. */
+export async function savePermissions(p: AiPermissions): Promise<void> {
+  await aiSetPermissions(p);
+  if (aiState.config) aiState.config.permissions = { ...p };
+}
 
 export const aiState = $state({
   config: null as AiConfig | null,

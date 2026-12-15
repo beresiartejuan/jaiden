@@ -53,6 +53,10 @@
   import AiPanel from "./lib/components/AiPanel.svelte";
   import { serializeSheet } from "./lib/ai/context";
   import { refreshAiConfig } from "./lib/ai/config.svelte";
+  import { setToolHost } from "./lib/ai/chat.svelte";
+  import { aiWebFetch } from "./lib/ai/api";
+  import { createScratchEvaluator } from "./lib/ai/evaluate";
+  import type { SheetView, ToolHost } from "./lib/ai/tools";
   import type { CodeBlockKind } from "./lib/ai/prompt";
   import Toasts from "./lib/components/Toasts.svelte";
 
@@ -74,7 +78,7 @@
   let queue: Promise<void> = Promise.resolve();
   let showSettings = $state(false);
   let showCheatsheet = $state(false);
-  let settingsSection = $state<"ai" | undefined>(undefined);
+  let settingsSection = $state<"ai" | "ai-permissions" | undefined>(undefined);
   let aiOpen = $state(false);
   type SaveChoice = "save" | "discard" | "cancel";
   let confirm = $state<{ title: string; message: string; resolve: (choice: SaveChoice) => void } | null>(null);
@@ -653,16 +657,80 @@
     settingsSection = "ai";
     showSettings = true;
   }
-  function aiContext(): string {
+  function openAiPermissions() {
+    settingsSection = "ai-permissions";
+    showSettings = true;
+  }
+  function aiView(): SheetView {
     const s = $state.snapshot(sheet) as Sheet;
-    return serializeSheet({
+    return {
       title: s.title,
       imaginaryUnit: s.settings.imaginaryUnit,
       cells: s.cells,
       outputs: $state.snapshot(outputs) as Record<string, CellOutput>,
       focusedId: ui.selectedId,
-    });
+    };
   }
+  const aiContext = (): string => serializeSheet(aiView());
+  function revealCell(id: string) {
+    if (!sheet.cells.some((c) => c.id === id)) return;
+    requestFocus(id);
+    flashCell(id, 1200);
+    tick().then(() => document.querySelector(`[data-cell-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  }
+  // The assistant's tools act on the sheet through these. Every mutation takes an undo step
+  // (record) and marks the sheet dirty (touch), exactly like a user edit, so Ctrl+Z reverts it.
+  // `evaluate` runs in a separate scratch engine and never touches the sheet or its engine.
+  const scratch = createScratchEvaluator(() => createEngine());
+  const aiHost: ToolHost = {
+    view: aiView,
+    insertCell(index, type, source) {
+      record("insertar celda (asistente)");
+      const c = newCell(type, source);
+      sheet.cells.splice(index, 0, c);
+      touch();
+      flashCell(c.id);
+      return c.id;
+    },
+    editCell(id, source) {
+      const c = sheet.cells.find((x) => x.id === id);
+      if (!c) throw new Error("La celda ya no existe.");
+      record("editar celda (asistente)");
+      c.source = source;
+      touch();
+      flashCell(id);
+    },
+    deleteCell(id) {
+      const i = sheet.cells.findIndex((x) => x.id === id);
+      if (i < 0) throw new Error("La celda ya no existe.");
+      record("eliminar celda (asistente)");
+      sheet.cells.splice(i, 1);
+      delete outputs[id];
+      delete ran[id];
+      delete counters[id];
+      touch();
+    },
+    async runCells(ids) {
+      const g = gen;
+      const targets = ids ?? sheet.cells.filter((c) => c.type === "math").map((c) => c.id);
+      if (ids === null) await runAll();
+      else for (const id of ids) await runCell(id);
+      if (g !== gen) throw new Error("La ejecución se detuvo antes de terminar.");
+      return targets.map((id) => ({ id, output: outputs[id] ? ($state.snapshot(outputs[id]) as CellOutput) : undefined }));
+    },
+    evaluate: (expr) =>
+      scratch.evaluate(
+        expr,
+        sheet.cells.filter((c) => c.type === "math").map((c) => c.source),
+        $state.snapshot(sheet.settings) as Sheet["settings"],
+      ),
+    webFetch: aiWebFetch,
+    cancelRun() {
+      scratch.cancel();
+      if (anyRunning) stopRun();
+    },
+  };
+  setToolHost(aiHost);
   /** Inserts a proposed cell after the selected one (or at the end). Never runs it. */
   function insertFromAi(kind: CodeBlockKind, code: string) {
     const sel = ui.selectedId ? sheet.cells.findIndex((c) => c.id === ui.selectedId) : -1;
@@ -886,7 +954,7 @@
     </div>
   </main>
   {#if aiOpen}
-    <AiPanel buildContext={aiContext} oninsert={insertFromAi} onsettings={openAiSettings} onclose={toggleAi} />
+    <AiPanel buildContext={aiContext} oninsert={insertFromAi} onsettings={openAiSettings} onpermissions={openAiPermissions} onreveal={revealCell} onclose={toggleAi} />
   {/if}
   </div>
 </div>

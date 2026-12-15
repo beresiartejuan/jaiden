@@ -49,7 +49,7 @@ export function formatOutputItem(item: OutputItem): string {
   }
 }
 
-function formatCell(cell: Cell, n: number, output: CellOutput | undefined, focused: boolean): string {
+export function formatCell(cell: Cell, n: number, output: CellOutput | undefined, focused: boolean): string {
   const kind = cell.type === "math" ? "cálculo" : cell.type === "markdown" ? "texto" : `tipo «${cell.type}» no soportado`;
   const head = `[${n}] (${kind})${focused ? " <- CELDA ENFOCADA" : ""}`;
   const src = cell.source.trim() === "" ? "(vacía)" : cell.source;

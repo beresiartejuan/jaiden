@@ -353,7 +353,9 @@ o campo ausente) el límite es 1024 MB, salvo que la RAM total sea < 1536 MB (en
 
 ## Asistente de IA
 
-Chat lateral que lee la hoja y propone texto/celdas; **nunca ejecuta nada**. El backend
+Chat lateral con un agente que usa herramientas (ver «Herramientas y permisos» al final de esta
+sección); con «Usar herramientas» desactivado en el perfil solo lee la hoja y propone
+texto/celdas en bloques de código. El backend
 (`src-tauri/src/ai/`) solo hace HTTP de chat, guarda perfiles y gestiona claves. Contrato
 con el frontend: `src/lib/ai/types.ts` y `src/lib/ai/api.ts`.
 
@@ -400,3 +402,26 @@ ai/
 - **HTTP**: un `reqwest::Client` compartido (rustls, gzip, connect timeout 15 s, sin timeout total
   en streams, 60 s en listar modelos / probar conexión). User-Agent `Jaiden/<versión>`.
 - **Pruebas en vivo**: `JAIDEN_TEST_OPENROUTER_KEY=… cargo test -- --ignored live_ --nocapture`.
+
+### Herramientas y permisos
+
+- **Bucle** (`src/lib/ai/chat.svelte.ts`): el modelo responde en streaming; las llamadas a
+  herramientas llegan como eventos `toolCall` (Rust ensambla los argumentos de ambos dialectos en
+  `wire.rs`), el frontend las ejecuta y reenvía los resultados (mensajes `tool`, que Rust traduce a
+  `tool_calls`/`role: tool` en OpenAI y a `tool_use`/`tool_result` en Anthropic). Máximo 8 rondas por
+  mensaje del usuario; «Detener» aborta el bucle, rechaza aprobaciones pendientes y cancela la
+  ejecución en curso. Si el proveedor responde que no admite herramientas, se reintenta sin ellas.
+- **Herramientas** (`tools.ts`): `read_sheet`, `read_cell`, `insert_cell`, `edit_cell`,
+  `delete_cell`, `run_cells`, `evaluate`, `web_fetch`. Actúan sobre la hoja a través de `ToolHost`,
+  que implementa `App.svelte`: cada mutación pasa por `record()` (un paso de deshacer) y `touch()`,
+  igual que una edición del usuario, así que Ctrl+Z la revierte.
+- **`evaluate`** (`evaluate.ts`) usa una segunda instancia del motor (otro Worker) como borrador: se
+  siembra reproduciendo las celdas de cálculo de la hoja (con caché) y la expresión corre ahí; el
+  motor y las celdas de la hoja no se tocan. Si la expresión define algo, se resiembra después.
+- **`web_fetch`** (`ai/webfetch.rs`): solo GET http/https, sin credenciales en la URL, resuelve el
+  DNS y rechaza IPs locales/privadas/link-local (también en cada redirección, máx. 3; la conexión se
+  fija a la IP comprobada), 10 s en total, 1 MB de cuerpo, HTML a texto, salida de ~20 000 caracteres.
+- **Permisos globales** en `ai.json` (`permissions`, con `serde(default)`; los archivos antiguos
+  cargan con los valores por defecto): leer la hoja (sí/no), insertar, modificar/borrar, ejecutar,
+  evaluar e internet (`allow`/`ask`/`block`). Lo bloqueado no se envía al modelo; «Preguntar» muestra
+  una tarjeta de aprobación en el chat. El perfil tiene además `useTools` (por defecto activado).

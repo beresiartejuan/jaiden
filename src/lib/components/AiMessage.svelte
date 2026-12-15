@@ -2,18 +2,26 @@
   import { splitMessage, type CodeBlockKind } from "../ai/prompt";
   import { renderMarkdown } from "../ui/markdown";
   import { showToast } from "../ui/state.svelte";
+  import type { Decision, ToolCallState } from "../ai/chat.svelte";
+  import AiToolCard from "./AiToolCard.svelte";
   import Icon from "./Icon.svelte";
 
   let {
     content,
     reasoning,
     streaming,
+    toolCalls = [],
     oninsert,
+    onrespond,
+    onreveal,
   }: {
     content: string;
     reasoning: string;
     streaming: boolean;
+    toolCalls?: ToolCallState[];
     oninsert: (kind: CodeBlockKind, code: string) => void;
+    onrespond: (id: string, d: Decision) => void;
+    onreveal: (cellId: string) => void;
   } = $props();
 
   const segments = $derived(splitMessage(content));
@@ -60,8 +68,11 @@
       </div>
     {/if}
   {/each}
-  {#if streaming}<span class="caret" aria-hidden="true"></span>{/if}
-  {#if streaming && !content && !reasoning}<span class="think">Pensando…</span>{/if}
+  {#each toolCalls as c (c.id)}
+    <AiToolCard call={c} {onrespond} {onreveal} />
+  {/each}
+  {#if streaming && toolCalls.length === 0}<span class="caret" aria-hidden="true"></span>{/if}
+  {#if streaming && !content && !reasoning && toolCalls.length === 0}<span class="think">Pensando…</span>{/if}
 </div>
 
 <style>

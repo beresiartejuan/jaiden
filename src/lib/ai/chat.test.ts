@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AiChatEvent, AiChatRequest } from "./types";
+import { DEFAULT_PERMISSIONS, type AiChatEvent, type AiChatRequest } from "./types";
 
 let handler: ((e: AiChatEvent) => void) | null = null;
 let lastRequest: AiChatRequest | null = null;
@@ -22,8 +22,9 @@ beforeEach(() => {
   aiState.config = {
     keyStorage: "memory",
     activeProfileId: "p1",
+    permissions: { ...DEFAULT_PERMISSIONS },
     profiles: [
-      { id: "p1", name: "T", protocol: "openai", baseUrl: "http://x/v1", authStyle: "none", model: "m", maxTokens: 10, anthropicVersion: "", extraHeaders: {}, hasKey: false },
+      { id: "p1", name: "T", protocol: "openai", baseUrl: "http://x/v1", authStyle: "none", model: "m", maxTokens: 10, anthropicVersion: "", extraHeaders: {}, hasKey: false, useTools: true },
     ],
   };
 });

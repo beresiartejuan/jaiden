@@ -60,6 +60,7 @@ export function profileFromPreset(preset: AiPreset): AiProfile {
     anthropicVersion: DEFAULT_ANTHROPIC_VERSION,
     extraHeaders: { ...preset.extraHeaders },
     hasKey: false,
+    useTools: true,
   };
 }
 

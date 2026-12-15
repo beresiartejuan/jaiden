@@ -1,0 +1,81 @@
+// In-memory ToolHost over the in-thread engine, for tests only (never imported by the app).
+import { createLocalEngine } from "../engine/local";
+import { newCell } from "../sheet/model";
+import { DEFAULT_SETTINGS, type Cell, type CellOutput } from "../types";
+import { createScratchEvaluator } from "./evaluate";
+import type { SheetView, ToolHost } from "./tools";
+
+export interface TestHost extends ToolHost {
+  cells: Cell[];
+  outputs: Record<string, CellOutput | undefined>;
+  focusedId: string | null;
+  /** Labels of the undo steps taken, in order (what App.svelte's `record` would push). */
+  steps: string[];
+  fetched: string[];
+  cancelled: number;
+}
+
+export function createTestHost(initial: ["math" | "markdown", string][], web: (url: string) => Promise<string> = async () => "texto de la página"): TestHost {
+  const engine = createLocalEngine();
+  const scratch = createScratchEvaluator(() => createLocalEngine());
+  const settings = { ...DEFAULT_SETTINGS };
+  const host: TestHost = {
+    cells: initial.map(([t, s]) => newCell(t, s)),
+    outputs: {},
+    focusedId: null,
+    steps: [],
+    fetched: [],
+    cancelled: 0,
+    view(): SheetView {
+      return {
+        title: "Hoja de prueba",
+        imaginaryUnit: "i",
+        cells: structuredClone(host.cells),
+        outputs: structuredClone(host.outputs),
+        focusedId: host.focusedId,
+      };
+    },
+    insertCell(index, type, source) {
+      host.steps.push("insertar celda (asistente)");
+      const c = newCell(type, source);
+      host.cells.splice(index, 0, c);
+      return c.id;
+    },
+    editCell(id, source) {
+      const c = host.cells.find((x) => x.id === id);
+      if (!c) throw new Error("La celda ya no existe.");
+      host.steps.push("editar celda (asistente)");
+      c.source = source;
+    },
+    deleteCell(id) {
+      const i = host.cells.findIndex((x) => x.id === id);
+      if (i < 0) throw new Error("La celda ya no existe.");
+      host.steps.push("eliminar celda (asistente)");
+      host.cells.splice(i, 1);
+      delete host.outputs[id];
+    },
+    async runCells(ids) {
+      if (ids === null) engine.reset();
+      const targets = ids ?? host.cells.filter((c) => c.type === "math").map((c) => c.id);
+      for (const id of targets) {
+        const c = host.cells.find((x) => x.id === id);
+        if (c) host.outputs[id] = await engine.runCell(c.source, settings);
+      }
+      return targets.map((id) => ({ id, output: host.outputs[id] }));
+    },
+    evaluate: (expr) =>
+      scratch.evaluate(
+        expr,
+        host.cells.filter((c) => c.type === "math").map((c) => c.source),
+        settings,
+      ),
+    webFetch: async (url) => {
+      host.fetched.push(url);
+      return web(url);
+    },
+    cancelRun() {
+      host.cancelled++;
+    },
+  };
+  return host;
+}
