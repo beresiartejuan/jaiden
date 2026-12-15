@@ -23,7 +23,9 @@ pub enum Bound {
 impl Bound {
     fn to_f64(&self) -> Result<f64, String> {
         match self {
-            Bound::Num(v) if v.is_nan() => Err("Los límites de integración no pueden ser NaN".into()),
+            Bound::Num(v) if v.is_nan() => {
+                Err("Los límites de integración no pueden ser NaN".into())
+            }
             Bound::Num(v) => Ok(*v),
             Bound::Text(s) => match s.trim().to_ascii_lowercase().as_str() {
                 "inf" | "+inf" | "infinity" | "+infinity" | "∞" | "+∞" => Ok(f64::INFINITY),
@@ -151,7 +153,12 @@ fn adaptive<F: FnMut(f64) -> f64>(f: &mut F, a: f64, b: f64) -> Result<Integrate
     let bad = |x: f64| format!("La función no está definida o no es finita en x = {x}");
     let (v, e) = gk15(f, a, b).map_err(bad)?;
     let mut heap = BinaryHeap::new();
-    heap.push(Interval { a, b, value: v, err: e });
+    heap.push(Interval {
+        a,
+        b,
+        value: v,
+        err: e,
+    });
     let mut total = v;
     let mut total_err = e;
     let mut subdivisions = 0;
@@ -178,8 +185,18 @@ fn adaptive<F: FnMut(f64) -> f64>(f: &mut F, a: f64, b: f64) -> Result<Integrate
         }
         let (v1, e1) = gk15(f, worst.a, m).map_err(bad)?;
         let (v2, e2) = gk15(f, m, worst.b).map_err(bad)?;
-        heap.push(Interval { a: worst.a, b: m, value: v1, err: e1 });
-        heap.push(Interval { a: m, b: worst.b, value: v2, err: e2 });
+        heap.push(Interval {
+            a: worst.a,
+            b: m,
+            value: v1,
+            err: e1,
+        });
+        heap.push(Interval {
+            a: m,
+            b: worst.b,
+            value: v2,
+            err: e2,
+        });
         subdivisions += 1;
         // Resumar evita la deriva de errores de redondeo acumulados.
         total = heap.iter().map(|i| i.value).sum();
@@ -193,17 +210,30 @@ fn adaptive<F: FnMut(f64) -> f64>(f: &mut F, a: f64, b: f64) -> Result<Integrate
             "La integral no converge (error estimado {total_err:.3e} tras {MAX_SUBDIVISIONS} subdivisiones)"
         ));
     }
-    Ok(IntegrateResult { value: total, error_estimate: total_err })
+    Ok(IntegrateResult {
+        value: total,
+        error_estimate: total_err,
+    })
 }
 
 /// Integra la función `f` entre a y b (admite ±infinito, a > b y a == b).
-pub fn integrate_fn<F: FnMut(f64) -> f64>(mut f: F, a: f64, b: f64) -> Result<IntegrateResult, String> {
+pub fn integrate_fn<F: FnMut(f64) -> f64>(
+    mut f: F,
+    a: f64,
+    b: f64,
+) -> Result<IntegrateResult, String> {
     if a == b {
-        return Ok(IntegrateResult { value: 0.0, error_estimate: 0.0 });
+        return Ok(IntegrateResult {
+            value: 0.0,
+            error_estimate: 0.0,
+        });
     }
     if a > b {
         let r = integrate_fn(f, b, a)?;
-        return Ok(IntegrateResult { value: -r.value, error_estimate: r.error_estimate });
+        return Ok(IntegrateResult {
+            value: -r.value,
+            error_estimate: r.error_estimate,
+        });
     }
     match (a.is_infinite(), b.is_infinite()) {
         (false, false) => adaptive(&mut f, a, b),
@@ -235,7 +265,11 @@ pub fn integrate_fn<F: FnMut(f64) -> f64>(mut f: F, a: f64, b: f64) -> Result<In
                 &mut |t: f64| {
                     let u = 1.0 - t * t;
                     let y = f(t / u);
-                    if y == 0.0 { 0.0 } else { y * (1.0 + t * t) / (u * u) }
+                    if y == 0.0 {
+                        0.0
+                    } else {
+                        y * (1.0 + t * t) / (u * u)
+                    }
                 },
                 -1.0,
                 1.0,
@@ -271,6 +305,12 @@ pub async fn integrate_numeric(
 #[cfg(test)]
 mod tests {
     use super::*;
+    const EXPECTED_BITS: [(u64, u64); 4] = [
+        (4599676419421066580, 4391197286670707370),
+        (4611686018427387904, 4402550110731370496),
+        (4610661241675116394, 4458926441125139050),
+        (4611686018427354036, 4460016670495498295),
+    ];
     use std::f64::consts::PI;
 
     fn int(e: &str, a: Bound, b: Bound) -> IntegrateResult {
@@ -281,6 +321,25 @@ mod tests {
     }
     fn s(v: &str) -> Bound {
         Bound::Text(v.into())
+    }
+
+    #[test]
+    fn characterisation_exact_bits() {
+        let cases = [
+            ("x^2", n(0.0), n(1.0)),
+            ("sin(x)", n(0.0), n(PI)),
+            ("e^(-x^2)", s("-inf"), s("inf")),
+            ("1/sqrt(x)", n(0.0), n(1.0)),
+        ];
+        let got: Vec<(u64, u64)> = cases
+            .into_iter()
+            .map(|(e, a, b)| {
+                let r = int(e, a, b);
+                (r.value.to_bits(), r.error_estimate.to_bits())
+            })
+            .collect();
+        eprintln!("{got:?}");
+        assert_eq!(got, EXPECTED_BITS);
     }
 
     #[test]
@@ -374,7 +433,11 @@ mod tests {
 
     #[test]
     fn result_serializes_camel_case() {
-        let s = serde_json::to_string(&IntegrateResult { value: 1.0, error_estimate: 2.0 }).unwrap();
+        let s = serde_json::to_string(&IntegrateResult {
+            value: 1.0,
+            error_estimate: 2.0,
+        })
+        .unwrap();
         assert_eq!(s, r#"{"value":1.0,"errorEstimate":2.0}"#);
     }
 

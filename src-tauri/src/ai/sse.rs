@@ -31,7 +31,11 @@ impl SseParser {
                     break; // quizá sea \r\n partido entre trozos
                 }
                 let line = self.buf[start..i].to_vec();
-                i += if b == b'\r' && self.buf[i + 1] == b'\n' { 2 } else { 1 };
+                i += if b == b'\r' && self.buf[i + 1] == b'\n' {
+                    2
+                } else {
+                    1
+                };
                 start = i;
                 self.line(&line, &mut out);
             } else {
@@ -76,7 +80,10 @@ impl SseParser {
 
     fn dispatch(&mut self, out: &mut Vec<SseEvent>) {
         if !self.data.is_empty() {
-            out.push(SseEvent { event: self.event.take(), data: self.data.join("\n") });
+            out.push(SseEvent {
+                event: self.event.take(),
+                data: self.data.join("\n"),
+            });
         } else {
             self.event = None;
         }
@@ -89,7 +96,10 @@ mod tests {
     use super::*;
 
     fn ev(event: Option<&str>, data: &str) -> SseEvent {
-        SseEvent { event: event.map(String::from), data: data.into() }
+        SseEvent {
+            event: event.map(String::from),
+            data: data.into(),
+        }
     }
 
     #[test]

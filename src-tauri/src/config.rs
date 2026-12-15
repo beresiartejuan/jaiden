@@ -28,7 +28,9 @@ pub const MAX_GROUP_FILES: usize = 500;
 pub const MAX_PINNED: usize = 200;
 pub const MAX_GROUP_NAME: usize = 60;
 /// Paleta fija de colores de grupo.
-pub const GROUP_COLORS: [&str; 8] = ["blue", "green", "orange", "red", "purple", "pink", "teal", "gray"];
+pub const GROUP_COLORS: [&str; 8] = [
+    "blue", "green", "orange", "red", "purple", "pink", "teal", "gray",
+];
 /// Máximo de nombres en `sheetDefaults.protectedNames` (igual que en el frontend).
 pub const MAX_PROTECTED_NAMES: usize = 50;
 
@@ -44,7 +46,10 @@ pub fn push_warning(msg: String) {
 
 /// Devuelve y vacía los avisos (se muestran una sola vez).
 pub fn take_warnings() -> Vec<String> {
-    WARNINGS.lock().map(|mut w| std::mem::take(&mut *w)).unwrap_or_default()
+    WARNINGS
+        .lock()
+        .map(|mut w| std::mem::take(&mut *w))
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------- modelo
@@ -149,7 +154,9 @@ impl SheetDefaults {
                 "showDecimal" => v.as_bool().map(|b| self.show_decimal = b).is_some(),
                 "autoRun" => v.as_bool().map(|b| self.auto_run = b).is_some(),
                 "precision" => as_int_in(v, 1, 50).map(|n| self.precision = n).is_some(),
-                "plotSamples" => as_int_in(v, 10, 100_000).map(|n| self.plot_samples = n).is_some(),
+                "plotSamples" => as_int_in(v, 10, 100_000)
+                    .map(|n| self.plot_samples = n)
+                    .is_some(),
                 "plotXMin" => as_finite(v).map(|n| self.plot_x_min = n).is_some(),
                 "plotXMax" => as_finite(v).map(|n| self.plot_x_max = n).is_some(),
                 "imaginaryUnit" => v
@@ -202,16 +209,47 @@ fn clean_groups(items: &[Value]) -> (Vec<Group>, bool) {
             dropped = true;
             continue;
         };
-        let name: String = o.get("name").and_then(Value::as_str).unwrap_or("").trim().chars().take(MAX_GROUP_NAME).collect();
-        let id = o.get("id").and_then(Value::as_str).unwrap_or("").trim().to_string();
-        if name.is_empty() || id.is_empty() || id.len() > 64 || out.iter().any(|g| g.id == id) || out.len() >= MAX_GROUPS {
+        let name: String = o
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .chars()
+            .take(MAX_GROUP_NAME)
+            .collect();
+        let id = o
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        if name.is_empty()
+            || id.is_empty()
+            || id.len() > 64
+            || out.iter().any(|g| g.id == id)
+            || out.len() >= MAX_GROUPS
+        {
             dropped = true;
             continue;
         }
-        let color = o.get("color").and_then(Value::as_str).filter(|c| GROUP_COLORS.contains(c)).map(str::to_string);
-        let files = o.get("files").and_then(Value::as_array).map(|a| clean_paths(a, MAX_GROUP_FILES)).unwrap_or_default();
+        let color = o
+            .get("color")
+            .and_then(Value::as_str)
+            .filter(|c| GROUP_COLORS.contains(c))
+            .map(str::to_string);
+        let files = o
+            .get("files")
+            .and_then(Value::as_array)
+            .map(|a| clean_paths(a, MAX_GROUP_FILES))
+            .unwrap_or_default();
         let collapsed = o.get("collapsed").and_then(Value::as_bool).unwrap_or(false);
-        out.push(Group { id, name, color, files, collapsed });
+        out.push(Group {
+            id,
+            name,
+            color,
+            files,
+            collapsed,
+        });
     }
     (out, dropped)
 }
@@ -250,7 +288,17 @@ impl Default for AppConfig {
     }
 }
 
-const KNOWN: [&str; 9] = ["schemaVersion", "memoryLimitMb", "theme", "compressSheets", "sheetDefaults", "recentFiles", "welcomeShown", "groups", "pinned"];
+const KNOWN: [&str; 9] = [
+    "schemaVersion",
+    "memoryLimitMb",
+    "theme",
+    "compressSheets",
+    "sheetDefaults",
+    "recentFiles",
+    "welcomeShown",
+    "groups",
+    "pinned",
+];
 
 fn parse_limit(v: &Value) -> Option<Option<u64>> {
     if v.is_null() {
@@ -261,7 +309,9 @@ fn parse_limit(v: &Value) -> Option<Option<u64>> {
 }
 
 fn parse_theme(v: &Value) -> Option<String> {
-    v.as_str().filter(|s| matches!(*s, "dark" | "light" | "system")).map(str::to_string)
+    v.as_str()
+        .filter(|s| matches!(*s, "dark" | "light" | "system"))
+        .map(str::to_string)
 }
 
 fn clean_recent(list: impl IntoIterator<Item = String>) -> Vec<String> {
@@ -315,7 +365,10 @@ pub fn from_value(root: &Map<String, Value>) -> (AppConfig, Vec<String>) {
     }
     if let Some(v) = root.get("recentFiles") {
         match v.as_array() {
-            Some(a) => c.recent_files = clean_recent(a.iter().filter_map(|x| x.as_str().map(str::to_string))),
+            Some(a) => {
+                c.recent_files =
+                    clean_recent(a.iter().filter_map(|x| x.as_str().map(str::to_string)))
+            }
             None => bad.push("recentFiles".into()),
         }
     }
@@ -361,10 +414,16 @@ impl AppConfig {
         };
         m.insert("theme".into(), json!(self.theme));
         m.insert("compressSheets".into(), json!(self.compress_sheets));
-        m.insert("sheetDefaults".into(), serde_json::to_value(&self.sheet_defaults).unwrap_or_default());
+        m.insert(
+            "sheetDefaults".into(),
+            serde_json::to_value(&self.sheet_defaults).unwrap_or_default(),
+        );
         m.insert("recentFiles".into(), json!(self.recent_files));
         m.insert("welcomeShown".into(), json!(self.welcome_shown));
-        m.insert("groups".into(), serde_json::to_value(&self.groups).unwrap_or_default());
+        m.insert(
+            "groups".into(),
+            serde_json::to_value(&self.groups).unwrap_or_default(),
+        );
         m.insert("pinned".into(), json!(self.pinned));
         Value::Object(m)
     }
@@ -383,7 +442,10 @@ impl AppConfig {
         let mut v = self.to_value();
         if let Some(m) = v.as_object_mut() {
             m.retain(|k, _| KNOWN.contains(&k.as_str()));
-            m.insert("memoryLimitMb".into(), json!(self.effective_memory_limit(total_ram_mb)));
+            m.insert(
+                "memoryLimitMb".into(),
+                json!(self.effective_memory_limit(total_ram_mb)),
+            );
         }
         v
     }
@@ -398,10 +460,17 @@ impl AppConfig {
             match k.as_str() {
                 "schemaVersion" => {}
                 "memoryLimitMb" => {
-                    next.memory_limit_mb = Some(parse_limit(v).ok_or_else(|| format!("El límite mínimo es {MIN_LIMIT_MB} MB."))?);
+                    next.memory_limit_mb = Some(
+                        parse_limit(v)
+                            .ok_or_else(|| format!("El límite mínimo es {MIN_LIMIT_MB} MB."))?,
+                    );
                 }
-                "theme" => next.theme = parse_theme(v).ok_or("Tema inválido (dark, light o system).")?,
-                "compressSheets" => next.compress_sheets = v.as_bool().ok_or("compressSheets debe ser booleano.")?,
+                "theme" => {
+                    next.theme = parse_theme(v).ok_or("Tema inválido (dark, light o system).")?
+                }
+                "compressSheets" => {
+                    next.compress_sheets = v.as_bool().ok_or("compressSheets debe ser booleano.")?
+                }
                 "sheetDefaults" => {
                     let o = v.as_object().ok_or("sheetDefaults debe ser un objeto.")?;
                     let bad = next.sheet_defaults.merge(o);
@@ -409,10 +478,13 @@ impl AppConfig {
                         return Err(format!("Valores inválidos: {}.", bad.join(", ")));
                     }
                 }
-                "welcomeShown" => next.welcome_shown = v.as_bool().ok_or("welcomeShown debe ser booleano.")?,
+                "welcomeShown" => {
+                    next.welcome_shown = v.as_bool().ok_or("welcomeShown debe ser booleano.")?
+                }
                 "recentFiles" => {
                     let a = v.as_array().ok_or("recentFiles debe ser una lista.")?;
-                    next.recent_files = clean_recent(a.iter().filter_map(|x| x.as_str().map(str::to_string)));
+                    next.recent_files =
+                        clean_recent(a.iter().filter_map(|x| x.as_str().map(str::to_string)));
                 }
                 "groups" => {
                     let a = v.as_array().ok_or("groups debe ser una lista.")?;
@@ -438,13 +510,6 @@ impl AppConfig {
 
 // ---------------------------------------------------------------- lectura / escritura robustas
 
-fn unix_ts() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
 fn bak_path(dir: &Path, name: &str) -> PathBuf {
     dir.join(format!("{name}.bak"))
 }
@@ -461,42 +526,75 @@ pub struct Recovered<T> {
 /// * No existe → `None`, sin aviso.
 /// * Válido → `Some`.
 /// * Corrupto → se renombra a `name.corrupt-<ts>`, se prueba `name.bak`; se encola un aviso.
-pub fn read_recovering<T>(dir: &Path, name: &str, parse: impl Fn(&str) -> Option<T>) -> Recovered<T> {
+pub fn read_recovering<T>(
+    dir: &Path,
+    name: &str,
+    parse: impl Fn(&str) -> Option<T>,
+) -> Recovered<T> {
     let path = dir.join(name);
     let text = match std::fs::read(&path) {
         Ok(b) => String::from_utf8(b).ok(),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Recovered { value: None, repaired: false },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Recovered {
+                value: None,
+                repaired: false,
+            };
+        }
         Err(_) => None,
     };
     if let Some(v) = text.as_deref().and_then(&parse) {
-        return Recovered { value: Some(v), repaired: false };
+        return Recovered {
+            value: Some(v),
+            repaired: false,
+        };
     }
     // Corrupto: apartarlo sin borrar nada.
-    let aside = dir.join(format!("{name}.corrupt-{}", unix_ts()));
+    let aside = dir.join(format!("{name}.corrupt-{}", crate::files::unix_secs()));
     let moved = std::fs::rename(&path, &aside).is_ok();
-    let aside_name = aside.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let kept = if moved { format!(" Se conservó una copia como '{aside_name}'.") } else { String::new() };
-    let from_bak = std::fs::read_to_string(bak_path(dir, name)).ok().and_then(|t| parse(&t));
+    let aside_name = aside
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let kept = if moved {
+        format!(" Se conservó una copia como '{aside_name}'.")
+    } else {
+        String::new()
+    };
+    let from_bak = std::fs::read_to_string(bak_path(dir, name))
+        .ok()
+        .and_then(|t| parse(&t));
     match from_bak {
         Some(v) => {
             push_warning(format!(
                 "La configuración ({name}) estaba dañada; se restauró la última copia buena.{kept}"
             ));
-            Recovered { value: Some(v), repaired: true }
+            Recovered {
+                value: Some(v),
+                repaired: true,
+            }
         }
         None => {
             push_warning(format!(
                 "La configuración ({name}) estaba dañada; se restablecieron los valores por defecto.{kept}"
             ));
-            Recovered { value: None, repaired: true }
+            Recovered {
+                value: None,
+                repaired: true,
+            }
         }
     }
 }
 
 /// Guarda `text` de forma atómica y, antes, copia el archivo actual (si es válido según
 /// `is_valid`) a `name.bak`.
-pub fn write_with_backup(dir: &Path, name: &str, text: &str, is_valid: impl Fn(&str) -> bool) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("No se pudo crear '{}': {e}", dir.display()))?;
+pub fn write_with_backup(
+    dir: &Path,
+    name: &str,
+    text: &str,
+    is_valid: impl Fn(&str) -> bool,
+) -> Result<(), String> {
+    std::fs::create_dir_all(dir)
+        .map_err(|e| format!("No se pudo crear '{}': {e}", dir.display()))?;
     let path = dir.join(name);
     if let Ok(old) = std::fs::read_to_string(&path)
         && is_valid(&old)
@@ -547,7 +645,10 @@ pub fn save(dir: &Path, cfg: &AppConfig) -> Result<(), String> {
 /// Lectura-modificación-escritura serializada (varios comandos pueden coincidir).
 static LOCK: Mutex<()> = Mutex::new(());
 
-pub fn update<R>(dir: &Path, f: impl FnOnce(&mut AppConfig) -> Result<R, String>) -> Result<(AppConfig, R), String> {
+pub fn update<R>(
+    dir: &Path,
+    f: impl FnOnce(&mut AppConfig) -> Result<R, String>,
+) -> Result<(AppConfig, R), String> {
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut c = load(dir);
     let r = f(&mut c)?;
@@ -575,7 +676,9 @@ pub fn set_app_config(app: tauri::AppHandle, patch: Value) -> Result<Value, Stri
         && total > 0
         && v > total
     {
-        return Err(format!("El límite no puede superar la RAM total ({total} MB)."));
+        return Err(format!(
+            "El límite no puede superar la RAM total ({total} MB)."
+        ));
     }
     let (c, ()) = update(&config_dir(&app)?, |c| c.apply_patch(&patch))?;
     Ok(c.view(total))
@@ -604,8 +707,10 @@ mod tests {
     }
 
     fn names(dir: &Path) -> Vec<String> {
-        let mut v: Vec<String> =
-            fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        let mut v: Vec<String> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
         v.sort();
         v
     }
@@ -629,7 +734,8 @@ mod tests {
         assert_eq!(c.memory_limit_mb, Some(Some(2048)));
         assert_eq!(c.schema_version, 2);
         // Reescrito con schemaVersion y con copia de la v1.
-        let v: Value = serde_json::from_str(&fs::read_to_string(d.join(FILE_NAME)).unwrap()).unwrap();
+        let v: Value =
+            serde_json::from_str(&fs::read_to_string(d.join(FILE_NAME)).unwrap()).unwrap();
         assert_eq!(v["schemaVersion"], 2);
         assert_eq!(v["memoryLimitMb"], 2048);
         assert_eq!(v["compressSheets"], true);
@@ -666,11 +772,20 @@ mod tests {
         let c = load(&d);
         assert_eq!(c, AppConfig::default());
         let w = take_warnings();
-        assert!(w.iter().any(|m| m.contains("dañada") && m.contains("por defecto")), "{w:?}");
+        assert!(
+            w.iter()
+                .any(|m| m.contains("dañada") && m.contains("por defecto")),
+            "{w:?}"
+        );
         let n = names(&d);
-        assert!(n.iter().any(|x| x.starts_with("config.json.corrupt-")), "{n:?}");
+        assert!(
+            n.iter().any(|x| x.starts_with("config.json.corrupt-")),
+            "{n:?}"
+        );
         // El archivo vuelve a ser válido y no se avisa de nuevo.
-        assert!(serde_json::from_str::<Value>(&fs::read_to_string(d.join(FILE_NAME)).unwrap()).is_ok());
+        assert!(
+            serde_json::from_str::<Value>(&fs::read_to_string(d.join(FILE_NAME)).unwrap()).is_ok()
+        );
         load(&d);
         assert!(take_warnings().is_empty());
         fs::remove_dir_all(&d).unwrap();
@@ -680,7 +795,11 @@ mod tests {
     fn corrupt_file_restores_from_backup() {
         let _l = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let d = tmpdir("bak");
-        let mut c = AppConfig { theme: "light".into(), memory_limit_mb: Some(Some(4096)), ..Default::default() };
+        let mut c = AppConfig {
+            theme: "light".into(),
+            memory_limit_mb: Some(Some(4096)),
+            ..Default::default()
+        };
         save(&d, &c).unwrap();
         c.compress_sheets = false;
         save(&d, &c).unwrap(); // el .bak contiene la primera versión
@@ -713,7 +832,13 @@ mod tests {
         assert!(c.sheet_defaults.auto_run);
         assert_eq!(c.sheet_defaults.plot_x_min, -10.0);
         assert_eq!(c.recent_files, vec!["/a", "/b"]);
-        for f in ["memoryLimitMb", "compressSheets", "sheetDefaults.precision", "sheetDefaults.imaginaryUnit", "sheetDefaults.plotXMin"] {
+        for f in [
+            "memoryLimitMb",
+            "compressSheets",
+            "sheetDefaults.precision",
+            "sheetDefaults.imaginaryUnit",
+            "sheetDefaults.plotXMin",
+        ] {
             assert!(bad.contains(&f.to_string()), "{f} en {bad:?}");
         }
         assert_eq!(parse_theme(&json!("sepia")), None);
@@ -722,13 +847,18 @@ mod tests {
     #[test]
     fn unknown_keys_survive_rewrite() {
         let d = tmpdir("unknown");
-        fs::write(d.join(FILE_NAME), r#"{"schemaVersion":2,"futuro":{"a":[1,2]},"theme":"dark"}"#).unwrap();
+        fs::write(
+            d.join(FILE_NAME),
+            r#"{"schemaVersion":2,"futuro":{"a":[1,2]},"theme":"dark"}"#,
+        )
+        .unwrap();
         update(&d, |c| {
             c.compress_sheets = false;
             Ok(())
         })
         .unwrap();
-        let v: Value = serde_json::from_str(&fs::read_to_string(d.join(FILE_NAME)).unwrap()).unwrap();
+        let v: Value =
+            serde_json::from_str(&fs::read_to_string(d.join(FILE_NAME)).unwrap()).unwrap();
         assert_eq!(v["futuro"], json!({"a": [1, 2]}));
         assert_eq!(v["compressSheets"], false);
         assert_eq!(v["theme"], "dark");
@@ -746,7 +876,8 @@ mod tests {
     #[test]
     fn patch_merges_and_validates() {
         let mut c = AppConfig::default();
-        c.apply_patch(&json!({"theme":"dark","sheetDefaults":{"precision":20},"nueva":1})).unwrap();
+        c.apply_patch(&json!({"theme":"dark","sheetDefaults":{"precision":20},"nueva":1}))
+            .unwrap();
         assert_eq!(c.theme, "dark");
         assert_eq!(c.sheet_defaults.precision, 20);
         assert_eq!(c.sheet_defaults.plot_samples, 1000, "el resto se conserva");
@@ -757,9 +888,15 @@ mod tests {
         assert_eq!(c.memory_limit_mb, Some(Some(2048)));
         // Un parche con algo inválido no aplica nada.
         let before = c.clone();
-        assert!(c.apply_patch(&json!({"theme":"light","compressSheets":"x"})).is_err());
+        assert!(
+            c.apply_patch(&json!({"theme":"light","compressSheets":"x"}))
+                .is_err()
+        );
         assert!(c.apply_patch(&json!({"memoryLimitMb": 100})).is_err());
-        assert!(c.apply_patch(&json!({"sheetDefaults":{"precision":99}})).is_err());
+        assert!(
+            c.apply_patch(&json!({"sheetDefaults":{"precision":99}}))
+                .is_err()
+        );
         assert!(c.apply_patch(&json!(5)).is_err());
         assert_eq!(c, before);
         // Recientes: máximo MAX_RECENT, sin duplicados.
@@ -808,17 +945,25 @@ mod tests {
         assert!(c.sheet_defaults.protect_builtins);
         assert!(!c.sheet_defaults.protect_short_names);
         assert!(c.sheet_defaults.protected_names.is_empty());
-        for f in ["sheetDefaults.protectBuiltins", "sheetDefaults.protectShortNames", "sheetDefaults.protectedNames"] {
+        for f in [
+            "sheetDefaults.protectBuiltins",
+            "sheetDefaults.protectShortNames",
+            "sheetDefaults.protectedNames",
+        ] {
             assert!(bad.contains(&f.to_string()), "{f} en {bad:?}");
         }
     }
 
     #[test]
     fn protection_list_drops_invalid_entries_and_caps_length() {
-        let root = parse_root(r#"{"sheetDefaults":{"protectedNames":["g","1x",5,"","a b","c"]}}"#).unwrap();
+        let root = parse_root(r#"{"sheetDefaults":{"protectedNames":["g","1x",5,"","a b","c"]}}"#)
+            .unwrap();
         let (c, bad) = from_value(&root);
         assert_eq!(c.sheet_defaults.protected_names, vec!["g", "c"]);
-        assert!(bad.contains(&"sheetDefaults.protectedNames".to_string()), "{bad:?}");
+        assert!(
+            bad.contains(&"sheetDefaults.protectedNames".to_string()),
+            "{bad:?}"
+        );
 
         let many: Vec<String> = (0..60).map(|i| format!("n{i}")).collect();
         let mut d = SheetDefaults::default();
@@ -830,19 +975,31 @@ mod tests {
         // Un máximo exacto y sin duplicados no es un aviso.
         let exact: Vec<String> = (0..MAX_PROTECTED_NAMES).map(|i| format!("n{i}")).collect();
         let mut d = SheetDefaults::default();
-        assert!(d.merge(json!({ "protectedNames": exact }).as_object().unwrap()).is_empty());
+        assert!(
+            d.merge(json!({ "protectedNames": exact }).as_object().unwrap())
+                .is_empty()
+        );
         assert_eq!(d.protected_names.len(), MAX_PROTECTED_NAMES);
     }
 
     #[test]
     fn protection_patch_applies_and_rejects_bad_types() {
         let mut c = AppConfig::default();
-        c.apply_patch(&json!({"sheetDefaults":{"protectedNames":["m","k"],"protectBuiltins":false}})).unwrap();
+        c.apply_patch(
+            &json!({"sheetDefaults":{"protectedNames":["m","k"],"protectBuiltins":false}}),
+        )
+        .unwrap();
         assert_eq!(c.sheet_defaults.protected_names, vec!["m", "k"]);
         assert!(!c.sheet_defaults.protect_builtins);
         assert_eq!(c.sheet_defaults.plot_samples, 1000, "el resto se conserva");
-        assert!(c.apply_patch(&json!({"sheetDefaults":{"protectBuiltins":"sí"}})).is_err());
-        assert!(c.apply_patch(&json!({"sheetDefaults":{"protectedNames":"x"}})).is_err());
+        assert!(
+            c.apply_patch(&json!({"sheetDefaults":{"protectBuiltins":"sí"}}))
+                .is_err()
+        );
+        assert!(
+            c.apply_patch(&json!({"sheetDefaults":{"protectedNames":"x"}}))
+                .is_err()
+        );
         assert_eq!(c.sheet_defaults.protected_names, vec!["m", "k"]);
     }
 
@@ -893,7 +1050,9 @@ mod tests {
 
     #[test]
     fn groups_limits_count_and_bad_types() {
-        let gs: Vec<Value> = (0..60).map(|i| json!({"id": format!("g{i}"), "name": format!("G{i}")})).collect();
+        let gs: Vec<Value> = (0..60)
+            .map(|i| json!({"id": format!("g{i}"), "name": format!("G{i}")}))
+            .collect();
         let (c, bad) = from_value(json!({"groups": gs}).as_object().unwrap());
         assert_eq!(c.groups.len(), MAX_GROUPS);
         assert_eq!(bad, vec!["groups"]);
@@ -908,11 +1067,15 @@ mod tests {
     #[test]
     fn groups_patch_applies_and_rejects_invalid() {
         let mut c = AppConfig::default();
-        c.apply_patch(&json!({"groups":[{"id":"a","name":"Uno","files":["/a"]}],"pinned":["/a"]})).unwrap();
+        c.apply_patch(&json!({"groups":[{"id":"a","name":"Uno","files":["/a"]}],"pinned":["/a"]}))
+            .unwrap();
         assert_eq!(c.groups[0].files, vec!["/a"]);
         assert_eq!(c.pinned, vec!["/a"]);
         let before = c.clone();
-        assert!(c.apply_patch(&json!({"groups":[{"id":"a","name":""}]})).is_err());
+        assert!(
+            c.apply_patch(&json!({"groups":[{"id":"a","name":""}]}))
+                .is_err()
+        );
         assert!(c.apply_patch(&json!({"groups":"x"})).is_err());
         assert!(c.apply_patch(&json!({"pinned":5})).is_err());
         assert_eq!(c, before);
@@ -927,10 +1090,15 @@ mod tests {
         c.theme = "dark".into();
         save(&d, &c).unwrap();
         assert_eq!(load(&d), c);
-        let bak: Value = serde_json::from_str(&fs::read_to_string(d.join("config.json.bak")).unwrap()).unwrap();
+        let bak: Value =
+            serde_json::from_str(&fs::read_to_string(d.join("config.json.bak")).unwrap()).unwrap();
         assert_eq!(bak["theme"], "system");
         // No quedan temporales.
-        assert!(names(&d).iter().all(|n| !n.ends_with(".tmp")), "{:?}", names(&d));
+        assert!(
+            names(&d).iter().all(|n| !n.ends_with(".tmp")),
+            "{:?}",
+            names(&d)
+        );
         fs::remove_dir_all(&d).unwrap();
     }
 }

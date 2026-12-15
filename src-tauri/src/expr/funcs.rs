@@ -52,8 +52,20 @@ pub fn lookup(name: &str) -> Option<Func> {
         "erfc" => One(erfc),
         "sinc" => One(|x| if x == 0.0 { 1.0 } else { x.sin() / x }),
         "atan2" => Two(f64::atan2),
-        "min" => Two(|a, b| if a.is_nan() || b.is_nan() { f64::NAN } else { a.min(b) }),
-        "max" => Two(|a, b| if a.is_nan() || b.is_nan() { f64::NAN } else { a.max(b) }),
+        "min" => Two(|a, b| {
+            if a.is_nan() || b.is_nan() {
+                f64::NAN
+            } else {
+                a.min(b)
+            }
+        }),
+        "max" => Two(|a, b| {
+            if a.is_nan() || b.is_nan() {
+                f64::NAN
+            } else {
+                a.max(b)
+            }
+        }),
         "mod" => Two(|a, b| a % b),
         "pow" => Two(f64::powf),
         // `round(x, n)` (Nerdamer emite `round(x, 0)`).

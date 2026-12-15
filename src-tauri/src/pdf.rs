@@ -66,7 +66,7 @@ pub(crate) fn choose_file_printer(
 /// se declaran a mano las funciones de `gtkprinter.h` (libgtk-3, ya enlazada).
 #[cfg(target_os = "linux")]
 pub(crate) mod gtk_printers {
-    use std::ffi::{c_char, c_int, c_void, CStr};
+    use std::ffi::{CStr, c_char, c_int, c_void};
 
     pub enum GtkPrinter {}
 
@@ -280,7 +280,10 @@ mod tests {
 
     #[test]
     fn uri_is_percent_encoded() {
-        assert_eq!(path_to_file_uri("/home/a/hoja.pdf"), "file:///home/a/hoja.pdf");
+        assert_eq!(
+            path_to_file_uri("/home/a/hoja.pdf"),
+            "file:///home/a/hoja.pdf"
+        );
         assert_eq!(
             path_to_file_uri("/home/ñu/mi hoja #1.pdf"),
             "file:///home/%C3%B1u/mi%20hoja%20%231.pdf"
@@ -327,7 +330,10 @@ mod tests {
 
     #[test]
     fn file_printer_prefers_localized_over_english_then_first() {
-        let candidates = [c("Otra virtual", true, true), c("Print to File", true, true)];
+        let candidates = [
+            c("Otra virtual", true, true),
+            c("Print to File", true, true),
+        ];
         assert_eq!(
             choose_file_printer(&candidates, Some("Imprimir a un archivo")).as_deref(),
             Some("Print to File")
@@ -340,8 +346,14 @@ mod tests {
 
     #[test]
     fn file_printer_none_found() {
-        assert_eq!(choose_file_printer(&[], Some("Imprimir a un archivo")), None);
+        assert_eq!(
+            choose_file_printer(&[], Some("Imprimir a un archivo")),
+            None
+        );
         let candidates = [c("Brother", false, true), c("Impresora", true, false)];
-        assert_eq!(choose_file_printer(&candidates, Some("Imprimir a un archivo")), None);
+        assert_eq!(
+            choose_file_printer(&candidates, Some("Imprimir a un archivo")),
+            None
+        );
     }
 }

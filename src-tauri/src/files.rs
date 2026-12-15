@@ -7,7 +7,16 @@ use std::path::Path;
 const MAX_SIZE: u64 = 20 * 1024 * 1024;
 /// Tope del contenido descomprimido de una hoja (defensa contra bombas de descompresión).
 pub const MAX_DECOMPRESSED: u64 = 50 * 1024 * 1024;
-const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
+/// Firma que abre todo archivo gzip.
+pub const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
+
+/// Segundos desde la época Unix (0 si el reloj es anterior).
+pub fn unix_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
 
 /// Lee una hoja. Si el archivo empieza por la firma gzip (`1f 8b`) se descomprime
 /// (máximo [`MAX_DECOMPRESSED`]); si no, se lee como UTF-8 tal cual.
@@ -17,11 +26,14 @@ pub fn read(path: &str) -> Result<String, String> {
         return Err(format!("'{path}' no es un archivo"));
     }
     if meta.len() > MAX_SIZE {
-        return Err(format!("El archivo '{path}' es demasiado grande (máximo 20 MB)"));
+        return Err(format!(
+            "El archivo '{path}' es demasiado grande (máximo 20 MB)"
+        ));
     }
     let bytes = fs::read(path).map_err(|e| format!("No se pudo leer '{path}': {e}"))?;
     if bytes.starts_with(&GZIP_MAGIC) {
-        let text = gunzip_limited(&bytes, MAX_DECOMPRESSED).map_err(|e| format!("No se pudo leer '{path}': {e}"))?;
+        let text = gunzip_limited(&bytes, MAX_DECOMPRESSED)
+            .map_err(|e| format!("No se pudo leer '{path}': {e}"))?;
         return Ok(strip_bom(text));
     }
     String::from_utf8(bytes)
@@ -45,7 +57,10 @@ pub fn gunzip_limited(bytes: &[u8], limit: u64) -> Result<String, String> {
         .read_to_end(&mut out)
         .map_err(|e| format!("archivo comprimido dañado ({e})"))?;
     if out.len() as u64 > limit {
-        return Err(format!("el contenido descomprimido supera {} MB", limit / (1024 * 1024)));
+        return Err(format!(
+            "el contenido descomprimido supera {} MB",
+            limit / (1024 * 1024)
+        ));
     }
     String::from_utf8(out).map_err(|_| "el contenido no es texto UTF-8 válido".to_string())
 }
@@ -122,7 +137,11 @@ pub async fn read_sheet(path: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub async fn write_sheet(path: String, contents: String, compress: Option<bool>) -> Result<(), String> {
+pub async fn write_sheet(
+    path: String,
+    contents: String,
+    compress: Option<bool>,
+) -> Result<(), String> {
     write_sheet_impl(&path, &contents, compress.unwrap_or(false))
 }
 
@@ -139,7 +158,9 @@ pub fn launch_path_from<I: IntoIterator<Item = std::ffi::OsString>>(args: I) -> 
             None => arg.to_string(),
         };
         let lower = candidate.to_lowercase();
-        let known = [".jaiden", ".md", ".markdown"].iter().any(|e| lower.ends_with(e));
+        let known = [".jaiden", ".md", ".markdown"]
+            .iter()
+            .any(|e| lower.ends_with(e));
         if known && Path::new(&candidate).is_file() {
             return Some(
                 fs::canonicalize(&candidate)
@@ -245,10 +266,22 @@ mod tests {
     fn errors_in_spanish() {
         let d = tmpdir("err");
         let missing = d.join("nada.jaiden");
-        assert!(read(missing.to_str().unwrap()).unwrap_err().contains("No se pudo leer"));
-        assert!(read(d.to_str().unwrap()).unwrap_err().contains("no es un archivo"));
+        assert!(
+            read(missing.to_str().unwrap())
+                .unwrap_err()
+                .contains("No se pudo leer")
+        );
+        assert!(
+            read(d.to_str().unwrap())
+                .unwrap_err()
+                .contains("no es un archivo")
+        );
         let bad = d.join("no-existe").join("x.jaiden");
-        assert!(write(bad.to_str().unwrap(), "x").unwrap_err().contains("No se pudo guardar"));
+        assert!(
+            write(bad.to_str().unwrap(), "x")
+                .unwrap_err()
+                .contains("No se pudo guardar")
+        );
         fs::remove_dir_all(&d).unwrap();
     }
 
@@ -258,7 +291,11 @@ mod tests {
         let p = d.join("big.md");
         let f = fs::File::create(&p).unwrap();
         f.set_len(MAX_SIZE + 1).unwrap();
-        assert!(read(p.to_str().unwrap()).unwrap_err().contains("demasiado grande"));
+        assert!(
+            read(p.to_str().unwrap())
+                .unwrap_err()
+                .contains("demasiado grande")
+        );
         fs::remove_dir_all(&d).unwrap();
     }
 
@@ -267,7 +304,11 @@ mod tests {
             .map(|i| serde_json::json!({"id": format!("c{i}"), "type": "math", "source": format!("f{i}(x) = x^{i} + sin(x)\ndiff(f{i}(x), x)")}))
             .collect();
         let v = serde_json::json!({"format": "jaiden", "version": 1, "title": "Prueba ñandú", "settings": {"precision": 10}, "cells": cells});
-        if pretty { serde_json::to_string_pretty(&v).unwrap() } else { serde_json::to_string(&v).unwrap() }
+        if pretty {
+            serde_json::to_string_pretty(&v).unwrap()
+        } else {
+            serde_json::to_string(&v).unwrap()
+        }
     }
 
     #[test]
@@ -315,7 +356,11 @@ mod tests {
         let p = d.join("hoja.jaiden");
         fs::write(&p, "{}").unwrap();
         let ps = p.to_str().unwrap().to_string();
-        let args = |v: &[&str]| v.iter().map(|s| std::ffi::OsString::from(*s)).collect::<Vec<_>>();
+        let args = |v: &[&str]| {
+            v.iter()
+                .map(|s| std::ffi::OsString::from(*s))
+                .collect::<Vec<_>>()
+        };
         assert_eq!(launch_path_from(args(&[&ps])), Some(ps.clone()));
         assert_eq!(launch_path_from(args(&["--flag", &ps])), Some(ps.clone()));
         let uri = format!("file://{}", ps.replace(' ', "%20"));
@@ -331,8 +376,16 @@ mod tests {
         let pretty = sample_sheet_json(true);
         let compact = sample_sheet_json(false);
         let gz = gzip(&compact).unwrap();
-        eprintln!("pretty={} compact={} gzip={}", pretty.len(), compact.len(), gz.len());
-        assert!(gz.len() * 4 < pretty.len(), "gzip debería ser <25% del JSON con sangría");
+        eprintln!(
+            "pretty={} compact={} gzip={}",
+            pretty.len(),
+            compact.len(),
+            gz.len()
+        );
+        assert!(
+            gz.len() * 4 < pretty.len(),
+            "gzip debería ser <25% del JSON con sangría"
+        );
     }
 
     #[test]
@@ -341,11 +394,18 @@ mod tests {
         let p = d.join("bomba.jaiden");
         let big = "a".repeat((MAX_DECOMPRESSED + 10) as usize);
         fs::write(&p, gzip(&big).unwrap()).unwrap();
-        assert!(read(p.to_str().unwrap()).unwrap_err().contains("supera 50 MB"));
+        assert!(
+            read(p.to_str().unwrap())
+                .unwrap_err()
+                .contains("supera 50 MB")
+        );
         // Justo en el límite se acepta.
         let ok = "a".repeat(MAX_DECOMPRESSED as usize);
         fs::write(&p, gzip(&ok).unwrap()).unwrap();
-        assert_eq!(read(p.to_str().unwrap()).unwrap().len() as u64, MAX_DECOMPRESSED);
+        assert_eq!(
+            read(p.to_str().unwrap()).unwrap().len() as u64,
+            MAX_DECOMPRESSED
+        );
         // Truncado: error claro, no pánico.
         let mut gz = gzip("hola mundo hola mundo").unwrap();
         gz.truncate(gz.len() / 2);
@@ -361,9 +421,15 @@ mod tests {
         let d = tmpdir("priv");
         let p = d.join("keys.json");
         write_private(p.to_str().unwrap(), b"{}").unwrap();
-        assert_eq!(fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            fs::metadata(&p).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
         write_private(p.to_str().unwrap(), b"{\"a\":1}").unwrap();
-        assert_eq!(fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            fs::metadata(&p).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
         fs::remove_dir_all(&d).unwrap();
     }
 
@@ -373,7 +439,10 @@ mod tests {
         let p = d.join("a.png");
         write_bytes(p.to_str().unwrap(), &[0, 1, 2, 255]).unwrap();
         assert_eq!(fs::read(&p).unwrap(), vec![0, 1, 2, 255]);
-        assert_eq!(percent_decode("/h/%C3%B1and%C3%BA/a%20b.png").unwrap(), "/h/ñandú/a b.png");
+        assert_eq!(
+            percent_decode("/h/%C3%B1and%C3%BA/a%20b.png").unwrap(),
+            "/h/ñandú/a b.png"
+        );
         assert!(percent_decode("%zz").is_err());
         fs::remove_dir_all(&d).unwrap();
     }

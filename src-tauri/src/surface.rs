@@ -87,6 +87,7 @@ pub async fn sample_surface(args: SurfaceArgs) -> Result<SurfaceResult, String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    const EXPECTED_SURFACE_DIGEST: u64 = 14756014463827635910;
 
     fn args(expr: &str) -> SurfaceArgs {
         SurfaceArgs {
@@ -155,6 +156,41 @@ mod tests {
                 .unwrap_err()
                 .contains("Símbolo desconocido")
         );
+    }
+
+    #[test]
+    fn characterisation_exact_surface() {
+        let mut a = args("sin(x)*cos(y)+1/(x-y)");
+        a.x_min = -3.0;
+        a.x_max = 3.0;
+        a.y_min = -2.0;
+        a.y_max = 4.0;
+        a.nx = 80;
+        a.ny = 80;
+        let r = sample_surface_impl(&a).unwrap();
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for z in &r.zs {
+            h ^= z.map_or(u64::MAX, f64::to_bits);
+            h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        eprintln!(
+            "surface digest {h} nones {}",
+            r.zs.iter().filter(|z| z.is_none()).count()
+        );
+        assert_eq!(h, EXPECTED_SURFACE_DIGEST);
+    }
+
+    #[test]
+    #[ignore = "benchmark: cargo test --release bench_ -- --ignored --nocapture"]
+    fn bench_surface_80x80() {
+        let mut a = args("sin(x)*cos(y)+x*y/(1+x^2+y^2)");
+        a.nx = 80;
+        a.ny = 80;
+        let t = std::time::Instant::now();
+        for _ in 0..500 {
+            sample_surface_impl(&a).unwrap();
+        }
+        eprintln!("surface: 500 x 80x80 -> {:?}", t.elapsed());
     }
 
     #[test]

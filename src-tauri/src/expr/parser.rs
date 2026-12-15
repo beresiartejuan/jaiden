@@ -63,7 +63,9 @@ fn lex(src: &str) -> Result<Vec<Token>, String> {
         let pos = i + 1;
         if c.is_whitespace() {
             i += 1;
-        } else if c.is_ascii_digit() || (c == '.' && chars.get(i + 1).is_some_and(|d| d.is_ascii_digit())) {
+        } else if c.is_ascii_digit()
+            || (c == '.' && chars.get(i + 1).is_some_and(|d| d.is_ascii_digit()))
+        {
             let start = i;
             while i < chars.len() && chars[i].is_ascii_digit() {
                 i += 1;
@@ -91,13 +93,19 @@ fn lex(src: &str) -> Result<Vec<Token>, String> {
             let v: f64 = text
                 .parse()
                 .map_err(|_| format!("Número inválido '{text}' en la posición {pos}"))?;
-            out.push(Token { tok: Tok::Num(v), pos });
+            out.push(Token {
+                tok: Tok::Num(v),
+                pos,
+            });
         } else if c.is_alphabetic() || c == '_' {
             let start = i;
             while i < chars.len() && (chars[i].is_alphanumeric() || chars[i] == '_') {
                 i += 1;
             }
-            out.push(Token { tok: Tok::Ident(chars[start..i].iter().collect()), pos });
+            out.push(Token {
+                tok: Tok::Ident(chars[start..i].iter().collect()),
+                pos,
+            });
         } else {
             let tok = match c {
                 '+' => Tok::Plus,
@@ -144,7 +152,10 @@ impl Parser {
     fn enter(&mut self) -> Result<(), String> {
         self.depth += 1;
         if self.depth > MAX_DEPTH {
-            return Err(format!("Expresión demasiado anidada en la posición {}", self.cur_pos()));
+            return Err(format!(
+                "Expresión demasiado anidada en la posición {}",
+                self.cur_pos()
+            ));
         }
         Ok(())
     }
@@ -225,7 +236,9 @@ impl Parser {
     fn primary(&mut self) -> Result<Ast, String> {
         let pos = self.cur_pos();
         let Some(t) = self.toks.get(self.i) else {
-            return Err(format!("La expresión está incompleta (fin inesperado en la posición {pos})"));
+            return Err(format!(
+                "La expresión está incompleta (fin inesperado en la posición {pos})"
+            ));
         };
         match t.tok.clone() {
             Tok::Num(v) => {
@@ -274,13 +287,20 @@ impl Parser {
     fn expected(&self, what: &str) -> String {
         match self.toks.get(self.i) {
             Some(t) => format!("Se esperaba {what} en la posición {}", t.pos),
-            None => format!("Se esperaba {what} al final de la expresión (posición {})", self.end_pos),
+            None => format!(
+                "Se esperaba {what} al final de la expresión (posición {})",
+                self.end_pos
+            ),
         }
     }
 
     fn unexpected(&self) -> String {
         match self.toks.get(self.i) {
-            Some(t) => format!("Símbolo inesperado '{}' en la posición {}", tok_text(&t.tok), t.pos),
+            Some(t) => format!(
+                "Símbolo inesperado '{}' en la posición {}",
+                tok_text(&t.tok),
+                t.pos
+            ),
             None => format!("La expresión está incompleta (posición {})", self.end_pos),
         }
     }
@@ -309,16 +329,29 @@ pub fn parse(src: &str) -> Result<Ast, String> {
         return Err("La expresión está vacía".into());
     }
     let end_pos = src.chars().count() + 1;
-    let mut p = Parser { toks, i: 0, end_pos, depth: 0 };
+    let mut p = Parser {
+        toks,
+        i: 0,
+        end_pos,
+        depth: 0,
+    };
     let ast = p.expr()?;
     if p.i < p.toks.len() {
         let t = &p.toks[p.i];
         return Err(match t.tok {
             Tok::RParen => format!("Paréntesis ')' sin abrir en la posición {}", t.pos),
             Tok::Num(_) | Tok::Ident(_) | Tok::LParen => {
-                format!("Se esperaba un operador antes de '{}' en la posición {}", tok_text(&t.tok), t.pos)
+                format!(
+                    "Se esperaba un operador antes de '{}' en la posición {}",
+                    tok_text(&t.tok),
+                    t.pos
+                )
             }
-            _ => format!("Símbolo inesperado '{}' en la posición {}", tok_text(&t.tok), t.pos),
+            _ => format!(
+                "Símbolo inesperado '{}' en la posición {}",
+                tok_text(&t.tok),
+                t.pos
+            ),
         });
     }
     Ok(ast)

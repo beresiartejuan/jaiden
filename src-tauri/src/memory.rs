@@ -27,7 +27,9 @@ pub fn validate_limit(limit: Option<u64>, total_mb: u64) -> Result<Option<u64>, 
     match limit {
         None => Ok(None),
         Some(v) if v < MIN_LIMIT_MB => Err(format!("El límite mínimo es {MIN_LIMIT_MB} MB.")),
-        Some(v) if v > total_mb => Err(format!("El límite no puede superar la RAM total ({total_mb} MB).")),
+        Some(v) if v > total_mb => Err(format!(
+            "El límite no puede superar la RAM total ({total_mb} MB)."
+        )),
         Some(v) => Ok(Some(v)),
     }
 }
@@ -108,7 +110,10 @@ pub fn decide(desired: Option<u64>, marker: Option<&str>, systemd_ok: bool, hops
 
 /// Argumentos de `systemd-run` (sin el ejecutable ni sus args). MemoryHigh = 90 % del máximo.
 pub fn systemd_run_args(limit: Option<u64>) -> Vec<String> {
-    let mut a: Vec<String> = ["--user", "--scope", "--quiet"].iter().map(|s| s.to_string()).collect();
+    let mut a: Vec<String> = ["--user", "--scope", "--quiet"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     if let Some(mb) = limit {
         a.push("-p".into());
         a.push(format!("MemoryHigh={}M", mb * 9 / 10));
@@ -140,7 +145,9 @@ fn systemd_available() -> Result<(), String> {
         .status();
     match ok {
         Ok(s) if s.success() => Ok(()),
-        Ok(_) => Err("systemd --user no pudo crear el scope (¿cgroup v2 / sesión de usuario?).".into()),
+        Ok(_) => {
+            Err("systemd --user no pudo crear el scope (¿cgroup v2 / sesión de usuario?).".into())
+        }
         Err(_) => Err("No se encontró systemd-run.".into()),
     }
 }
@@ -149,8 +156,14 @@ fn systemd_available() -> Result<(), String> {
 pub fn startup() {
     let marker_raw = std::env::var(ENV_MARKER).ok();
     let marker = parse_marker(marker_raw.as_deref());
-    let hops: u32 = std::env::var(ENV_HOPS).ok().and_then(|v| v.parse().ok()).unwrap_or(0);
-    let mut status = StartupStatus { applied_limit_mb: marker.flatten(), reason: None };
+    let hops: u32 = std::env::var(ENV_HOPS)
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let mut status = StartupStatus {
+        applied_limit_mb: marker.flatten(),
+        reason: None,
+    };
 
     #[cfg(target_os = "linux")]
     {
@@ -160,24 +173,31 @@ pub fn startup() {
         if needs {
             match systemd_available() {
                 Ok(()) => {
-                    if let Action::Reexec(limit) = decide(desired, marker_raw.as_deref(), true, hops) {
+                    if let Action::Reexec(limit) =
+                        decide(desired, marker_raw.as_deref(), true, hops)
+                    {
                         use std::os::unix::process::CommandExt;
                         if let Ok(exe) = std::env::current_exe() {
                             let err = std::process::Command::new("systemd-run")
                                 .args(systemd_run_args(limit))
                                 .arg(exe)
                                 .args(std::env::args_os().skip(1))
-                                .env(ENV_MARKER, limit.map_or("none".to_string(), |v| v.to_string()))
+                                .env(
+                                    ENV_MARKER,
+                                    limit.map_or("none".to_string(), |v| v.to_string()),
+                                )
                                 .env(ENV_HOPS, "1")
                                 .exec();
-                            status.reason = Some(format!("No se pudo relanzar con systemd-run: {err}"));
+                            status.reason =
+                                Some(format!("No se pudo relanzar con systemd-run: {err}"));
                         }
                     }
                 }
                 Err(r) => status.reason = Some(r),
             }
         } else if hops >= 1 && marker.is_some_and(|m| m != desired) {
-            status.reason = Some("No se pudo aplicar el límite (relanzamiento ya intentado).".into());
+            status.reason =
+                Some("No se pudo aplicar el límite (relanzamiento ya intentado).".into());
         }
         if hops >= 1 {
             // Este proceso ya es el relanzado: no propagar el contador a futuros reinicios.
@@ -217,14 +237,23 @@ fn cgroup_usage() -> Option<MemoryUsage> {
     let path = parse_cgroup_path(&std::fs::read_to_string("/proc/self/cgroup").ok()?)?;
     let base = PathBuf::from("/sys/fs/cgroup").join(path.trim_start_matches('/'));
     let max = parse_memory_max(&std::fs::read_to_string(base.join("memory.max")).ok()?)?;
-    let cur: u64 = std::fs::read_to_string(base.join("memory.current")).ok()?.trim().parse().ok()?;
-    Some(MemoryUsage { current_mb: cur as f64 / 1048576.0, limit_mb: Some(max as f64 / 1048576.0) })
+    let cur: u64 = std::fs::read_to_string(base.join("memory.current"))
+        .ok()?
+        .trim()
+        .parse()
+        .ok()?;
+    Some(MemoryUsage {
+        current_mb: cur as f64 / 1048576.0,
+        limit_mb: Some(max as f64 / 1048576.0),
+    })
 }
 
 #[cfg(target_os = "linux")]
 fn collect_pids(pid: u32, out: &mut Vec<u32>) {
     out.push(pid);
-    let Ok(tasks) = std::fs::read_dir(format!("/proc/{pid}/task")) else { return };
+    let Ok(tasks) = std::fs::read_dir(format!("/proc/{pid}/task")) else {
+        return;
+    };
     for t in tasks.flatten() {
         if let Ok(s) = std::fs::read_to_string(t.path().join("children")) {
             for c in s.split_whitespace().filter_map(|x| x.parse::<u32>().ok()) {
@@ -245,7 +274,10 @@ fn rss_usage() -> MemoryUsage {
         .filter_map(|p| std::fs::read_to_string(format!("/proc/{p}/status")).ok())
         .map(|s| parse_vmrss_kb(&s))
         .sum();
-    MemoryUsage { current_mb: kb as f64 / 1024.0, limit_mb: None }
+    MemoryUsage {
+        current_mb: kb as f64 / 1024.0,
+        limit_mb: None,
+    }
 }
 
 pub fn usage() -> MemoryUsage {
@@ -255,7 +287,10 @@ pub fn usage() -> MemoryUsage {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        MemoryUsage { current_mb: 0.0, limit_mb: None }
+        MemoryUsage {
+            current_mb: 0.0,
+            limit_mb: None,
+        }
     }
 }
 
@@ -282,7 +317,11 @@ pub fn get_memory_config(app: tauri::AppHandle) -> Result<MemoryConfigInfo, Stri
         supported,
         applied: supported && st.reason.is_none(),
         applied_limit_mb: st.applied_limit_mb,
-        reason: if supported { st.reason } else { Some("Solo disponible en Linux.".into()) },
+        reason: if supported {
+            st.reason
+        } else {
+            Some("Solo disponible en Linux.".into())
+        },
         total_ram_mb: total_ram_mb(),
     })
 }
@@ -310,9 +349,11 @@ pub fn restart_app(app: tauri::AppHandle) {
 /// Hilo que emite `memory-usage` cada 2 s.
 pub fn start_monitor(app: tauri::AppHandle) {
     use tauri::Emitter;
-    std::thread::spawn(move || loop {
-        let _ = app.emit("memory-usage", usage());
-        std::thread::sleep(std::time::Duration::from_secs(2));
+    std::thread::spawn(move || {
+        loop {
+            let _ = app.emit("memory-usage", usage());
+            std::thread::sleep(std::time::Duration::from_secs(2));
+        }
     });
 }
 
@@ -341,22 +382,38 @@ mod tests {
         assert_eq!(eff("{}", 16000), Some(1024), "nunca configurado");
         assert_eq!(eff(r#"{"schemaVersion":2}"#, 16000), Some(1024));
         assert_eq!(eff("{}", 1000), None, "RAM insuficiente");
-        assert_eq!(eff(r#"{"schemaVersion":2,"memoryLimitMb":null}"#, 16000), None, "null explícito");
-        assert_eq!(eff(r#"{"schemaVersion":2,"memoryLimitMb":2048}"#, 16000), Some(2048));
+        assert_eq!(
+            eff(r#"{"schemaVersion":2,"memoryLimitMb":null}"#, 16000),
+            None,
+            "null explícito"
+        );
+        assert_eq!(
+            eff(r#"{"schemaVersion":2,"memoryLimitMb":2048}"#, 16000),
+            Some(2048)
+        );
         assert_eq!(eff("basura", 16000), Some(1024), "corrupto → por defecto");
-        assert_eq!(configured_limit(&dir.join("no-existe")).is_some(), total_ram_mb() >= 1536);
+        assert_eq!(
+            configured_limit(&dir.join("no-existe")).is_some(),
+            total_ram_mb() >= 1536
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn cgroup_and_meminfo() {
         let c = "12:memory:/old\n0::/user.slice/user-1000.slice/app-jaiden.scope\n";
-        assert_eq!(parse_cgroup_path(c).as_deref(), Some("/user.slice/user-1000.slice/app-jaiden.scope"));
+        assert_eq!(
+            parse_cgroup_path(c).as_deref(),
+            Some("/user.slice/user-1000.slice/app-jaiden.scope")
+        );
         assert_eq!(parse_cgroup_path("1:name=x:/a\n"), None);
         assert_eq!(parse_memory_max("max\n"), None);
         assert_eq!(parse_memory_max("268435456\n"), Some(268435456));
         assert_eq!(parse_memory_max("???"), None);
-        assert_eq!(parse_meminfo_total_mb("MemTotal:       16384000 kB\nMemFree: 1 kB\n"), Some(16000));
+        assert_eq!(
+            parse_meminfo_total_mb("MemTotal:       16384000 kB\nMemFree: 1 kB\n"),
+            Some(16000)
+        );
         assert_eq!(parse_meminfo_total_mb("nada"), None);
         assert_eq!(parse_vmrss_kb("Name: x\nVmRSS:\t  2048 kB\n"), 2048);
     }
@@ -365,29 +422,47 @@ mod tests {
     fn reexec_decision() {
         // sin marcador
         assert_eq!(decide(None, None, true, 0), Action::Proceed);
-        assert_eq!(decide(Some(2048), None, true, 0), Action::Reexec(Some(2048)));
+        assert_eq!(
+            decide(Some(2048), None, true, 0),
+            Action::Reexec(Some(2048))
+        );
         // marcador igual → nunca relanzar
         assert_eq!(decide(Some(2048), Some("2048"), true, 0), Action::Proceed);
         assert_eq!(decide(None, Some("none"), true, 0), Action::Proceed);
         // cambio de límite
-        assert_eq!(decide(Some(4096), Some("2048"), true, 0), Action::Reexec(Some(4096)));
+        assert_eq!(
+            decide(Some(4096), Some("2048"), true, 0),
+            Action::Reexec(Some(4096))
+        );
         // quitar límite desde un scope limitado → scope nuevo sin límite
         assert_eq!(decide(None, Some("2048"), true, 0), Action::Reexec(None));
         // quitar → poner
-        assert_eq!(decide(Some(1024), Some("none"), true, 0), Action::Reexec(Some(1024)));
+        assert_eq!(
+            decide(Some(1024), Some("none"), true, 0),
+            Action::Reexec(Some(1024))
+        );
         // sin systemd
         assert_eq!(decide(Some(2048), None, false, 0), Action::Proceed);
         // guarda anti-bucle
         assert_eq!(decide(Some(2048), Some("1024"), true, 1), Action::Proceed);
         assert_eq!(decide(Some(2048), None, true, 1), Action::Proceed);
         // marcador basura se trata como ausente
-        assert_eq!(decide(Some(2048), Some("x"), true, 0), Action::Reexec(Some(2048)));
+        assert_eq!(
+            decide(Some(2048), Some("x"), true, 0),
+            Action::Reexec(Some(2048))
+        );
     }
 
     #[test]
     fn systemd_command_line() {
         let a = systemd_run_args(Some(2048));
-        assert_eq!(a.join(" "), "--user --scope --quiet -p MemoryHigh=1843M -p MemoryMax=2048M --");
-        assert_eq!(systemd_run_args(None).join(" "), "--user --scope --quiet --");
+        assert_eq!(
+            a.join(" "),
+            "--user --scope --quiet -p MemoryHigh=1843M -p MemoryMax=2048M --"
+        );
+        assert_eq!(
+            systemd_run_args(None).join(" "),
+            "--user --scope --quiet --"
+        );
     }
 }
