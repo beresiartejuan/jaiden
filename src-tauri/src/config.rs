@@ -22,7 +22,13 @@ pub const MIN_LIMIT_MB: u64 = 512;
 pub const DEFAULT_LIMIT_MB: u64 = 1024;
 /// RAM mínima para aplicar el límite por defecto (límite + 512 MB para el sistema).
 pub const DEFAULT_LIMIT_MIN_RAM_MB: u64 = DEFAULT_LIMIT_MB + 512;
-pub const MAX_RECENT: usize = 10;
+pub const MAX_RECENT: usize = 30;
+pub const MAX_GROUPS: usize = 50;
+pub const MAX_GROUP_FILES: usize = 500;
+pub const MAX_PINNED: usize = 200;
+pub const MAX_GROUP_NAME: usize = 60;
+/// Paleta fija de colores de grupo.
+pub const GROUP_COLORS: [&str; 8] = ["blue", "green", "orange", "red", "purple", "pink", "teal", "gray"];
 /// Máximo de nombres en `sheetDefaults.protectedNames` (igual que en el frontend).
 pub const MAX_PROTECTED_NAMES: usize = 50;
 
@@ -161,6 +167,55 @@ impl SheetDefaults {
     }
 }
 
+/// Colección virtual de hojas (los archivos no se mueven de su carpeta).
+#[derive(Serialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Group {
+    pub id: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    pub files: Vec<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub collapsed: bool,
+}
+
+fn clean_paths(items: &[Value], max: usize) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for p in items.iter().filter_map(Value::as_str) {
+        if !p.is_empty() && !out.iter().any(|x| x == p) {
+            out.push(p.to_string());
+            if out.len() == max {
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// Limpia la lista de grupos; devuelve los grupos y si se descartó algo.
+fn clean_groups(items: &[Value]) -> (Vec<Group>, bool) {
+    let mut out: Vec<Group> = Vec::new();
+    let mut dropped = false;
+    for item in items {
+        let Some(o) = item.as_object() else {
+            dropped = true;
+            continue;
+        };
+        let name: String = o.get("name").and_then(Value::as_str).unwrap_or("").trim().chars().take(MAX_GROUP_NAME).collect();
+        let id = o.get("id").and_then(Value::as_str).unwrap_or("").trim().to_string();
+        if name.is_empty() || id.is_empty() || id.len() > 64 || out.iter().any(|g| g.id == id) || out.len() >= MAX_GROUPS {
+            dropped = true;
+            continue;
+        }
+        let color = o.get("color").and_then(Value::as_str).filter(|c| GROUP_COLORS.contains(c)).map(str::to_string);
+        let files = o.get("files").and_then(Value::as_array).map(|a| clean_paths(a, MAX_GROUP_FILES)).unwrap_or_default();
+        let collapsed = o.get("collapsed").and_then(Value::as_bool).unwrap_or(false);
+        out.push(Group { id, name, color, files, collapsed });
+    }
+    (out, dropped)
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct AppConfig {
     pub schema_version: u32,
@@ -172,6 +227,8 @@ pub struct AppConfig {
     pub recent_files: Vec<String>,
     /// La hoja de bienvenida ya se mostró (primer arranque).
     pub welcome_shown: bool,
+    pub groups: Vec<Group>,
+    pub pinned: Vec<String>,
     /// Claves que esta versión no conoce: se conservan al reescribir.
     pub extra: Map<String, Value>,
 }
@@ -186,12 +243,14 @@ impl Default for AppConfig {
             sheet_defaults: SheetDefaults::default(),
             recent_files: Vec::new(),
             welcome_shown: false,
+            groups: Vec::new(),
+            pinned: Vec::new(),
             extra: Map::new(),
         }
     }
 }
 
-const KNOWN: [&str; 7] = ["schemaVersion", "memoryLimitMb", "theme", "compressSheets", "sheetDefaults", "recentFiles", "welcomeShown"];
+const KNOWN: [&str; 9] = ["schemaVersion", "memoryLimitMb", "theme", "compressSheets", "sheetDefaults", "recentFiles", "welcomeShown", "groups", "pinned"];
 
 fn parse_limit(v: &Value) -> Option<Option<u64>> {
     if v.is_null() {
@@ -266,6 +325,24 @@ pub fn from_value(root: &Map<String, Value>) -> (AppConfig, Vec<String>) {
             None => bad.push("welcomeShown".into()),
         }
     }
+    if let Some(v) = root.get("groups") {
+        match v.as_array() {
+            Some(a) => {
+                let (g, dropped) = clean_groups(a);
+                c.groups = g;
+                if dropped {
+                    bad.push("groups".into());
+                }
+            }
+            None => bad.push("groups".into()),
+        }
+    }
+    if let Some(v) = root.get("pinned") {
+        match v.as_array() {
+            Some(a) => c.pinned = clean_paths(a, MAX_PINNED),
+            None => bad.push("pinned".into()),
+        }
+    }
     for (k, v) in root {
         if !KNOWN.contains(&k.as_str()) {
             c.extra.insert(k.clone(), v.clone());
@@ -287,6 +364,8 @@ impl AppConfig {
         m.insert("sheetDefaults".into(), serde_json::to_value(&self.sheet_defaults).unwrap_or_default());
         m.insert("recentFiles".into(), json!(self.recent_files));
         m.insert("welcomeShown".into(), json!(self.welcome_shown));
+        m.insert("groups".into(), serde_json::to_value(&self.groups).unwrap_or_default());
+        m.insert("pinned".into(), json!(self.pinned));
         Value::Object(m)
     }
 
@@ -334,6 +413,18 @@ impl AppConfig {
                 "recentFiles" => {
                     let a = v.as_array().ok_or("recentFiles debe ser una lista.")?;
                     next.recent_files = clean_recent(a.iter().filter_map(|x| x.as_str().map(str::to_string)));
+                }
+                "groups" => {
+                    let a = v.as_array().ok_or("groups debe ser una lista.")?;
+                    let (g, dropped) = clean_groups(a);
+                    if dropped {
+                        return Err("Algún grupo no es válido (nombre vacío o repetido, o demasiados grupos).".into());
+                    }
+                    next.groups = g;
+                }
+                "pinned" => {
+                    let a = v.as_array().ok_or("pinned debe ser una lista.")?;
+                    next.pinned = clean_paths(a, MAX_PINNED);
                 }
                 other => {
                     next.extra.insert(other.to_string(), v.clone());
@@ -671,8 +762,8 @@ mod tests {
         assert!(c.apply_patch(&json!({"sheetDefaults":{"precision":99}})).is_err());
         assert!(c.apply_patch(&json!(5)).is_err());
         assert_eq!(c, before);
-        // Recientes: máximo 10, sin duplicados.
-        let many: Vec<String> = (0..15).map(|i| format!("/f{i}")).collect();
+        // Recientes: máximo MAX_RECENT, sin duplicados.
+        let many: Vec<String> = (0..45).map(|i| format!("/f{i}")).collect();
         c.apply_patch(&json!({"recentFiles": many})).unwrap();
         assert_eq!(c.recent_files.len(), MAX_RECENT);
     }
@@ -767,6 +858,65 @@ mod tests {
         let (inv, bad) = from_value(json!({"welcomeShown": 3}).as_object().unwrap());
         assert_eq!(bad, vec!["welcomeShown"]);
         assert!(!inv.welcome_shown);
+    }
+
+    #[test]
+    fn groups_and_pinned_parse_with_limits() {
+        let many: Vec<String> = (0..600).map(|i| format!("/f{i}")).collect();
+        let root = json!({
+            "groups": [
+                {"id":"a","name":"  Álgebra  ","color":"blue","files":["/x","/x","/y",3,""],"collapsed":true},
+                {"id":"a","name":"repetido"},
+                {"id":"b","name":"   "},
+                {"id":"c","name":"Z","color":"fucsia","files": many},
+                "no",
+                {"id":"d","name":"n".repeat(100)}
+            ],
+            "pinned": ["/p","/p","/q",7]
+        });
+        let (c, bad) = from_value(root.as_object().unwrap());
+        assert!(bad.contains(&"groups".to_string()));
+        assert_eq!(c.groups.len(), 3);
+        assert_eq!(c.groups[0].name, "Álgebra");
+        assert_eq!(c.groups[0].files, vec!["/x", "/y"]);
+        assert!(c.groups[0].collapsed);
+        assert_eq!(c.groups[1].color, None, "color fuera de la paleta");
+        assert_eq!(c.groups[1].files.len(), MAX_GROUP_FILES);
+        assert_eq!(c.groups[2].name.chars().count(), MAX_GROUP_NAME);
+        assert_eq!(c.pinned, vec!["/p", "/q"]);
+        // Roundtrip estable.
+        let (back, bad) = from_value(c.to_value().as_object().unwrap());
+        assert!(bad.is_empty(), "{bad:?}");
+        assert_eq!(back.groups, c.groups);
+        assert_eq!(back.pinned, c.pinned);
+    }
+
+    #[test]
+    fn groups_limits_count_and_bad_types() {
+        let gs: Vec<Value> = (0..60).map(|i| json!({"id": format!("g{i}"), "name": format!("G{i}")})).collect();
+        let (c, bad) = from_value(json!({"groups": gs}).as_object().unwrap());
+        assert_eq!(c.groups.len(), MAX_GROUPS);
+        assert_eq!(bad, vec!["groups"]);
+        let (c, bad) = from_value(json!({"groups": 3, "pinned": "x"}).as_object().unwrap());
+        assert!(c.groups.is_empty() && c.pinned.is_empty());
+        assert_eq!(bad, vec!["groups", "pinned"]);
+        // Archivo antiguo sin los campos: valores por defecto y sin avisos.
+        let (c, bad) = from_value(json!({"schemaVersion":2}).as_object().unwrap());
+        assert!(bad.is_empty() && c.groups.is_empty() && c.pinned.is_empty());
+    }
+
+    #[test]
+    fn groups_patch_applies_and_rejects_invalid() {
+        let mut c = AppConfig::default();
+        c.apply_patch(&json!({"groups":[{"id":"a","name":"Uno","files":["/a"]}],"pinned":["/a"]})).unwrap();
+        assert_eq!(c.groups[0].files, vec!["/a"]);
+        assert_eq!(c.pinned, vec!["/a"]);
+        let before = c.clone();
+        assert!(c.apply_patch(&json!({"groups":[{"id":"a","name":""}]})).is_err());
+        assert!(c.apply_patch(&json!({"groups":"x"})).is_err());
+        assert!(c.apply_patch(&json!({"pinned":5})).is_err());
+        assert_eq!(c, before);
+        assert!(c.view(8000).get("groups").is_some());
     }
 
     #[test]

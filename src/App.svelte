@@ -28,6 +28,7 @@
   import {
     appConfig,
     clearRecent,
+    followSavedAs,
     forgetRecent,
     loadAppConfig,
     resolveTheme,
@@ -49,7 +50,7 @@
   import CheatsheetModal from "./lib/components/CheatsheetModal.svelte";
   import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
   import RecoveryDialog from "./lib/components/RecoveryDialog.svelte";
-  import RecentFiles from "./lib/components/RecentFiles.svelte";
+  import Home from "./lib/components/Home.svelte";
   import AiPanel from "./lib/components/AiPanel.svelte";
   import { serializeSheet } from "./lib/ai/context";
   import { refreshAiConfig } from "./lib/ai/config.svelte";
@@ -86,6 +87,8 @@
   let busy = false; // an unsaved-changes flow (ask + save) is in progress: no second one may start
 
   let recoveryEntries = $state<RecoveryEntry[]>([]);
+  let showHome = $state(false); // home screen on top of the sheet (the sheet stays in memory)
+  let starting = $state(true); // startup flow still deciding what to show first
   let isWelcome = $state(false); // the sheet on screen is the (untouched) welcome sheet
   const sessionId = crypto.randomUUID();
   let rev = 0; // bumped on every user change (what autosave compares against)
@@ -354,6 +357,7 @@
     shadowTitle = s.title;
     hv++;
     isWelcome = false;
+    showHome = false;
     if (executingId) {
       // A long computation from the previous sheet would delay the new one: drop it.
       engine.cancel();
@@ -406,6 +410,16 @@
       busy = false;
     }
   }
+
+  /** Inicio ⇄ hoja. Going home never discards anything: the sheet stays in memory. */
+  function toggleHome() {
+    if (showHome) {
+      if (returnable) showHome = false;
+    } else {
+      showHome = true;
+    }
+  }
+  const returnable = $derived(dirty || path !== null || isWelcome);
 
   async function doNew() {
     if (!(await resolveUnsaved())) return;
@@ -461,9 +475,12 @@
   /** Returns true only if the sheet was actually written (not cancelled, no error). */
   async function doSaveAs(): Promise<boolean> {
     try {
+      const old = path;
       const p = await saveSheetAsDialog(snap(), sheet.title, appConfig.compressSheets);
       if (!p) return false;
       path = p;
+      // Pinned and grouped references follow the sheet to its new path.
+      if (old && old !== p) await followSavedAs(old, p);
       rememberRecent(p);
       dirty = false;
       showToast("Hoja guardada.", "success", 2200);
@@ -768,7 +785,9 @@
     } catch {
       /* sin matchMedia */
     }
-    Promise.all([loadAppConfig(), refreshAiConfig()]).then(async () => {
+    Promise.all([loadAppConfig(), refreshAiConfig()]).then(startup).catch(() => (starting = false));
+    async function startup() {
+      try {
       // The welcome sheet is still untouched: give it the user's defaults too.
       if (!dirty && path === null) Object.assign(sheet.settings, { ...appConfig.sheetDefaults, protectedNames: [...appConfig.sheetDefaults.protectedNames] });
       try {
@@ -789,6 +808,7 @@
         const found = await recoveryList(sessionId);
         if (found.length > 0) {
           recoveryEntries = found;
+          starting = false;
           return;
         }
       } catch {
@@ -798,8 +818,13 @@
       if (appConfig.loaded && !appConfig.welcomeShown && !dirty && path === null) {
         showWelcome();
         updateAppConfig({ welcomeShown: true }).catch(() => {});
+      } else if (appConfig.loaded && !dirty && path === null) {
+        showHome = true; // not the first launch, nothing passed or to recover: start at Inicio
       }
-    });
+      } finally {
+        starting = false;
+      }
+    }
 
     const snapTimer = setInterval(saveSnapshot, 5000);
     const onhide = () => {
@@ -826,6 +851,13 @@
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const k = e.key.toLowerCase();
       let fn: (() => void) | null = null;
+      if (k === "h" && e.shiftKey) {
+        e.preventDefault();
+        if (!busy && !confirm && !showSettings && !showCheatsheet && !recoveryEntries.length) toggleHome();
+        return;
+      }
+      // On the home screen the sheet is hidden: only New and Open apply.
+      if (showHome && !((k === "n" || k === "o") && !e.shiftKey)) return;
       if (k === "a" && e.shiftKey) {
         e.preventDefault();
         if (!busy && !confirm && !showSettings && !showCheatsheet) toggleAi();
@@ -880,6 +912,8 @@
     }}
     onnew={doNew}
     onopen={doOpen}
+    onhome={toggleHome}
+    homeActive={showHome}
     recent={appConfig.recentFiles}
     onopenrecent={doOpenRecent}
     onclearrecent={clearRecent}
@@ -909,15 +943,22 @@
   />
 
   <div class="body">
+  {#if starting}
+    <div class="scroll"></div>
+  {:else if showHome}
+    <Home
+      returnTitle={returnable ? sheet.title : null}
+      returnDirty={dirty}
+      onreturn={() => (showHome = false)}
+      onnew={doNew}
+      onopen={doOpen}
+      onopenpath={(p) => doOpenRecent(p, false)}
+      onwelcome={doWelcome}
+    />
+  {:else}
   <main class="scroll" onfocusout={flushEdit}>
     <div class="sheet">
       <h1 class="print-title">{sheet.title || "Sin título"}</h1>
-      {#if isWelcome && !dirty && appConfig.recentFiles.length > 0}
-        <section class="recent-card">
-          <h2>Abrir reciente</h2>
-          <RecentFiles compact files={appConfig.recentFiles} onopen={doOpenRecent} onclear={clearRecent} />
-        </section>
-      {/if}
       {#if sheet.cells.length === 0}
         <Inserter always oninsert={(t) => insertCell(0, t)} />
       {/if}
@@ -953,7 +994,8 @@
       {/if}
     </div>
   </main>
-  {#if aiOpen}
+  {/if}
+  {#if aiOpen && !showHome}
     <AiPanel buildContext={aiContext} oninsert={insertFromAi} onsettings={openAiSettings} onpermissions={openAiPermissions} onreveal={revealCell} onclose={toggleAi} />
   {/if}
   </div>
@@ -983,7 +1025,5 @@
   .app { display: flex; flex-direction: column; height: 100vh; }
   .body { flex: 1; display: flex; min-height: 0; position: relative; }
   .scroll { flex: 1; min-width: 0; overflow-y: auto; }
-  .recent-card { margin: 0 0 18px; padding: 12px 14px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-  .recent-card h2 { margin: 0 0 6px; padding: 0 8px; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
   .sheet { max-width: 920px; margin: 0 auto; padding: 28px 24px 30vh; }
 </style>

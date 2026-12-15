@@ -8,6 +8,7 @@ mod pdf;
 mod pdf_background;
 mod integrate;
 mod plot;
+mod preview;
 mod recovery;
 mod surface;
 
@@ -31,6 +32,7 @@ pub fn run() {
             files::write_sheet,
             files::write_binary,
             files::paths_exist,
+            preview::sheet_preview,
             files::get_launch_path,
             recovery::recovery_write,
             recovery::recovery_delete,

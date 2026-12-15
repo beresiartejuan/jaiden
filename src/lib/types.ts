@@ -50,6 +50,8 @@ export type SheetDefaults = Omit<Settings, "theme">;
 export type ThemePref = "dark" | "light" | "system";
 
 /** App-level configuration owned by Rust (`config.json`, see docs/ARCHITECTURE.md). */
+import type { Group } from "./home/library";
+
 export interface AppConfig {
   schemaVersion: number;
   /** Effective memory limit (MB); null = no limit. */
@@ -59,10 +61,14 @@ export interface AppConfig {
   compressSheets: boolean;
   /** Settings applied to new sheets. */
   sheetDefaults: SheetDefaults;
-  /** Most recent first, at most 10. */
+  /** Most recent first, at most 30. */
   recentFiles: string[];
   /** The welcome sheet was already shown (first launch). */
   welcomeShown: boolean;
+  /** Virtual collections of sheets (home screen). Files stay where they are. */
+  groups: Group[];
+  /** Favourite sheets, newest pin first. */
+  pinned: string[];
 }
 
 export type CellType = "markdown" | "math";

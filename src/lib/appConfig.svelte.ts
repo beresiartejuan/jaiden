@@ -1,5 +1,6 @@
 // App-level configuration (config.json, owned by Rust). Loaded once at startup.
 import { getAppConfig, setAppConfig } from "./api";
+import { parseGroups, pushRecent, relocate, removeRecent, type Library } from "./home/library";
 import { DEFAULT_SETTINGS, type AppConfig, type SheetDefaults, type ThemePref } from "./types";
 
 export function defaultSheetDefaults(): SheetDefaults {
@@ -15,6 +16,8 @@ export const appConfig = $state<AppConfig & { loaded: boolean }>({
   compressSheets: true,
   sheetDefaults: defaultSheetDefaults(),
   recentFiles: [],
+  groups: [],
+  pinned: [],
   welcomeShown: true, // until the real value loads: never flash the tutorial
 });
 
@@ -26,6 +29,8 @@ function apply(c: AppConfig) {
   appConfig.sheetDefaults = { ...defaultSheetDefaults(), ...c.sheetDefaults };
   appConfig.recentFiles = c.recentFiles;
   appConfig.welcomeShown = c.welcomeShown ?? true;
+  appConfig.groups = parseGroups(c.groups);
+  appConfig.pinned = Array.isArray(c.pinned) ? c.pinned : [];
 }
 
 /** Loads the config from Rust. On failure the in-memory defaults stay (the app still works). */
@@ -55,10 +60,28 @@ export function resolveTheme(pref: ThemePref, systemDark: boolean): "dark" | "li
   return pref === "system" ? (systemDark ? "dark" : "light") : pref;
 }
 
-/** Puts `path` first in the recent-files list (max 10, no duplicates). Failures are ignored. */
+/** The library (recents, pinned, groups) as it is now. */
+export function currentLibrary(): Library {
+  return {
+    recentFiles: [...appConfig.recentFiles],
+    pinned: [...appConfig.pinned],
+    groups: $state.snapshot(appConfig.groups) as Library["groups"],
+  };
+}
+
+/** Saves a new library state, sending only what changed. Errors propagate (the UI rolls back). */
+export function commitLibrary(next: Library): Promise<void> {
+  const cur = currentLibrary();
+  const patch: Partial<AppConfig> = {};
+  if (JSON.stringify(next.recentFiles) !== JSON.stringify(cur.recentFiles)) patch.recentFiles = next.recentFiles;
+  if (JSON.stringify(next.pinned) !== JSON.stringify(cur.pinned)) patch.pinned = next.pinned;
+  if (JSON.stringify(next.groups) !== JSON.stringify(cur.groups)) patch.groups = next.groups;
+  return Object.keys(patch).length ? updateAppConfig(patch) : Promise.resolve();
+}
+
+/** Puts `path` first in the recent-files list (max 30, no duplicates). Failures are ignored. */
 export function rememberRecent(path: string): Promise<void> {
-  const list = [path, ...appConfig.recentFiles.filter((p) => p !== path)].slice(0, 10);
-  return updateAppConfig({ recentFiles: list }).catch(() => {});
+  return commitLibrary(pushRecent(currentLibrary(), path)).catch(() => {});
 }
 
 /** Empties the recent-files list. */
@@ -68,5 +91,10 @@ export function clearRecent(): Promise<void> {
 
 /** Removes one path from the recent-files list. */
 export function forgetRecent(path: string): Promise<void> {
-  return updateAppConfig({ recentFiles: appConfig.recentFiles.filter((p) => p !== path) }).catch(() => {});
+  return commitLibrary(removeRecent(currentLibrary(), path)).catch(() => {});
+}
+
+/** A sheet was saved under a new path: pinned and group references follow it (recents are left alone). */
+export function followSavedAs(from: string, to: string): Promise<void> {
+  return commitLibrary(relocate(currentLibrary(), from, to, { recents: false })).catch(() => {});
 }

@@ -9,6 +9,8 @@
     ontitle,
     onnew,
     onopen,
+    onhome,
+    homeActive = false,
     onsave,
     onsaveas,
     onexport,
@@ -38,6 +40,9 @@
     ontitle: () => void;
     onnew: () => void;
     onopen: () => void;
+    /** Toggles the home screen (Inicio). */
+    onhome: () => void;
+    homeActive?: boolean;
     onsave: () => void;
     onsaveas: () => void;
     onexport: () => void;
@@ -93,6 +98,7 @@
 
 <header class="bar">
   <div class="brand">
+    <button class="home" class:on={homeActive} title="Inicio (Ctrl+Shift+H)" aria-label="Inicio" aria-pressed={homeActive} onclick={onhome}><Icon name="home" /></button>
     <span class="mark"><Icon name="mark" size={18} /></span>
     <input
       class="title"
@@ -117,20 +123,20 @@
         </div>
       {/if}
     </span>
-    <button title="Guardar (Ctrl+S)" aria-label="Guardar" onclick={onsave}><Icon name="save" /></button>
-    <button title="Guardar como (Ctrl+Shift+S)" aria-label="Guardar como" onclick={onsaveas}><Icon name="saveas" /></button>
-    <button title="Exportar Markdown" aria-label="Exportar Markdown" onclick={onexport}><Icon name="export" /></button>
-    <button title="Exportar PDF (Ctrl+P)" aria-label="Exportar PDF" onclick={onexportpdf}><Icon name="pdf" /></button>
+    <button title="Guardar (Ctrl+S)" aria-label="Guardar" disabled={homeActive} onclick={onsave}><Icon name="save" /></button>
+    <button title="Guardar como (Ctrl+Shift+S)" aria-label="Guardar como" disabled={homeActive} onclick={onsaveas}><Icon name="saveas" /></button>
+    <button title="Exportar Markdown" aria-label="Exportar Markdown" disabled={homeActive} onclick={onexport}><Icon name="export" /></button>
+    <button title="Exportar PDF (Ctrl+P)" aria-label="Exportar PDF" disabled={homeActive} onclick={onexportpdf}><Icon name="pdf" /></button>
     <span class="sep"></span>
-    <button title={canUndo ? `Deshacer: ${undoLabel} (Ctrl+Z)` : "Deshacer (Ctrl+Z)"} aria-label="Deshacer" disabled={!canUndo} onclick={onundo}><Icon name="undo" /></button>
-    <button title={canRedo ? `Rehacer: ${redoLabel} (Ctrl+Shift+Z)` : "Rehacer (Ctrl+Shift+Z)"} aria-label="Rehacer" disabled={!canRedo} onclick={onredo}><Icon name="redo" /></button>
+    <button title={canUndo ? `Deshacer: ${undoLabel} (Ctrl+Z)` : "Deshacer (Ctrl+Z)"} aria-label="Deshacer" disabled={!canUndo || homeActive} onclick={onundo}><Icon name="undo" /></button>
+    <button title={canRedo ? `Rehacer: ${redoLabel} (Ctrl+Shift+Z)` : "Rehacer (Ctrl+Shift+Z)"} aria-label="Rehacer" disabled={!canRedo || homeActive} onclick={onredo}><Icon name="redo" /></button>
     <span class="sep"></span>
     {#if showStop && onstop}
       <button class="primary stop" title="Detener el cálculo" onclick={onstop}>
         <Icon name="stop" size={16} /><span>Detener</span>
       </button>
     {:else}
-      <button class="primary" title="Ejecutar todo (Ctrl+Shift+Enter)" onclick={onrunall} disabled={running}>
+      <button class="primary" title="Ejecutar todo (Ctrl+Shift+Enter)" onclick={onrunall} disabled={running || homeActive}>
         <Icon name="playall" size={16} /><span>Ejecutar todo</span>
       </button>
     {/if}
@@ -161,6 +167,7 @@
   .title:focus { outline: none; background: var(--surface); border-color: var(--accent); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); opacity: 0; transform: scale(0.4); transition: all var(--t); flex: none; }
   .dot.on { opacity: 1; transform: none; }
+  .home { flex: none; }
   .actions { display: flex; align-items: center; gap: 2px; }
   .sep { width: 1px; height: 20px; background: var(--border-strong); margin: 0 6px; }
   button { background: none; border: 0; color: var(--fg-2); height: 34px; min-width: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: background var(--t), color var(--t); }

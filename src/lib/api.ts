@@ -67,6 +67,21 @@ export function writeSheet(path: string, contents: string, compress = false): Pr
   return invoke<void>("write_sheet", { path, contents, compress });
 }
 
+export interface SheetPreview {
+  title: string | null;
+  snippet: string[];
+  cellCount: number;
+  modifiedMs: number | null;
+  exists: boolean;
+  /** The file exists but could not be previewed (corrupt, too large…). */
+  error: string | null;
+}
+
+/** Title, first lines and metadata of a sheet (reads at most 5 MB; never throws for bad files). */
+export function sheetPreview(path: string): Promise<SheetPreview> {
+  return invoke<SheetPreview>("sheet_preview", { path });
+}
+
 export function getAppConfig(): Promise<AppConfig> {
   return invoke<AppConfig>("get_app_config");
 }
