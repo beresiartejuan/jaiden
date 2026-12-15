@@ -1,7 +1,7 @@
 // Typed wrappers for the Rust AI commands (src-tauri/src/ai/). Keys are write-only:
 // the frontend can set or clear a key but never read it back.
 import { Channel, invoke } from "@tauri-apps/api/core";
-import type { AiChatEvent, AiChatRequest, AiConfig, AiProfile, AiTestResult } from "./types";
+import type { AiChatEvent, AiChatRequest, AiConfig, AiPermissions, AiProfile, AiTestResult } from "./types";
 
 export function aiGetConfig(): Promise<AiConfig> {
   return invoke<AiConfig>("ai_get_config");
@@ -19,6 +19,15 @@ export function aiDeleteProfile(id: string): Promise<void> {
 
 export function aiSetActiveProfile(id: string | null): Promise<void> {
   return invoke<void>("ai_set_active_profile", { id });
+}
+
+export function aiSetPermissions(permissions: AiPermissions): Promise<void> {
+  return invoke<void>("ai_set_permissions", { permissions });
+}
+
+/** `web_fetch` tool: readable text of a public URL (Rust validates scheme, host and IPs). */
+export function aiWebFetch(url: string): Promise<string> {
+  return invoke<string>("ai_web_fetch", { url });
 }
 
 /** Stores the key in the OS keyring (or session memory). `null` deletes it. */

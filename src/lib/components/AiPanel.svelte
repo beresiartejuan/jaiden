@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { chat, clearChat, retryLast, sendMessage, stopChat } from "../ai/chat.svelte";
-  import { activeProfile, aiState, notReadyReason, refreshAiConfig } from "../ai/config.svelte";
+  import { chat, clearChat, resolveApproval, retryLast, sendMessage, stopChat } from "../ai/chat.svelte";
+  import { activeProfile, aiState, currentPermissions, notReadyReason, refreshAiConfig } from "../ai/config.svelte";
+  import { TOOL_LABELS } from "../ai/tools";
   import { privacyNote } from "../ai/presets";
   import type { CodeBlockKind } from "../ai/prompt";
   import { requestFocus, ui } from "../ui/state.svelte";
@@ -12,11 +13,16 @@
     buildContext,
     oninsert,
     onsettings,
+    onpermissions,
+    onreveal,
     onclose,
   }: {
     buildContext: () => string;
     oninsert: (kind: CodeBlockKind, code: string) => void;
     onsettings: () => void;
+    onpermissions: () => void;
+    /** Scroll to and focus a cell by id (clicked from a tool card). */
+    onreveal: (cellId: string) => void;
     onclose: () => void;
   } = $props();
 
@@ -79,6 +85,7 @@
     void chat.messages.length;
     void chat.messages[chat.messages.length - 1]?.content;
     void chat.messages[chat.messages.length - 1]?.reasoning;
+    void chat.messages[chat.messages.length - 1]?.toolCalls?.map((c) => c.status).join();
     void chat.error;
     if (stick && list) tick().then(() => list && (list.scrollTop = list.scrollHeight));
   });
@@ -113,6 +120,20 @@
       requestFocus(ui.selectedId);
     }
   }
+
+  // Compact summary of the permissions (header indicator).
+  const perms = $derived(currentPermissions(aiState.config));
+  const modeText = { allow: "permitido", ask: "pregunta antes", block: "bloqueado" } as const;
+  const permItems = $derived([
+    { icon: "eye", label: TOOL_LABELS.read_sheet, mode: perms.readSheet ? "allow" : "block" },
+    { icon: "plus", label: "Insertar celdas", mode: perms.insert },
+    { icon: "text", label: "Modificar y borrar celdas", mode: perms.modify },
+    { icon: "play", label: TOOL_LABELS.run_cells, mode: perms.run },
+    { icon: "calc", label: TOOL_LABELS.evaluate, mode: perms.evaluate },
+    { icon: "globe", label: TOOL_LABELS.web_fetch, mode: perms.internet },
+  ] as const);
+  const permTitle = $derived("Permisos del asistente (clic para cambiarlos):\n" + permItems.map((p) => `• ${p.label}: ${modeText[p.mode]}`).join("\n"));
+  const toolsOn = $derived(profile?.useTools !== false);
 
   const SUGGESTIONS = [
     "Explica el resultado de la celda seleccionada",
@@ -163,6 +184,16 @@
   </header>
 
   {#if profile && ready}
+    <button class="perms" title={permTitle} aria-label="Permisos del asistente" onclick={onpermissions}>
+      <span class="plabel"><Icon name="shield" size={12} />{toolsOn ? "Permisos" : "Herramientas desactivadas"}</span>
+      {#if toolsOn}
+        <span class="picons">
+          {#each permItems as p (p.icon)}
+            <span class="pi {p.mode}"><Icon name={p.icon} size={13} /></span>
+          {/each}
+        </span>
+      {/if}
+    </button>
     <div class="privacy" title="Las celdas, sus resultados y tus preguntas se envían al proveedor del perfil activo.">{privacyNote(profile.baseUrl)}</div>
   {/if}
 
@@ -182,7 +213,13 @@
     <div class="list" bind:this={list} onscroll={onScroll} role="log" aria-live="polite" aria-label="Conversación">
       {#if chat.messages.length === 0}
         <div class="hello">
-          <p>Pregúntame sobre tu hoja. Puedo explicar resultados, buscar errores y proponer celdas; no ejecuto nada: tú decides qué insertar.</p>
+          <p>
+            {#if toolsOn}
+              Pregúntame sobre tu hoja. Puedo leerla, explicar resultados y, con tu permiso, insertar, editar y ejecutar celdas. Cada cambio se puede deshacer con Ctrl+Z.
+            {:else}
+              Pregúntame sobre tu hoja. Puedo explicar resultados, buscar errores y proponer celdas; no ejecuto nada: tú decides qué insertar.
+            {/if}
+          </p>
           <div class="chips">
             {#each SUGGESTIONS as s (s)}
               <button class="chip" onclick={() => submit(s)}>{s}</button>
@@ -195,10 +232,21 @@
           <div class="user"><div class="bubble">{m.content}</div></div>
         {:else}
           <div class="assistant">
-            <AiMessage content={m.content} reasoning={m.reasoning} streaming={chat.streaming && i === chat.messages.length - 1} {oninsert} />
+            <AiMessage
+              content={m.content}
+              reasoning={m.reasoning}
+              toolCalls={m.toolCalls}
+              streaming={chat.streaming && i === chat.messages.length - 1}
+              {oninsert}
+              onrespond={resolveApproval}
+              {onreveal}
+            />
           </div>
         {/if}
       {/each}
+      {#if chat.notice}
+        <div class="notice" role="status"><span class="eic"><Icon name="info" size={16} /></span><span>{chat.notice}</span></div>
+      {/if}
       {#if chat.error}
         <div class="error" role="alert">
           <span class="eic"><Icon name="alert" size={16} /></span>
@@ -244,6 +292,16 @@
   .hbtns button { background: none; border: 0; color: var(--fg-2); width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; }
   .hbtns button:hover:not(:disabled) { background: var(--surface-3); color: var(--fg); }
   .hbtns button:disabled { opacity: 0.35; cursor: default; }
+  .perms { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 4px 14px; border: 0; border-bottom: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 11.5px; flex: none; text-align: left; }
+  .perms:hover { background: var(--surface-3); color: var(--fg); }
+  .plabel { display: inline-flex; align-items: center; gap: 5px; }
+  .picons { display: inline-flex; gap: 6px; }
+  .pi { display: grid; }
+  .pi.allow { color: var(--success); }
+  .pi.ask { color: var(--syn-const); }
+  .pi.block { color: var(--muted); opacity: 0.45; }
+  .notice { display: flex; gap: 8px; padding: 9px 11px; border-radius: 10px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); font-size: 12.5px; color: var(--fg-2); }
+  .notice .eic { color: var(--accent); }
   .privacy { padding: 5px 14px; font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--surface-2); flex: none; }
   .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
   .empty p { margin: 0; color: var(--fg-2); font-size: 13.5px; max-width: 30ch; }

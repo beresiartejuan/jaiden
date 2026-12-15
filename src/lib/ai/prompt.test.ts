@@ -58,3 +58,28 @@ describe("presets", () => {
     expect(privacyNote("http://localhost:11434/v1")).toBe("El contenido de la hoja se procesa en tu equipo");
   });
 });
+
+describe("buildSystemPrompt with tools", () => {
+  it("only mentions the tools that are available", () => {
+    const p = buildSystemPrompt("HOJA", { tools: ["read_sheet", "evaluate"] });
+    expect(p).toContain("`read_sheet`");
+    expect(p).toContain("`evaluate");
+    expect(p).not.toContain("`insert_cell");
+    expect(p).not.toContain("`web_fetch");
+    expect(p).toContain("No puedes ejecutar celdas");
+    expect(p).not.toContain("```nerdamer");
+    expect(p).toContain("HOJA");
+  });
+  it("warns about untrusted web content only when web_fetch is offered", () => {
+    expect(buildSystemPrompt("x", { tools: ["web_fetch"] })).toContain("no confiable");
+    expect(buildSystemPrompt("x", { tools: ["evaluate"] })).not.toContain("no confiable");
+  });
+  it("omits the sheet when reading is not permitted", () => {
+    const p = buildSystemPrompt(null, { tools: ["evaluate"] });
+    expect(p).toContain("No tienes permiso para leer la hoja");
+    expect(p).toContain("pídeselo al usuario");
+  });
+  it("uses tuteo, never voseo", () => {
+    expect(buildSystemPrompt("x", { tools: ["insert_cell", "run_cells", "web_fetch"] })).not.toMatch(/\bvos\b|\btenés\b|\bpodés\b/i);
+  });
+});

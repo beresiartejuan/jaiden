@@ -9,10 +9,48 @@ use reqwest::{Client, RequestBuilder};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+/// Llamada a herramienta pedida por el modelo (o repetida en el historial).
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolCall {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub arguments: Value,
+}
+
+/// Definición de herramienta (esquema JSON de los argumentos), neutral al proveedor.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ToolSpec {
+    pub name: String,
+    pub description: String,
+    pub parameters: Value,
+}
+
+/// Mensaje del historial. Roles: `user`, `assistant` (con `tool_calls` opcionales) y
+/// `tool` (resultado de una llamada, con `tool_call_id`).
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct ChatMessage {
     pub role: String,
     pub content: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tool_calls: Vec<ToolCall>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool_call_id: Option<String>,
+}
+
+impl ChatMessage {
+    pub fn new(role: &str, content: &str) -> Self {
+        Self { role: role.into(), content: content.into(), ..Default::default() }
+    }
+}
+
+/// Entrada de una petición de chat.
+pub struct ChatInput<'a> {
+    pub system: &'a str,
+    pub messages: &'a [ChatMessage],
+    pub tools: &'a [ToolSpec],
 }
 
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,6 +58,7 @@ pub struct ChatMessage {
 pub enum StopReason {
     End,
     MaxTokens,
+    ToolUse,
     Other,
 }
 
@@ -38,6 +77,8 @@ pub struct Usage {
 pub enum AiChatEvent {
     Text { text: String },
     Reasoning { text: String },
+    /// Llamada a herramienta completa (argumentos ya reunidos). Llega antes de `Done`.
+    ToolCall { id: String, name: String, arguments: Value },
     Done {
         stop_reason: StopReason,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -74,16 +115,80 @@ pub fn models_url(p: &Profile) -> String {
     }
 }
 
-pub fn chat_body(p: &Profile, system: &str, messages: &[ChatMessage], max_tokens: u32, stream: bool) -> Value {
+fn openai_messages(input: &ChatInput) -> Vec<Value> {
+    let mut msgs = vec![json!({"role": "system", "content": input.system})];
+    for m in input.messages {
+        msgs.push(match m.role.as_str() {
+            "tool" => json!({"role": "tool", "tool_call_id": m.tool_call_id, "content": m.content}),
+            "assistant" if !m.tool_calls.is_empty() => json!({
+                "role": "assistant",
+                "content": if m.content.is_empty() { Value::Null } else { Value::String(m.content.clone()) },
+                "tool_calls": m.tool_calls.iter().map(|c| json!({
+                    "id": c.id, "type": "function",
+                    "function": {"name": c.name, "arguments": c.arguments.to_string()},
+                })).collect::<Vec<_>>(),
+            }),
+            _ => json!({"role": m.role, "content": m.content}),
+        });
+    }
+    msgs
+}
+
+fn anthropic_messages(input: &ChatInput) -> Vec<Value> {
+    let mut msgs: Vec<Value> = vec![];
+    for m in input.messages {
+        match m.role.as_str() {
+            "tool" => {
+                let block = json!({"type": "tool_result", "tool_use_id": m.tool_call_id, "content": m.content});
+                // Resultados consecutivos van juntos en un único mensaje de usuario.
+                if let Some(last) = msgs.last_mut()
+                    && last["role"] == "user"
+                    && last["content"].as_array().is_some_and(|a| a.iter().all(|b| b["type"] == "tool_result"))
+                {
+                    last["content"].as_array_mut().unwrap().push(block);
+                } else {
+                    msgs.push(json!({"role": "user", "content": [block]}));
+                }
+            }
+            "assistant" if !m.tool_calls.is_empty() => {
+                let mut blocks = vec![];
+                if !m.content.is_empty() {
+                    blocks.push(json!({"type": "text", "text": m.content}));
+                }
+                for c in &m.tool_calls {
+                    blocks.push(json!({"type": "tool_use", "id": c.id, "name": c.name, "input": c.arguments}));
+                }
+                msgs.push(json!({"role": "assistant", "content": blocks}));
+            }
+            _ => msgs.push(json!({"role": m.role, "content": m.content})),
+        }
+    }
+    msgs
+}
+
+pub fn chat_body(p: &Profile, input: &ChatInput, max_tokens: u32, stream: bool) -> Value {
     match p.protocol {
         Protocol::Openai => {
-            let mut msgs = vec![json!({"role": "system", "content": system})];
-            msgs.extend(messages.iter().map(|m| json!({"role": m.role, "content": m.content})));
-            json!({"model": p.model, "messages": msgs, "max_tokens": max_tokens, "stream": stream})
+            let mut b = json!({"model": p.model, "messages": openai_messages(input), "max_tokens": max_tokens, "stream": stream});
+            if !input.tools.is_empty() {
+                b["tools"] = input
+                    .tools
+                    .iter()
+                    .map(|t| json!({"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}}))
+                    .collect();
+            }
+            b
         }
         Protocol::Anthropic => {
-            let msgs: Vec<Value> = messages.iter().map(|m| json!({"role": m.role, "content": m.content})).collect();
-            json!({"model": p.model, "system": system, "messages": msgs, "max_tokens": max_tokens, "stream": stream})
+            let mut b = json!({"model": p.model, "system": input.system, "messages": anthropic_messages(input), "max_tokens": max_tokens, "stream": stream});
+            if !input.tools.is_empty() {
+                b["tools"] = input
+                    .tools
+                    .iter()
+                    .map(|t| json!({"name": t.name, "description": t.description, "input_schema": t.parameters}))
+                    .collect();
+            }
+            b
         }
     }
 }
@@ -111,15 +216,14 @@ pub fn chat_request(
     client: &Client,
     p: &Profile,
     key: Option<&str>,
-    system: &str,
-    messages: &[ChatMessage],
+    input: &ChatInput,
     max_tokens: u32,
     stream: bool,
 ) -> Result<RequestBuilder, String> {
     let rb = client
         .post(chat_url(p))
         .header("content-type", "application/json")
-        .body(chat_body(p, system, messages, max_tokens, stream).to_string());
+        .body(chat_body(p, input, max_tokens, stream).to_string());
     let rb = decorate(rb, p, key)?;
     Ok(if stream { rb.header("accept", "text/event-stream") } else { rb })
 }
@@ -221,6 +325,7 @@ fn stop_openai(s: &str) -> StopReason {
     match s {
         "stop" => StopReason::End,
         "length" => StopReason::MaxTokens,
+        "tool_calls" | "function_call" => StopReason::ToolUse,
         _ => StopReason::Other,
     }
 }
@@ -229,6 +334,7 @@ fn stop_anthropic(s: &str) -> StopReason {
     match s {
         "end_turn" => StopReason::End,
         "max_tokens" => StopReason::MaxTokens,
+        "tool_use" => StopReason::ToolUse,
         _ => StopReason::Other,
     }
 }
@@ -240,11 +346,35 @@ pub struct StreamMapper {
     input: Option<u64>,
     output: Option<u64>,
     finished: bool,
+    calls: Vec<PendingCall>,
+    call_seq: u32,
+}
+
+/// Llamada a herramienta que aún se está reuniendo desde los deltas del stream.
+struct PendingCall {
+    index: u64,
+    id: String,
+    name: String,
+    args: String,
+}
+
+fn finish_call(c: PendingCall, seq: u32) -> AiChatEvent {
+    let raw = c.args.trim();
+    let arguments = if raw.is_empty() {
+        json!({})
+    } else {
+        match serde_json::from_str::<Value>(raw) {
+            Ok(v) if v.is_object() => v,
+            _ => json!({"_invalidJson": raw}),
+        }
+    };
+    let id = if c.id.is_empty() { format!("call_{seq}") } else { c.id };
+    AiChatEvent::ToolCall { id, name: c.name, arguments }
 }
 
 impl StreamMapper {
     pub fn new(protocol: Protocol) -> Self {
-        Self { protocol, stop: None, input: None, output: None, finished: false }
+        Self { protocol, stop: None, input: None, output: None, finished: false, calls: vec![], call_seq: 0 }
     }
 
     pub fn is_finished(&self) -> bool {
@@ -256,9 +386,27 @@ impl StreamMapper {
             .then_some(Usage { input_tokens: self.input, output_tokens: self.output })
     }
 
-    fn done(&mut self) -> AiChatEvent {
+    /// Emite las llamadas pendientes (si las hay) y el evento terminal.
+    fn done(&mut self) -> Vec<AiChatEvent> {
+        let mut out = self.flush_calls();
         self.finished = true;
-        AiChatEvent::Done { stop_reason: self.stop.unwrap_or(StopReason::Other), usage: self.usage() }
+        let mut stop = self.stop.unwrap_or(StopReason::Other);
+        if self.call_seq > 0 {
+            stop = StopReason::ToolUse;
+        }
+        out.push(AiChatEvent::Done { stop_reason: stop, usage: self.usage() });
+        out
+    }
+
+    fn flush_calls(&mut self) -> Vec<AiChatEvent> {
+        let calls = std::mem::take(&mut self.calls);
+        calls
+            .into_iter()
+            .map(|c| {
+                self.call_seq += 1;
+                finish_call(c, self.call_seq)
+            })
+            .collect()
     }
 
     fn fail(&mut self, ev: AiChatEvent) -> AiChatEvent {
@@ -282,7 +430,7 @@ impl StreamMapper {
             return vec![];
         }
         if self.stop.is_some() {
-            vec![self.done()]
+            self.done()
         } else {
             vec![self.fail(AiChatEvent::error("La conexión se cerró antes de que terminara la respuesta."))]
         }
@@ -291,7 +439,7 @@ impl StreamMapper {
     fn openai(&mut self, ev: &SseEvent) -> Vec<AiChatEvent> {
         let data = ev.data.trim();
         if data == "[DONE]" {
-            return vec![self.done()];
+            return self.done();
         }
         let Ok(v) = serde_json::from_str::<Value>(data) else { return vec![] };
         if v.get("error").is_some_and(|e| !e.is_null()) {
@@ -320,6 +468,26 @@ impl StreamMapper {
             if let Some(t) = delta.and_then(|d| d.get("content")).and_then(Value::as_str).filter(|t| !t.is_empty()) {
                 out.push(AiChatEvent::Text { text: t.into() });
             }
+            for tc in delta.and_then(|d| d.get("tool_calls")).and_then(Value::as_array).into_iter().flatten() {
+                let index = tc.get("index").and_then(Value::as_u64).unwrap_or(0);
+                let id = tc.get("id").and_then(Value::as_str).unwrap_or("");
+                let f = tc.get("function");
+                let name = f.and_then(|f| f.get("name")).and_then(Value::as_str).unwrap_or("");
+                let args = f.and_then(|f| f.get("arguments")).and_then(Value::as_str).unwrap_or("");
+                let pos = self.calls.iter().position(|c| c.index == index && (id.is_empty() || c.id.is_empty() || c.id == id));
+                let c = match pos {
+                    Some(i) => &mut self.calls[i],
+                    None => {
+                        self.calls.push(PendingCall { index, id: String::new(), name: String::new(), args: String::new() });
+                        self.calls.last_mut().unwrap()
+                    }
+                };
+                if !id.is_empty() {
+                    c.id = id.into();
+                }
+                c.name.push_str(name);
+                c.args.push_str(args);
+            }
             if let Some(f) = choice.get("finish_reason").and_then(Value::as_str) {
                 self.stop = Some(stop_openai(f));
             }
@@ -338,9 +506,37 @@ impl StreamMapper {
                 }
                 vec![]
             }
+            "content_block_start" => {
+                let b = v.get("content_block");
+                if b.and_then(|b| b.get("type")).and_then(Value::as_str) == Some("tool_use") {
+                    let s = |k: &str| b.and_then(|b| b.get(k)).and_then(Value::as_str).unwrap_or("").to_string();
+                    let index = v.get("index").and_then(Value::as_u64).unwrap_or(0);
+                    self.calls.push(PendingCall { index, id: s("id"), name: s("name"), args: String::new() });
+                }
+                vec![]
+            }
+            "content_block_stop" => {
+                let index = v.get("index").and_then(Value::as_u64).unwrap_or(0);
+                match self.calls.iter().position(|c| c.index == index) {
+                    Some(i) => {
+                        let c = self.calls.remove(i);
+                        self.call_seq += 1;
+                        vec![finish_call(c, self.call_seq)]
+                    }
+                    None => vec![],
+                }
+            }
             "content_block_delta" => {
                 let d = v.get("delta");
                 match d.and_then(|d| d.get("type")).and_then(Value::as_str) {
+                    Some("input_json_delta") => {
+                        let index = v.get("index").and_then(Value::as_u64).unwrap_or(0);
+                        let part = d.and_then(|d| d.get("partial_json")).and_then(Value::as_str).unwrap_or("");
+                        if let Some(c) = self.calls.iter_mut().find(|c| c.index == index) {
+                            c.args.push_str(part);
+                        }
+                        vec![]
+                    }
                     Some("text_delta") => d
                         .and_then(|d| d.get("text"))
                         .and_then(Value::as_str)
@@ -366,7 +562,7 @@ impl StreamMapper {
                 }
                 vec![]
             }
-            "message_stop" => vec![self.done()],
+            "message_stop" => self.done(),
             "error" => {
                 let (msg, retry) = parse_error_json(&v);
                 let status = match v.pointer("/error/type").and_then(Value::as_str) {
@@ -426,6 +622,7 @@ mod tests {
             anthropic_version: "2023-06-01".into(),
             extra_headers: BTreeMap::new(),
             has_key: false,
+            use_tools: true,
         }
     }
 
@@ -469,7 +666,7 @@ mod tests {
 
     #[test]
     fn openai_reasoning_content_and_other_stop() {
-        let s = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"hm\"},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n";
+        let s = "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"hm\"},\"finish_reason\":\"content_filter\"}]}\n\ndata: [DONE]\n\n";
         assert_eq!(
             run(Protocol::Openai, s),
             vec![
@@ -586,12 +783,13 @@ mod tests {
         assert_eq!(models_url(&o), "https://x.test/api/models");
         let a = profile(Protocol::Anthropic);
         assert_eq!(chat_url(&a), "https://x.test/api/v1/messages");
-        let msgs = [ChatMessage { role: "user".into(), content: "hi".into() }];
-        let b = chat_body(&o, "sys", &msgs, 50, true);
+        let msgs = [ChatMessage::new("user", "hi")];
+        let input = ChatInput { system: "sys", messages: &msgs, tools: &[] };
+        let b = chat_body(&o, &input, 50, true);
         assert_eq!(b["messages"][0], json!({"role":"system","content":"sys"}));
         assert_eq!(b["messages"][1]["content"], "hi");
         assert_eq!(b["stream"], true);
-        let b = chat_body(&a, "sys", &msgs, 50, true);
+        let b = chat_body(&a, &input, 50, true);
         assert_eq!(b["system"], "sys");
         assert!(b.get("temperature").is_none() && b.get("thinking").is_none());
         assert_eq!(b["messages"].as_array().unwrap().len(), 1);
@@ -602,20 +800,20 @@ mod tests {
         let c = Client::new();
         let mut p = profile(Protocol::Anthropic);
         p.extra_headers.insert("X-Title".into(), "Jaiden".into());
-        let req = chat_request(&c, &p, Some("K"), "s", &[], 10, true).unwrap().build().unwrap();
+        let req = chat_request(&c, &p, Some("K"), &ChatInput { system: "s", messages: &[], tools: &[] }, 10, true).unwrap().build().unwrap();
         let h = req.headers();
         assert_eq!(h["authorization"], "Bearer K");
         assert_eq!(h["anthropic-version"], "2023-06-01");
         assert_eq!(h["x-title"], "Jaiden");
         p.auth_style = AuthStyle::XApiKey;
-        let req = chat_request(&c, &p, Some("K"), "s", &[], 10, true).unwrap().build().unwrap();
+        let req = chat_request(&c, &p, Some("K"), &ChatInput { system: "s", messages: &[], tools: &[] }, 10, true).unwrap().build().unwrap();
         assert_eq!(req.headers()["x-api-key"], "K");
         assert!(req.headers().get("authorization").is_none());
         p.auth_style = AuthStyle::None;
-        let req = chat_request(&c, &p, None, "s", &[], 10, true).unwrap().build().unwrap();
+        let req = chat_request(&c, &p, None, &ChatInput { system: "s", messages: &[], tools: &[] }, 10, true).unwrap().build().unwrap();
         assert!(req.headers().get("authorization").is_none() && req.headers().get("x-api-key").is_none());
         p.auth_style = AuthStyle::Bearer;
-        assert!(chat_request(&c, &p, None, "s", &[], 10, true).is_err());
+        assert!(chat_request(&c, &p, None, &ChatInput { system: "s", messages: &[], tools: &[] }, 10, true).is_err());
     }
 
     #[test]
@@ -633,5 +831,108 @@ mod tests {
         assert_eq!(parse_models(&v), vec!["a", "b"]);
         assert_eq!(extract_reply(Protocol::Openai, &json!({"choices":[{"message":{"content":"ok"}}]})).as_deref(), Some("ok"));
         assert_eq!(extract_reply(Protocol::Anthropic, &json!({"content":[{"type":"thinking"},{"type":"text","text":"ok"}]})).as_deref(), Some("ok"));
+    }
+
+    #[test]
+    fn openai_tool_calls_stream() {
+        let s = concat!(
+            "data: {\"choices\":[{\"delta\":{\"role\":\"assistant\",\"content\":\"Voy\"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"type\":\"function\",\"function\":{\"name\":\"read_cell\",\"arguments\":\"\"}}]}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"n\\\":\"}}]}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"2}\"}}]}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"call_b\",\"function\":{\"name\":\"read_sheet\",\"arguments\":\"\"}}]}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+            "data: [DONE]\n\n",
+        );
+        assert_eq!(
+            run(Protocol::Openai, s),
+            vec![
+                AiChatEvent::Text { text: "Voy".into() },
+                AiChatEvent::ToolCall { id: "call_a".into(), name: "read_cell".into(), arguments: json!({"n": 2}) },
+                AiChatEvent::ToolCall { id: "call_b".into(), name: "read_sheet".into(), arguments: json!({}) },
+                AiChatEvent::Done { stop_reason: StopReason::ToolUse, usage: None },
+            ]
+        );
+    }
+
+    #[test]
+    fn openai_tool_call_invalid_json_and_missing_id() {
+        let s = "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"x\",\"arguments\":\"{oops\"}}]},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
+        let ev = run(Protocol::Openai, s);
+        assert_eq!(ev[0], AiChatEvent::ToolCall { id: "call_1".into(), name: "x".into(), arguments: json!({"_invalidJson": "{oops"}) });
+        assert!(matches!(ev[1], AiChatEvent::Done { stop_reason: StopReason::ToolUse, .. }));
+    }
+
+    #[test]
+    fn anthropic_tool_use_stream() {
+        let s = concat!(
+            "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":3}}}\n\n",
+            "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n",
+            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Miro\"}}\n\n",
+            "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n",
+            "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"insert_cell\",\"input\":{}}}\n\n",
+            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"type\\\":\\\"math\\\",\"}}\n\n",
+            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\"source\\\":\\\"x^2\\\"}\"}}\n\n",
+            "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\n",
+            "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\"},\"usage\":{\"output_tokens\":20}}\n\n",
+            "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
+        );
+        assert_eq!(
+            run(Protocol::Anthropic, s),
+            vec![
+                AiChatEvent::Text { text: "Miro".into() },
+                AiChatEvent::ToolCall { id: "toolu_1".into(), name: "insert_cell".into(), arguments: json!({"type": "math", "source": "x^2"}) },
+                AiChatEvent::Done { stop_reason: StopReason::ToolUse, usage: Some(Usage { input_tokens: Some(3), output_tokens: Some(20) }) },
+            ]
+        );
+    }
+
+    #[test]
+    fn tool_messages_and_specs_in_request_bodies() {
+        let tools = [ToolSpec { name: "read_cell".into(), description: "d".into(), parameters: json!({"type":"object","properties":{"n":{"type":"integer"}}}) }];
+        let msgs = [
+            ChatMessage::new("user", "hola"),
+            ChatMessage {
+                role: "assistant".into(),
+                content: "".into(),
+                tool_calls: vec![
+                    ToolCall { id: "c1".into(), name: "read_cell".into(), arguments: json!({"n": 1}) },
+                    ToolCall { id: "c2".into(), name: "read_cell".into(), arguments: json!({"n": 2}) },
+                ],
+                tool_call_id: None,
+            },
+            ChatMessage { role: "tool".into(), content: "r1".into(), tool_calls: vec![], tool_call_id: Some("c1".into()) },
+            ChatMessage { role: "tool".into(), content: "r2".into(), tool_calls: vec![], tool_call_id: Some("c2".into()) },
+        ];
+        let input = ChatInput { system: "sys", messages: &msgs, tools: &tools };
+        let o = chat_body(&profile(Protocol::Openai), &input, 10, true);
+        assert_eq!(o["tools"][0]["function"]["name"], "read_cell");
+        assert_eq!(o["tools"][0]["type"], "function");
+        assert_eq!(o["messages"][2]["content"], Value::Null);
+        assert_eq!(o["messages"][2]["tool_calls"][1]["id"], "c2");
+        assert_eq!(o["messages"][2]["tool_calls"][0]["function"]["arguments"], "{\"n\":1}");
+        assert_eq!(o["messages"][3], json!({"role":"tool","tool_call_id":"c1","content":"r1"}));
+        assert_eq!(o["messages"].as_array().unwrap().len(), 5);
+
+        let a = chat_body(&profile(Protocol::Anthropic), &input, 10, true);
+        assert_eq!(a["tools"][0]["input_schema"]["type"], "object");
+        let m = a["messages"].as_array().unwrap();
+        assert_eq!(m.len(), 3);
+        assert_eq!(m[1]["content"][0], json!({"type":"tool_use","id":"c1","name":"read_cell","input":{"n":1}}));
+        assert_eq!(m[2]["role"], "user");
+        assert_eq!(m[2]["content"].as_array().unwrap().len(), 2);
+        assert_eq!(m[2]["content"][1], json!({"type":"tool_result","tool_use_id":"c2","content":"r2"}));
+
+        // Sin herramientas no se envía el campo.
+        let none = chat_body(&profile(Protocol::Openai), &ChatInput { system: "s", messages: &msgs[..1], tools: &[] }, 10, true);
+        assert!(none.get("tools").is_none());
+    }
+
+    #[test]
+    fn tool_call_event_serialization() {
+        let j = serde_json::to_value(AiChatEvent::ToolCall { id: "a".into(), name: "n".into(), arguments: json!({"x":1}) }).unwrap();
+        assert_eq!(j, json!({"type":"toolCall","id":"a","name":"n","arguments":{"x":1}}));
+        let j = serde_json::to_value(AiChatEvent::Done { stop_reason: StopReason::ToolUse, usage: None }).unwrap();
+        assert_eq!(j, json!({"type":"done","stopReason":"tool_use"}));
     }
 }

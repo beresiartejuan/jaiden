@@ -14,12 +14,13 @@
     onchange,
     onrestart,
     section,
-  }: { settings: Settings; onclose: () => void; onchange: () => void; onrestart: () => void; section?: "ai" } = $props();
+  }: { settings: Settings; onclose: () => void; onchange: () => void; onrestart: () => void; section?: "ai" | "ai-permissions" } = $props();
 
   let aiSection: HTMLDivElement | undefined = $state();
   onMount(() => {
     refreshAiConfig();
     if (section === "ai") aiSection?.scrollIntoView({ block: "start" });
+    else if (section === "ai-permissions") document.getElementById("ai-permissions")?.scrollIntoView({ block: "start" });
   });
 
   // ---------- Aplicación: límite de memoria (global, no va en la hoja) ----------

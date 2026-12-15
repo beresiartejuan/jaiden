@@ -47,11 +47,13 @@ pub fn run() {
             ai::ai_delete_profile,
             ai::ai_set_active_profile,
             ai::ai_set_key,
+            ai::ai_set_permissions,
             ai::ai_set_key_file_storage,
             ai::ai_list_models,
             ai::ai_test_connection,
             ai::ai_chat,
             ai::ai_cancel_chat,
+            ai::ai_web_fetch,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

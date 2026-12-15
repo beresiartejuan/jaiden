@@ -1,11 +1,33 @@
 <script lang="ts">
   import { aiDeleteProfile, aiListModels, aiSaveProfile, aiSetActiveProfile, aiSetKey, aiSetKeyFileStorage, aiTestConnection } from "../ai/api";
-  import { aiState, refreshAiConfig } from "../ai/config.svelte";
+  import { aiState, currentPermissions, refreshAiConfig, savePermissions } from "../ai/config.svelte";
   import { AI_PRESETS, hostOf, profileFromPreset } from "../ai/presets";
-  import type { AiAuthStyle, AiProfile, AiProtocol, AiTestResult } from "../ai/types";
+  import type { AiAuthStyle, AiPermissionMode, AiPermissions, AiProfile, AiProtocol, AiTestResult } from "../ai/types";
   import { errMsg, showToast } from "../ui/state.svelte";
 
   const config = $derived(aiState.config);
+
+  // ---------- permissions (global) ----------
+  const perms = $derived(currentPermissions(config));
+  const MODES: { v: AiPermissionMode; l: string }[] = [
+    { v: "allow", l: "Permitir" },
+    { v: "ask", l: "Preguntar" },
+    { v: "block", l: "Bloquear" },
+  ];
+  const PERM_ROWS: { key: "insert" | "modify" | "run" | "evaluate" | "internet"; label: string; help: string }[] = [
+    { key: "insert", label: "Insertar celdas", help: "Añadir celdas nuevas a la hoja (sin ejecutarlas)." },
+    { key: "modify", label: "Modificar y borrar celdas", help: "Cambiar el contenido de celdas existentes o eliminarlas." },
+    { key: "run", label: "Ejecutar celdas", help: "Ejecutar celdas de cálculo y leer sus resultados; cambia los resultados que ves en la hoja." },
+    { key: "evaluate", label: "Evaluar expresiones", help: "Calcular una expresión aparte, sin tocar la hoja ni sus variables." },
+    { key: "internet", label: "Acceder a internet", help: "Descargar páginas web públicas por ti (solo lectura, nunca direcciones locales)." },
+  ];
+  async function setPerm(patch: Partial<AiPermissions>) {
+    try {
+      await savePermissions({ ...perms, ...patch });
+    } catch (e) {
+      showToast(errMsg(e), "error");
+    }
+  }
 
   // ---------- edit form ----------
   let draft = $state<AiProfile | null>(null);
@@ -197,7 +219,7 @@
 </script>
 
 <div class="ai">
-  <p class="scope">Se aplica a toda la aplicación, no se guarda en la hoja. El asistente no ejecuta celdas: solo lee la hoja y propone texto o celdas que tú insertas.</p>
+  <p class="scope">Se aplica a toda la aplicación, no se guarda en la hoja. El asistente puede usar herramientas sobre la hoja según los permisos de más abajo; todo cambio se puede deshacer con Ctrl+Z.</p>
 
   {#if config}
     <p class="store" class:warn={config.keyStorage !== "keyring"}>
@@ -288,6 +310,12 @@
         {/if}
       </div>
 
+      <label class="check">
+        <input type="checkbox" bind:checked={draft.useTools} />
+        <span>Usar herramientas con este modelo</span>
+      </label>
+      <small class="hint">Si el modelo o el proveedor no admite herramientas, desactívalo: el asistente solo propondrá celdas en bloques de código que tú insertas.</small>
+
       <div class="f">
         <span>Cabeceras extra</span>
         {#each headers as h, i (i)}
@@ -346,9 +374,36 @@
       </div>
     </form>
   {/if}
+
+  <div class="perms" id="ai-permissions">
+    <div class="ftitle">Permisos</div>
+    <p class="muted">Valen para todos los perfiles. Lo que bloqueas ni siquiera se ofrece al modelo. «Preguntar» muestra una tarjeta en el chat para aprobar cada acción.</p>
+    <label class="prow2">
+      <span class="ptxt"><b>Leer la hoja</b><small>Enviar la hoja al modelo y dejar que consulte celdas y resultados. Sin esto, el asistente no ve tu hoja.</small></span>
+      <input type="checkbox" checked={perms.readSheet} onchange={(e) => setPerm({ readSheet: e.currentTarget.checked })} aria-label="Leer la hoja" />
+    </label>
+    {#each PERM_ROWS as r (r.key)}
+      <label class="prow2">
+        <span class="ptxt"><b>{r.label}</b><small>{r.help}</small></span>
+        <select value={perms[r.key]} onchange={(e) => setPerm({ [r.key]: e.currentTarget.value as AiPermissionMode })} aria-label={r.label}>
+          {#each MODES as m (m.v)}<option value={m.v}>{m.l}</option>{/each}
+        </select>
+      </label>
+    {/each}
+  </div>
 </div>
 
 <style>
+  .perms { margin-top: 16px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .prow2 { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 7px 0; border-top: 1px solid var(--border); }
+  .perms .ftitle + .muted { margin-bottom: 6px; }
+  .ptxt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .ptxt b { font-weight: 550; font-size: 13.5px; }
+  .ptxt small { color: var(--muted); font-size: 12px; }
+  .prow2 select { width: auto; flex: none; }
+  .prow2 input[type="checkbox"], .check input { accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 550; color: var(--fg-2); cursor: pointer; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: -6px; }
   .scope, .store, .muted { margin: 0 0 6px; color: var(--muted); font-size: 12.5px; }
   .store.warn { color: var(--danger); }
   .plist { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; margin: 8px 0; overflow: hidden; }
