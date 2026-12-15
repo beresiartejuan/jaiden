@@ -29,6 +29,8 @@
   let btn: HTMLButtonElement;
   let pop = $state<HTMLDivElement>();
   let root: HTMLSpanElement;
+  /** Where the button was when the menu was placed (to tell a real scroll from a stale event). */
+  let anchor: { top: number; left: number } | null = null;
 
   const items = () => [...(pop?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
 
@@ -40,6 +42,7 @@
   function place() {
     if (!pop || !btn) return;
     const r = btn.getBoundingClientRect();
+    anchor = { top: r.top, left: r.left };
     const m = pop.getBoundingClientRect();
     let left = align === "left" ? r.left : r.right - m.width;
     left = Math.max(8, Math.min(left, window.innerWidth - m.width - 8));
@@ -85,13 +88,26 @@
       close(true);
     } else if (e.key === "Tab") close();
   }
+  /**
+   * A scroll closes the menu only if it moved the button. Scroll events are dispatched on the next
+   * frame, so the event of a scroll that ended just before the click that opened the menu (a quick
+   * wheel + click, or an automated click that scrolls the button into view) arrives after it, and
+   * scrolls of unrelated elements (an editor, a wide output) fire too: those must not close it.
+   */
+  function onScroll(e: Event) {
+    if (!open || pop?.contains(e.target as Node)) return;
+    const r = btn?.getBoundingClientRect();
+    if (r && anchor && Math.abs(r.top - anchor.top) < 1 && Math.abs(r.left - anchor.left) < 1) return;
+    close();
+  }
+
   function onWindowDown(e: MouseEvent) {
     const t = e.target as Node;
     if (open && !root.contains(t) && !pop?.contains(t)) close();
   }
 </script>
 
-<svelte:window onmousedown={onWindowDown} onresize={() => close()} onscrollcapture={(e) => open && !pop?.contains(e.target as Node) && close()} />
+<svelte:window onmousedown={onWindowDown} onresize={() => close()} onscrollcapture={onScroll} />
 
 <span class="anchor" bind:this={root}>
   <button
