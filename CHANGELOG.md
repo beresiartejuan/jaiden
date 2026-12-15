@@ -2,6 +2,12 @@
 
 Todos los cambios relevantes para quien usa Jaiden. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/). La versión con enlaces está en las [Novedades](https://beresiartejuan.github.io/jaiden/novedades) de la documentación.
 
+## [Sin publicar]
+
+### Corregido
+
+- Hacer zoom en un gráfico de una función que oscila muy rápido, como `plot(sin(1/x), x)` cerca de 0, ya no congela Jaiden. Donde la curva oscila más rápido de lo que se puede dibujar, se muestra su envolvente (una banda rellena) con un aviso. El zoom y el desplazamiento se redibujan una vez por fotograma, y cada gráfico hace como mucho un nuevo muestreo a la vez, con un número de muestras acotado por el ancho en píxeles.
+
 ## [0.7.1] - 2026-12-15
 
 ### Cambiado
@@ -86,7 +92,8 @@ No hubo versión 0.4.0.
 
 - Primera versión: celdas de cálculo y de texto sobre Nerdamer, gráficos 2D, integración numérica en Rust, hojas `.jaiden`, exportación a Markdown y PDF, paquetes para Linux.
 
-[0.7.1]: https://github.com/beresiartejuan/jaiden/compare/v0.7.0...HEAD
+[Sin publicar]: https://github.com/beresiartejuan/jaiden/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/beresiartejuan/jaiden/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/beresiartejuan/jaiden/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/beresiartejuan/jaiden/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/beresiartejuan/jaiden/compare/v0.3.0...v0.5.0

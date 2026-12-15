@@ -6,6 +6,12 @@ description: Qué cambió en cada versión de Jaiden, de la más reciente a la m
 
 Aquí tienes los cambios de cada versión de Jaiden, escritos desde el punto de vista de quien lo usa. La más reciente va primero. La lista completa de cambios técnicos está en el [historial del repositorio](https://github.com/beresiartejuan/jaiden/commits/main).
 
+## Sin publicar
+
+Correcciones:
+
+- Hacer zoom en un gráfico de una función que oscila muy rápido, como `plot(sin(1/x), x)` cerca de 0, ya no congela Jaiden. Donde la curva oscila más rápido de lo que se puede dibujar, ves su envolvente, una banda rellena, con un aviso. Ver [Funciones muy oscilantes](/guia/graficos#funciones-muy-oscilantes).
+
 ## 0.7.1
 
 Mejoras internas de código y documentación. La documentación se revisó entera para que coincida con la interfaz de la 0.7.0 y se añadió esta página.

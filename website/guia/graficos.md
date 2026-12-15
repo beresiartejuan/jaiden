@@ -68,6 +68,18 @@ El muestreador de Rust detecta puntos donde la función no está definida o no e
 plot(1/x, tan(x), x, -5, 5)
 ```
 
+### Funciones muy oscilantes {#funciones-muy-oscilantes}
+
+Algunas funciones oscilan cada vez más rápido, como $\sin(1/x)$ cerca de $0$: en cualquier intervalo alrededor de $0$ hay infinitas oscilaciones. Ninguna pantalla puede dibujarlas una por una, porque varias caen en el mismo píxel.
+
+```nerdamer
+plot(sin(1/x), x, -1, 1)
+```
+
+Donde pasa eso, Jaiden dibuja la **envolvente**: una banda rellena entre el valor más bajo y el más alto que toma la curva en cada columna de píxeles. Si la banda ocupa una parte apreciable del gráfico, arriba a la derecha aparece el aviso «Oscila más rápido de lo que se puede dibujar: se muestra la envolvente». Al acercarte con la rueda, las oscilaciones que ya caben en la pantalla vuelven a verse como una línea.
+
+El zoom sigue siendo fluido con estas funciones: el gráfico se redibuja como mucho una vez por fotograma, y el nuevo muestreo se pide al dejar de mover, con un número de muestras acotado por el ancho del gráfico en píxeles. Mientras llega, se sigue viendo la curva anterior. El acercamiento tiene un límite: la ventana no puede ser más estrecha que una billonésima parte ($10^{-12}$) del valor de $x$ (o de 1, cerca de $0$), porque por debajo de eso los números de coma flotante ya no distinguen los puntos.
+
 ## Gráficos 3D {#graficos-3d}
 
 ```text
