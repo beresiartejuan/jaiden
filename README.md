@@ -13,7 +13,7 @@
   <a href="https://github.com/beresiartejuan/jaiden/releases/latest"><img src="https://img.shields.io/github/v/release/beresiartejuan/jaiden?label=release&color=7B3CC8" alt="Última release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--or--later-7B3CC8" alt="Licencia GPL-3.0-or-later"></a>
   <a href="https://github.com/beresiartejuan/jaiden/releases"><img src="https://img.shields.io/github/downloads/beresiartejuan/jaiden/total?color=7B3CC8" alt="Descargas"></a>
-  <!-- CI badge -->
+  [![CI](https://github.com/beresiartejuan/jaiden/actions/workflows/ci.yml/badge.svg)](https://github.com/beresiartejuan/jaiden/actions/workflows/ci.yml)
 </p>
 
 <p align="center">
