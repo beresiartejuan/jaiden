@@ -1,6 +1,6 @@
 import { EditorState, Prec, type Extension } from "@codemirror/state";
 import { EditorView, keymap, placeholder, drawSelection } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, redoDepth, undoDepth } from "@codemirror/commands";
 import {
   StreamLanguage,
   HighlightStyle,
@@ -214,4 +214,12 @@ export function staticMathHtml(src: string): string {
     },
   );
   return out;
+}
+
+/** Undo / redo depth of the cell editor containing `target`, or null if it is not inside one. */
+export function editorHistoryDepths(target: EventTarget | null): { undo: number; redo: number } | null {
+  if (!(target instanceof Element)) return null;
+  const dom = target.closest<HTMLElement>(".cm-editor");
+  const view = dom ? EditorView.findFromDOM(dom) : null;
+  return view ? { undo: undoDepth(view.state), redo: redoDepth(view.state) } : null;
 }

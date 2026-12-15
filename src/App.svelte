@@ -11,6 +11,7 @@
   import { SheetSession } from "./lib/sheet/session.svelte";
   import { FileActions } from "./lib/app/fileActions.svelte";
   import { RecoverySnapshots, SNAPSHOT_INTERVAL_MS } from "./lib/app/recovery";
+  import { editorHistoryDepths } from "./lib/ui/editor";
   import { isTextTarget, resolveShortcut, type ShortcutAction } from "./lib/app/shortcuts";
   import { exportSheetPdf } from "./lib/app/printPdf";
   import { createAiHost, insertProposedCell, revealCell, sheetContext } from "./lib/app/aiHost.svelte";
@@ -58,14 +59,20 @@
   $effect(() => {
     document.documentElement.dataset.theme = theme;
   });
+  const windowTitle = $derived(`${session.sheet.title || "Sin título"}${session.dirty ? " •" : ""} — Jaiden`);
   $effect(() => {
-    const t = `${session.sheet.title || "Sin título"}${session.dirty ? " •" : ""} — Jaiden`;
+    const t = windowTitle;
     document.title = t;
-    try {
-      getCurrentWindow().setTitle(t).catch(() => {});
-    } catch {
-      /* fuera de Tauri */
-    }
+    // The native title goes over IPC: wait for a pause in typing, and the effect only re-runs
+    // when the computed string changes.
+    const timer = setTimeout(() => {
+      try {
+        getCurrentWindow().setTitle(t).catch(() => {});
+      } catch {
+        /* fuera de Tauri */
+      }
+    }, 150);
+    return () => clearTimeout(timer);
   });
 
   // A clean sheet has nothing to recover.
@@ -115,6 +122,7 @@
       modal: showSettings || showCheatsheet,
       recovery: files.recovery.length > 0,
       textTarget: isTextTarget(e.target),
+      editorHistory: editorHistoryDepths(e.target) ?? undefined,
     });
     if (!hit) return;
     e.preventDefault();

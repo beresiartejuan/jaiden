@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  import { baseName, displayDir, timeAgoMs } from "../home/library";
+  import { baseName, displayDir } from "../paths";
+  import { timeAgo } from "../timeAgo";
   import { loadPreview, previews } from "../home/previews.svelte";
 
   let {
@@ -85,7 +86,7 @@
       </span>
     {/if}
     <span class="meta">
-      {#if pv?.modifiedMs && !missing}{timeAgoMs(pv.modifiedMs)}{/if}
+      {#if pv?.modifiedMs && !missing}{timeAgo(pv.modifiedMs)}{/if}
       {#if pv && pv.cellCount > 0 && !missing}<span class="cells">· {pv.cellCount} {pv.cellCount === 1 ? "celda" : "celdas"}</span>{/if}
     </span>
   </button>

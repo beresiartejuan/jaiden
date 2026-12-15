@@ -1,6 +1,5 @@
 // Pure logic for the home screen: groups, pinned sheets, filtering and Spanish presentation helpers.
 // Groups are virtual collections of file paths (nothing moves on disk). Limits mirror config.rs.
-import { fileName } from "../sheet/recent";
 
 export const GROUP_COLORS = ["blue", "green", "orange", "red", "purple", "pink", "teal", "gray"] as const;
 export type GroupColor = (typeof GROUP_COLORS)[number];
@@ -135,59 +134,6 @@ export function filterPaths(paths: string[], query: string, titles: Record<strin
 }
 
 // ---------------------------------------------------------------- presentation
-
-/** File name without the extension ("algebra.jaiden" → "algebra"). */
-export function baseName(path: string): string {
-  const n = fileName(path);
-  const dot = n.lastIndexOf(".");
-  return dot > 0 ? n.slice(0, dot) : n;
-}
-
-/** Folder of `path` with the home directory shown as "~", elided in the middle beyond `max` characters. */
-export function displayDir(path: string, home: string | null, max = 38): string {
-  const sep = path.includes("\\") && !path.includes("/") ? "\\" : "/";
-  const parts = path.split(/[\\/]/);
-  parts.pop();
-  let dir = parts.join(sep) || sep;
-  if (home) {
-    const h = home.replace(/[\\/]+$/, "");
-    if (h && (dir === h || dir.startsWith(h + sep))) dir = "~" + dir.slice(h.length);
-  }
-  if (dir.length <= max) return dir;
-  const segs = dir.split(sep);
-  const first = segs[0] === "" ? sep + (segs[1] ?? "") : segs[0];
-  const tail: string[] = [];
-  let len = first.length + 2;
-  for (let i = segs.length - 1; i >= 1; i--) {
-    if (len + segs[i].length + 1 > max && tail.length > 0) break;
-    tail.unshift(segs[i]);
-    len += segs[i].length + 1;
-  }
-  const short = `${first}${sep}…${sep}${tail.join(sep)}`;
-  return short.length < dir.length ? short : dir;
-}
-
-/** "hace un momento", "hace 5 min", "hace 2 h", "hace 3 días", "hace 2 semanas", "hace 4 meses", "hace 1 año". */
-export function timeAgoMs(modifiedMs: number, nowMs = Date.now()): string {
-  const s = Math.max(0, Math.floor((nowMs - modifiedMs) / 1000));
-  const min = Math.floor(s / 60);
-  if (min < 1) return "hace un momento";
-  if (min < 60) return `hace ${min} min`;
-  const h = Math.floor(min / 60);
-  if (h < 24) return `hace ${h} h`;
-  const d = Math.floor(h / 24);
-  if (d < 7) return d === 1 ? "hace 1 día" : `hace ${d} días`;
-  if (d < 30) {
-    const w = Math.floor(d / 7);
-    return w === 1 ? "hace 1 semana" : `hace ${w} semanas`;
-  }
-  if (d < 365) {
-    const m = Math.floor(d / 30);
-    return m === 1 ? "hace 1 mes" : `hace ${m} meses`;
-  }
-  const y = Math.floor(d / 365);
-  return y === 1 ? "hace 1 año" : `hace ${y} años`;
-}
 
 /** Validates what comes from config.json (already cleaned in Rust; this guards the types). */
 export function parseGroups(raw: unknown): Group[] {

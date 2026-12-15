@@ -9,10 +9,12 @@
   import { appConfig, commitLibrary, currentLibrary } from "../appConfig.svelte";
   import { forgetPreview, previews } from "../home/previews.svelte";
   import {
-    GROUP_COLORS, addToGroup, baseName, createGroup, deleteGroup, filterPaths, newGroupId,
+    GROUP_COLORS, addToGroup, createGroup, deleteGroup, filterPaths, newGroupId,
     relocate, removeFromGroup, removeRecent, renameGroup, setGroupColor, toggleGroupCollapsed, togglePinned,
     type GroupColor, type Library,
   } from "../home/library";
+  import { baseName } from "../paths";
+  import { loadHomeDir } from "../app/tauri";
   import { errMsg, showToast } from "../ui/state.svelte";
 
   let {
@@ -39,7 +41,7 @@
   let home = $state<string | null>(null);
 
   onMount(() => {
-    import("@tauri-apps/api/path").then((m) => m.homeDir()).then((h) => (home = h)).catch(() => {});
+    loadHomeDir().then((h) => (home = h));
   });
 
   // ---------- derived lists ----------
@@ -135,7 +137,13 @@
       items[(i + 1) % items.length]?.focus();
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      items[(i - 1 + items.length) % items.length]?.focus();
+      items[((i < 0 ? -1 : i - 1) + items.length) % items.length]?.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      items[0]?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      items.at(-1)?.focus();
     } else if (e.key === "Tab") {
       closeMenu();
     }

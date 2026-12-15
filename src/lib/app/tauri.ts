@@ -22,3 +22,11 @@ export function subscribe(start: () => Promise<() => void>): () => void {
     stop?.();
   };
 }
+
+let homeDir: Promise<string | null> | null = null;
+
+/** The user's home folder (cached), or null outside Tauri. */
+export function loadHomeDir(): Promise<string | null> {
+  homeDir ??= import("@tauri-apps/api/path").then((m) => m.homeDir()).catch(() => null);
+  return homeDir;
+}

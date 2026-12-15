@@ -2,23 +2,16 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { readSheet, writeBinary, writeSheet } from "../api";
 import type { CellOutput, Sheet } from "../types";
+import { titleFromPath } from "../paths";
 import { parseSheet, serializeSheet } from "./model";
 import { exportMarkdown, importMarkdown } from "./markdown";
 
+const DEFAULT_TITLE = "Sin título";
 const JAIDEN_EXT = ".jaiden";
 const MARKDOWN_EXT_RE = /\.(md|markdown)$/i;
-const DEFAULT_TITLE = "Sin título";
 
 const JAIDEN_FILTER = { name: "Hojas Jaiden", extensions: ["jaiden"] };
 const MARKDOWN_FILTER = { name: "Markdown", extensions: ["md", "markdown"] };
-
-export function titleFromPath(path: string): string {
-  const segments = path.split(/[\\/]/);
-  let base = segments[segments.length - 1] ?? "";
-  const dot = base.lastIndexOf(".");
-  if (dot > 0) base = base.slice(0, dot);
-  return base.trim() || DEFAULT_TITLE;
-}
 
 /** A sheet read from disk. A Markdown import has no .jaiden path to save back to. */
 export interface OpenedSheet {

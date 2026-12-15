@@ -1,7 +1,13 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
   import Menu from "./Menu.svelte";
-  import { fileName, shortDir } from "../sheet/recent";
+  import { onMount } from "svelte";
+  import { displayDir, fileName } from "../paths";
+  import { loadHomeDir } from "../app/tauri";
+  let home = $state<string | null>(null);
+  onMount(() => {
+    loadHomeDir().then((h) => (home = h));
+  });
   let {
     title = $bindable(),
     dirty,
@@ -123,7 +129,7 @@
           <div class="menu-label">Recientes</div>
           {#each recent.slice(0, 6) as p (p)}
             <button class="menu-item recent" role="menuitem" title={p} onclick={() => { close(); onopenrecent(p, false); }}>
-              <span class="lbl"><span class="nm">{fileName(p)}</span><small>{shortDir(p)}</small></span>
+              <span class="lbl"><span class="nm">{fileName(p)}</span><small>{displayDir(p, home)}</small></span>
             </button>
           {/each}
           <button class="menu-item subtle" role="menuitem" onclick={() => { close(); onclearrecent(); }}><span class="lbl">Limpiar lista de recientes</span></button>

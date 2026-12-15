@@ -4,7 +4,7 @@ import { readSheet, writeBinary, writeSheet } from "../api";
 import type { Sheet } from "../types";
 import { DEFAULT_SETTINGS } from "../types";
 import { serializeSheet } from "./model";
-import { exportMarkdownDialog, openSheetDialog, saveSheetAsDialog, saveSheet, titleFromPath } from "./files";
+import { exportMarkdownDialog, openSheetDialog, saveSheetAsDialog, saveSheet } from "./files";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn(),
@@ -35,21 +35,6 @@ function sampleSheet(): Sheet {
 
 beforeEach(() => {
   vi.resetAllMocks();
-});
-
-describe("titleFromPath", () => {
-  it.each([
-    ["/a/b/Mi hoja.jaiden", "Mi hoja"],
-    ["C:\\Users\\ana\\Mi hoja.jaiden", "Mi hoja"],
-    ["relativa/nota.md", "nota"],
-    ["/x/notas.final.v2.markdown", "notas.final.v2"],
-    ["/x/sin-extension", "sin-extension"],
-    ["/x/trailing/", "Sin título"],
-    ["hoja.jaiden", "hoja"],
-    ["/x/.oculto", ".oculto"],
-  ])("%s -> %s", (path, expected) => {
-    expect(titleFromPath(path)).toBe(expected);
-  });
 });
 
 describe("openSheetDialog", () => {

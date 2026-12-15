@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { RecoveryEntry } from "../api";
-  import { timeAgo } from "../sheet/recent";
+  import { timeAgo } from "../timeAgo";
   import Modal from "./Modal.svelte";
 
   let {
@@ -24,7 +24,7 @@
 <Modal title="Jaiden se cerró inesperadamente" {onclose} width={480}>
   {#if entries.length === 1}
     {@const e = entries[0]}
-    <p>¿Recuperar la hoja «{name(e)}» ({timeAgo(e.savedAt)})?</p>
+    <p>¿Recuperar la hoja «{name(e)}» ({timeAgo(e.savedAt * 1000)})?</p>
     {#if e.path}<p class="path">Archivo original: {e.path}</p>{/if}
   {:else}
     <p>Hay {entries.length} hojas sin guardar de sesiones anteriores. ¿Cuál quieres recuperar?</p>
@@ -33,7 +33,7 @@
         <li>
           <span class="info">
             <span class="name">«{name(e)}»</span>
-            <span class="meta">{timeAgo(e.savedAt)}{e.path ? ` · ${e.path}` : ""}</span>
+            <span class="meta">{timeAgo(e.savedAt * 1000)}{e.path ? ` · ${e.path}` : ""}</span>
           </span>
           <button class="btn" onclick={() => ondiscard(e)}>Descartar</button>
           <button class="btn primary" onclick={() => onrecover(e)}>Recuperar</button>

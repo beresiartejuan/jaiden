@@ -14,6 +14,12 @@ export interface ShortcutContext {
   recovery: boolean;
   /** The key went to a text field or a cell editor (their own undo wins). */
   textTarget: boolean;
+  /**
+   * When the key went to a cell editor: how many undo / redo steps its own history holds. Once
+   * that history is exhausted (e.g. focus landed there after deleting a cell) Ctrl+Z falls
+   * through to the sheet undo. Absent for plain inputs, whose native undo always wins.
+   */
+  editorHistory?: { undo: number; redo: number };
 }
 
 export interface KeyLike {
@@ -37,9 +43,15 @@ export function resolveShortcut(e: KeyLike, ctx: ShortcutContext): { action: Sho
   if (ctx.home && !((k === "n" || k === "o") && !shift)) return null;
   if (k === "a" && shift) return { action: !ctx.blocked && !ctx.modal ? "ai" : null };
   if (k === "z" || (k === "y" && !shift)) {
-    // Inside an editor / input the native undo wins; otherwise it acts on the sheet.
-    if (ctx.textTarget || ctx.blocked || ctx.modal || ctx.recovery) return null;
-    return { action: k === "y" || shift ? "redo" : "undo" };
+    // Inside an input the native undo wins; inside a cell editor its own history wins while it
+    // has steps in that direction; otherwise it acts on the sheet.
+    if (ctx.blocked || ctx.modal || ctx.recovery) return null;
+    const redo = k === "y" || shift;
+    if (ctx.textTarget) {
+      const h = ctx.editorHistory;
+      if (!h || (redo ? h.redo : h.undo) > 0) return null;
+    }
+    return { action: redo ? "redo" : "undo" };
   }
   let action: ShortcutAction | null = null;
   if (k === "n" && !shift) action = "new";

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  addToGroup, baseName, createGroup, deleteGroup, displayDir, filterPaths, groupsOf, MAX_GROUP_FILES, MAX_GROUPS,
+  addToGroup, createGroup, deleteGroup, filterPaths, groupsOf, MAX_GROUP_FILES, MAX_GROUPS,
   MAX_RECENT, normalizeGroupName, nextColor, parseGroups, pushRecent, relocate, removeFromGroup, removeRecent,
-  renameGroup, setGroupColor, timeAgoMs, toggleGroupCollapsed, togglePinned, type Library,
+  renameGroup, setGroupColor, toggleGroupCollapsed, togglePinned, type Library,
 } from "./library";
 
 const empty: Library = { recentFiles: [], pinned: [], groups: [] };
@@ -105,34 +105,6 @@ describe("filterPaths", () => {
 });
 
 describe("presentation", () => {
-  it("baseName drops the extension", () => {
-    expect(baseName("/a/b/hoja.jaiden")).toBe("hoja");
-    expect(baseName("C:\\x\\notas.v2.md")).toBe("notas.v2");
-    expect(baseName("/a/.oculto")).toBe(".oculto");
-  });
-  it("displayDir shows ~ and elides long folders", () => {
-    expect(displayDir("/home/ana/docs/hoja.jaiden", "/home/ana")).toBe("~/docs");
-    expect(displayDir("/home/ana/hoja.jaiden", "/home/ana/")).toBe("~");
-    expect(displayDir("/home/anabel/x.jaiden", "/home/ana")).toBe("/home/anabel");
-    expect(displayDir("/tmp/x.jaiden", null)).toBe("/tmp");
-    const long = displayDir("/mnt/datos/universidad/segundo/algebra-lineal/practicas/hoja.jaiden", "/home/ana", 30);
-    expect(long.length).toBeLessThan(40);
-    expect(long).toContain("…");
-    expect(long.endsWith("practicas")).toBe(true);
-  });
-  it("timeAgoMs in Spanish", () => {
-    const now = 1_000_000_000_000;
-    const ago = (s: number) => timeAgoMs(now - s * 1000, now);
-    expect(ago(5)).toBe("hace un momento");
-    expect(ago(300)).toBe("hace 5 min");
-    expect(ago(2 * 3600)).toBe("hace 2 h");
-    expect(ago(86400)).toBe("hace 1 día");
-    expect(ago(3 * 86400)).toBe("hace 3 días");
-    expect(ago(14 * 86400)).toBe("hace 2 semanas");
-    expect(ago(65 * 86400)).toBe("hace 2 meses");
-    expect(ago(400 * 86400)).toBe("hace 1 año");
-    expect(timeAgoMs(now + 10_000, now)).toBe("hace un momento");
-  });
   it("parseGroups tolerates garbage", () => {
     expect(parseGroups("x")).toEqual([]);
     expect(parseGroups([{ id: "a", name: "A", color: "fucsia", files: ["/x", 3] }, null, { id: 1 }])).toEqual([

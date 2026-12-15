@@ -72,3 +72,23 @@ describe("resolveShortcut", () => {
     expect(run(key("s"), { textTarget: true })).toEqual({ action: "save" });
   });
 });
+
+describe("undo inside a cell editor", () => {
+  const inEditor = (undo: number, redo: number) => ({ textTarget: true, editorHistory: { undo, redo } });
+  it("the editor's own history wins while it has steps", () => {
+    expect(run(key("z"), inEditor(3, 0))).toBeNull();
+    expect(run(key("Z", { shiftKey: true }), inEditor(0, 2))).toBeNull();
+    expect(run(key("y"), inEditor(0, 2))).toBeNull();
+  });
+  it("falls through to the sheet once the editor has nothing to undo / redo", () => {
+    expect(run(key("z"), inEditor(0, 0))).toEqual({ action: "undo" });
+    expect(run(key("z"), inEditor(0, 5))).toEqual({ action: "undo" });
+    expect(run(key("Z", { shiftKey: true }), inEditor(4, 0))).toEqual({ action: "redo" });
+    expect(run(key("y"), inEditor(4, 0))).toEqual({ action: "redo" });
+  });
+  it("plain inputs keep their native undo; blocked states never fall through", () => {
+    expect(run(key("z"), { textTarget: true })).toBeNull();
+    expect(run(key("z"), { ...inEditor(0, 0), modal: true })).toBeNull();
+    expect(run(key("z"), { ...inEditor(0, 0), blocked: true })).toBeNull();
+  });
+});

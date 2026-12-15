@@ -6,7 +6,7 @@ import { pathsExist, recoveryDelete, restartApp, type RecoveryEntry } from "../a
 import { appConfig, followSavedAs, forgetRecent, rememberRecent } from "../appConfig.svelte";
 import { exportMarkdownDialog, openSheetDialog, openSheetPath, saveSheet, saveSheetAsDialog } from "../sheet/files";
 import { newSheet, parseSheet } from "../sheet/model";
-import { fileName } from "../sheet/recent";
+import { fileName } from "../paths";
 import type { SheetSession } from "../sheet/session.svelte";
 import { welcomeSheet } from "../sheet/welcome";
 import type { CellOutput, Sheet } from "../types";

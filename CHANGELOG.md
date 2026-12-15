@@ -6,8 +6,17 @@ Todos los cambios relevantes para quien usa Jaiden. El formato sigue [Keep a Cha
 
 ### Cambiado
 
-- Mejoras internas de código y documentación; sin cambios de comportamiento.
+- Mejoras internas de código y documentación.
 - La documentación se revisó para que coincida con la interfaz de la 0.7.0 (menús Archivo y Más, menú de acciones de la celda) y se añadió la página de Novedades.
+
+### Corregido
+
+- Ctrl+Z justo después de eliminar (o insertar, mover, duplicar, convertir o aislar) una celda deshace esa acción aunque el cursor haya quedado en otra celda: el deshacer del editor gana mientras tenga algo que deshacer, y después actúa el de la hoja.
+- Las fechas relativas («hace 3 días», «ayer», «hace 2 semanas», o la fecha completa si es antigua) son iguales en la pantalla de inicio y en el diálogo de recuperación.
+- Las carpetas de los archivos recientes se abrevian igual en el menú Archivo y en la pantalla de inicio (con «~» para tu carpeta personal), también con rutas que mezclan «/» y «\».
+- Los nombres de archivo con separador final ya no dan títulos distintos según dónde se muestren.
+- El título de la ventana ya no se actualiza con cada tecla al escribir el título de la hoja.
+- En los menús contextuales de la pantalla de inicio, la flecha arriba sin nada enfocado va al último elemento, y se añaden Inicio y Fin.
 
 ## [0.7.0] - 2026-12-15
 

@@ -48,7 +48,6 @@ suscripciones de Tauri y el layout. La lógica vive en `lib/sheet` y `lib/app`.
 | `model.ts` | Modelo de hoja, `serializeSheet` / `parseSheet` (`.jaiden` v1 y v2), `cleanProtectedNames` |
 | `files.ts` | Diálogos y E/S de hojas (`OpenedSheet`, `openSheetDialog`, `saveSheet`, …) |
 | `markdown.ts` | Exportar e importar Markdown |
-| `recent.ts` | Presentación de rutas recientes (nombre, carpeta abreviada, «hace N min») |
 | `welcome.ts` | Hoja de bienvenida (tutorial) |
 | `__fixtures__/` | Archivos de conformidad del formato (`format.test.ts`) |
 
@@ -62,7 +61,7 @@ suscripciones de Tauri y el layout. La lógica vive en `lib/sheet` y `lib/app`.
 | `startup.ts` | Qué se muestra al arrancar (ruta de lanzamiento, recuperación, bienvenida, inicio) |
 | `printPdf.ts` | `exportSheetPdf`: prepara la hoja para imprimir y llama a `export_pdf` |
 | `aiHost.svelte.ts` | `createAiHost`: `ToolHost` del asistente sobre la sesión y un motor auxiliar; `sheetView`, `sheetContext`, `insertProposedCell`, `revealCell` |
-| `tauri.ts` | `subscribe()`: suscripciones a eventos de Tauri que no hacen nada fuera de Tauri |
+| `tauri.ts` | `subscribe()`: suscripciones a eventos de Tauri que no hacen nada fuera de Tauri; `loadHomeDir()` |
 
 **`lib/engine/`** — intérprete de celdas (ver «Motor en un Web Worker»).
 
@@ -79,6 +78,8 @@ suscripciones de Tauri y el layout. La lógica vive en `lib/sheet` y `lib/app`.
 | `config.svelte.ts` | Configuración global del asistente (los perfiles viven en Rust) |
 | `api.ts`, `types.ts` | Contrato con `src-tauri/src/ai/` |
 | `testHost.ts` | `ToolHost` en memoria para los tests (la app no lo importa) |
+
+**`lib/paths.ts`, `lib/timeAgo.ts`** — ayudantes puros compartidos: nombre de archivo, título y carpeta abreviada (con `~`) de una ruta; «hace N min» con una única escala.
 
 **`lib/home/`** — `library.ts` (lógica pura de la pantalla de inicio: grupos como colecciones
 virtuales de rutas, fijadas, recientes, filtro) y `previews.svelte.ts` (vistas previas perezosas,
@@ -453,7 +454,7 @@ nunca se adelante a una escritura en vuelo.
 
 - `recentFiles` se ofrece en el menú **Abrir reciente** de la barra (`TopBar.svelte`: las 6 primeras,
   y «Limpiar lista de recientes») y en la pantalla de inicio (`Home.svelte`, junto a las fijadas y los
-  grupos de `home/library.ts`). Los nombres y carpetas se presentan con `sheet/recent.ts`.
+  grupos de `home/library.ts`). Los nombres y carpetas se presentan con `lib/paths.ts` y `lib/timeAgo.ts`.
 - Abrir una ruta pasa por la guarda de cambios sin guardar (`FileActions.resolveUnsaved()`). Si la
   apertura falla, `paths_exist` (Rust) distingue un archivo que ya no existe (se quita de la lista
   con un aviso) de otros errores (se muestran en un aviso).
