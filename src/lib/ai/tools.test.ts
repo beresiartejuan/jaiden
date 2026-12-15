@@ -105,6 +105,42 @@ describe("tool execution against the local engine", () => {
     expect(host.steps).toHaveLength(2); // failed calls take no step
   });
 
+  it("insert_cell / edit_cell / run_cells with plot cells", async () => {
+    const plot = { mode: "2d", functions: [{ expr: "b*x" }, { expr: "x^2", color: "#ff0000" }], x: { min: -1, max: "2*pi" } };
+    const r = await executeTool("insert_cell", { type: "plot", plot }, host);
+    expect(r.ok).toBe(true);
+    expect(r.text).toContain("(gráfico)");
+    const c = host.cells[3];
+    expect(c).toMatchObject({ type: "plot", source: "plot(b*x, x^2, x, -1, 2*pi)" });
+    expect(describeCall("insert_cell", { type: "plot" })).toBe("Insertar una celda de gráfico");
+    // A command in `source` also works.
+    expect((await executeTool("insert_cell", { type: "plot", source: "plot3d(x*y, x, y)" }, host)).ok).toBe(true);
+    expect(host.cells[4].plot!.mode).toBe("3d");
+
+    const sheet = await executeTool("read_sheet", {}, host);
+    expect(sheet.text).toContain('[4] (gráfico)\nplot(b*x, x^2, x, -1, 2*pi)\nFormulario: {"mode":"2d"');
+
+    const e = await executeTool("edit_cell", { n: 4, plot: { mode: "2d", functions: [{ expr: "x^3" }] } }, host);
+    expect(e.ok).toBe(true);
+    expect(c.source).toBe("plot(x^3, x)");
+    expect(host.steps.at(-1)).toBe("editar gráfico (asistente)");
+
+    // (Only the plot cell: the engine's variables are shared by every test in this file.)
+    const run = await executeTool("run_cells", { ns: [1, 4] }, host);
+    expect(run.text).toContain("Gráfico de x^3 en [-10, 10]");
+  });
+
+  it("validates plot specs", async () => {
+    const bad = async (args: Record<string, unknown>) => (await executeTool("insert_cell", { type: "plot", ...args }, host)).text;
+    expect(await bad({})).toContain("falta «plot»");
+    expect(await bad({ plot: { mode: "4d", functions: [{ expr: "x" }] } })).toContain("«plot» no es válido");
+    expect(await bad({ plot: { mode: "2d", functions: [{ expr: "x" }], x: { min: 5, max: 1 } } })).toContain("x.max: «Hasta» debe ser mayor");
+    expect(await bad({ plot: { mode: "2d", functions: [{ expr: "" }] } })).toContain("functions[0]: Escribe una función");
+    expect(await bad({ source: "plot(x, x, 0, L)" })).toContain("sin ambigüedad");
+    expect((await executeTool("edit_cell", { n: 3, plot: { mode: "2d", functions: [{ expr: "x" }] } }, host)).text).toContain("no es de gráfico");
+    expect(host.steps).toHaveLength(0);
+  });
+
   it("run_cells runs the given cells through the engine and formats results", async () => {
     const r = await executeTool("run_cells", { ns: [2, 3] }, host);
     expect(r.ok).toBe(true);

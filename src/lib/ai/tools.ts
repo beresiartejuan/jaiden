@@ -1,7 +1,8 @@
 // Tools the assistant can call, their permission gating and their execution against a `ToolHost`
 // (the sheet, implemented by app/aiHost). Pure TypeScript: no Svelte, no Tauri, so it is tested
 // with an in-memory host over the local engine.
-import type { Cell, CellOutput, Settings } from "../types";
+import { DEFAULT_SETTINGS, isRunnableCell, type Cell, type CellOutput, type PlotSpec, type Settings } from "../types";
+import { hasErrors, parsePlotCommand, specFromJson, validateSpec, type PlotErrors } from "../sheet/plotSpec";
 import { formatCell, formatOutputItem, serializeSheet } from "./context";
 import type { AiPermissionMode, AiPermissions, AiToolSpec } from "./types";
 
@@ -33,6 +34,48 @@ const obj = (properties: Record<string, unknown>, required: string[] = []) => ({
   additionalProperties: false,
 });
 
+const bound = { type: ["number", "string"], description: "Número o expresión constante («-2*pi»); también una variable definida más arriba." };
+const axis = (v: string) => ({
+  type: "object",
+  properties: { var: { type: "string", description: `Variable (por defecto «${v}»).` }, min: bound, max: bound },
+  additionalProperties: false,
+});
+
+/** JSON schema of a plot cell's form (same shape as the `plot` object of the .jaiden file). */
+const PLOT_SPEC_SCHEMA = {
+  type: "object",
+  description:
+    "Formulario de una celda de gráfico. Los rangos omitidos usan el rango por defecto de la hoja. Las funciones pueden usar funciones y variables definidas en celdas anteriores.",
+  properties: {
+    mode: { type: "string", enum: ["2d", "3d"], description: "«2d»: y = f(x); «3d»: superficies z = f(x, y)." },
+    functions: {
+      type: "array",
+      minItems: 1,
+      items: {
+        type: "object",
+        properties: {
+          expr: { type: "string", description: "Expresión, p. ej. «sin(x)» o «f(x)»." },
+          color: { type: "string", description: "Opcional, «#rrggbb»." },
+          label: { type: "string", description: "Opcional: texto de la leyenda." },
+        },
+        required: ["expr"],
+        additionalProperties: false,
+      },
+    },
+    x: axis("x"),
+    y: { ...axis("y"), description: "Solo en 3D." },
+    yRange: {
+      type: "object",
+      description: "Solo en 2D: rango vertical fijo (números o constantes). Omitido = automático.",
+      properties: { min: bound, max: bound },
+      required: ["min", "max"],
+      additionalProperties: false,
+    },
+  },
+  required: ["mode", "functions"],
+  additionalProperties: false,
+};
+
 export const TOOL_DEFS: Record<ToolName, ToolDef> = {
   read_sheet: {
     category: "read",
@@ -56,15 +99,20 @@ export const TOOL_DEFS: Record<ToolName, ToolDef> = {
     spec: {
       name: "insert_cell",
       description:
-        "Inserta una celda nueva en la hoja (sin ejecutarla). Por defecto va después de la celda enfocada o, si no hay ninguna, al final.",
+        "Inserta una celda nueva en la hoja (sin ejecutarla). Por defecto va después de la celda enfocada o, si no hay ninguna, al final. Una celda de gráfico se describe con «plot» (en vez de «source») y se dibuja sola al insertarse.",
       parameters: obj(
         {
-          type: { type: "string", enum: ["math", "markdown"], description: "«math» = celda de cálculo; «markdown» = celda de texto." },
-          source: { type: "string", description: "Contenido de la celda." },
+          type: {
+            type: "string",
+            enum: ["math", "markdown", "plot"],
+            description: "«math» = celda de cálculo; «markdown» = celda de texto; «plot» = celda de gráfico (formulario, sin escribir plot(...)).",
+          },
+          source: { type: "string", description: "Contenido de la celda (math y markdown). Para «plot» puede ser un comando plot(...)/plot3d(...) en lugar de «plot»." },
+          plot: PLOT_SPEC_SCHEMA,
           after: { type: "integer", minimum: 0, description: "Insertar después de esta celda (0 = al principio). Opcional." },
           isolated: { type: "boolean", description: "Solo para «math». Si es true la celda queda aislada: no ve ni modifica las variables de las demás. Opcional." },
         },
-        ["type", "source"],
+        ["type"],
       ),
     },
   },
@@ -72,13 +120,15 @@ export const TOOL_DEFS: Record<ToolName, ToolDef> = {
     category: "modify",
     spec: {
       name: "edit_cell",
-      description: "Reemplaza el contenido de una celda existente. No la ejecuta.",
+      description:
+        "Reemplaza el contenido de una celda existente. No la ejecuta (una celda de gráfico se vuelve a dibujar sola). En una celda de gráfico usa «plot» con el formulario completo.",
       parameters: obj(
         {
           n: { type: "integer", minimum: 1, description: "Número de la celda (empieza en 1)." },
-          source: { type: "string", description: "Nuevo contenido completo de la celda." },
+          source: { type: "string", description: "Nuevo contenido completo de la celda (cálculo o texto)." },
+          plot: PLOT_SPEC_SCHEMA,
         },
-        ["n", "source"],
+        ["n"],
       ),
     },
   },
@@ -169,8 +219,10 @@ export interface SheetView {
 export interface ToolHost {
   view(): SheetView;
   /** Inserts at 0-based `index` and returns the new cell id. */
-  insertCell(index: number, type: "math" | "markdown", source: string, isolated?: boolean): string;
+  insertCell(index: number, type: "math" | "markdown" | "plot", source: string, isolated?: boolean, plot?: PlotSpec): string;
   editCell(id: string, source: string): void;
+  /** Replaces the form of a plot cell. */
+  editPlot(id: string, spec: PlotSpec): void;
   deleteCell(id: string): void;
   /** Runs the cells (null = the whole sheet, resetting the engine). Rejects if cancelled. */
   runCells(ids: string[] | null): Promise<{ id: string; output?: CellOutput }[]>;
@@ -234,7 +286,7 @@ export function describeCall(name: ToolName, args: Record<string, unknown>): str
     case "read_cell":
       return `Leer la celda ${n ?? "?"}`;
     case "insert_cell":
-      return args.type === "markdown" ? "Insertar una celda de texto" : "Insertar una celda de cálculo";
+      return args.type === "markdown" ? "Insertar una celda de texto" : args.type === "plot" ? "Insertar una celda de gráfico" : "Insertar una celda de cálculo";
     case "edit_cell":
       return `Modificar la celda ${n ?? "?"}`;
     case "delete_cell":
@@ -286,6 +338,37 @@ export async function executeTool(name: string, args: Record<string, unknown>, h
   }
 }
 
+const FIELD_NAMES: [keyof PlotErrors, string][] = [
+  ["xVar", "x.var"],
+  ["xMin", "x.min"],
+  ["xMax", "x.max"],
+  ["yVar", "y.var"],
+  ["yMin", "y.min"],
+  ["yMax", "y.max"],
+  ["yRangeMin", "yRange.min"],
+  ["yRangeMax", "yRange.max"],
+];
+
+/** The plot spec of an insert/edit call (`plot`, or a plot command in `source`), validated; a string is the error. */
+function plotArg(args: Record<string, unknown>, host: ToolHost): PlotSpec | string {
+  let spec: PlotSpec | null;
+  if (args.plot !== undefined) {
+    spec = specFromJson(args.plot);
+    if (!spec) return "«plot» no es válido: necesita «mode» («2d» o «3d») y «functions» (lista de objetos con «expr»).";
+  } else if (typeof args.source === "string" && args.source.trim()) {
+    spec = parsePlotCommand(args.source);
+    if (!spec) return "«source» no es un único comando plot(...) o plot3d(...) sin ambigüedad: usa «plot».";
+  } else return "falta «plot» con el formulario del gráfico.";
+  const settings = host.settings?.() ?? DEFAULT_SETTINGS;
+  const e = validateSpec(spec, settings, settings.imaginaryUnit);
+  if (hasErrors(e)) {
+    const msgs = e.functions.flatMap((m, i) => (m ? [`functions[${i}]: ${m}`] : []));
+    for (const [k, name] of FIELD_NAMES) if (e[k]) msgs.push(`${name}: ${e[k]}`);
+    return `el gráfico no es válido. ${msgs.join(" ")}`;
+  }
+  return spec;
+}
+
 async function run(name: ToolName, args: Record<string, unknown>, host: ToolHost): Promise<ToolResult> {
   switch (name) {
     case "read_sheet": {
@@ -300,8 +383,13 @@ async function run(name: ToolName, args: Record<string, unknown>, host: ToolHost
     }
     case "insert_cell": {
       const type = args.type;
-      if (type !== "math" && type !== "markdown") return fail("No se pudo insertar", "«type» debe ser «math» o «markdown».");
-      if (typeof args.source !== "string") return fail("No se pudo insertar", "«source» debe ser un texto.");
+      if (type !== "math" && type !== "markdown" && type !== "plot") return fail("No se pudo insertar", "«type» debe ser «math», «markdown» o «plot».");
+      let spec: PlotSpec | undefined;
+      if (type === "plot") {
+        const r = plotArg(args, host);
+        if (typeof r === "string") return fail("No se pudo insertar", r);
+        spec = r;
+      } else if (typeof args.source !== "string") return fail("No se pudo insertar", "«source» debe ser un texto.");
       const v = host.view();
       let at: number;
       if (args.after === undefined || args.after === null) {
@@ -313,13 +401,22 @@ async function run(name: ToolName, args: Record<string, unknown>, host: ToolHost
         at = a;
       }
       const isolated = type === "math" && args.isolated === true;
-      const id = host.insertCell(at, type, args.source, isolated);
+      const id = host.insertCell(at, type, typeof args.source === "string" && !spec ? args.source : "", isolated, spec);
       const n = host.view().cells.findIndex((c) => c.id === id) + 1;
-      return ok(`Insertó la celda ${n}`, `Celda insertada como [${n}] (${type === "math" ? (isolated ? "cálculo, aislada" : "cálculo") : "texto"}), sin ejecutar.`, [{ n, id }]);
+      const kind = type === "plot" ? "gráfico" : type === "math" ? (isolated ? "cálculo, aislada" : "cálculo") : "texto";
+      const after = type === "plot" ? "se dibuja sola; usa run_cells para ver sus errores" : "sin ejecutar";
+      return ok(`Insertó la celda ${n}`, `Celda insertada como [${n}] (${kind}), ${after}.`, [{ n, id }]);
     }
     case "edit_cell": {
       const r = cellIndex(host, args.n);
       if (typeof r === "string") return fail("No se pudo modificar", r);
+      if (r.cell.type === "plot" && r.cell.plot) {
+        const spec = plotArg(args, host);
+        if (typeof spec === "string") return fail("No se pudo modificar", spec);
+        host.editPlot(r.cell.id, spec);
+        return ok(`Modificó la celda ${r.i + 1}`, `Celda de gráfico [${r.i + 1}] modificada; se vuelve a dibujar sola.`, [{ n: r.i + 1, id: r.cell.id }]);
+      }
+      if (args.plot !== undefined) return fail("No se pudo modificar", `la celda ${r.i + 1} no es de gráfico: usa «source».`);
       if (typeof args.source !== "string") return fail("No se pudo modificar", "«source» debe ser un texto.");
       if (r.cell.type !== "math" && r.cell.type !== "markdown") return fail("No se pudo modificar", `la celda ${r.i + 1} es de un tipo no soportado y es de solo lectura.`);
       host.editCell(r.cell.id, args.source);
@@ -346,10 +443,10 @@ async function run(name: ToolName, args: Record<string, unknown>, host: ToolHost
         const sorted = [...set].sort((a, b) => a - b);
         ids = [];
         for (const n of sorted) {
-          if (v.cells[n - 1].type === "math") ids.push(v.cells[n - 1].id);
+          if (isRunnableCell(v.cells[n - 1])) ids.push(v.cells[n - 1].id);
           else skipped.push(n);
         }
-        if (ids.length === 0) return fail("No se pudo ejecutar", "ninguna de esas celdas es de cálculo.");
+        if (ids.length === 0) return fail("No se pudo ejecutar", "ninguna de esas celdas es de cálculo ni de gráfico.");
       }
       const results = await host.runCells(ids);
       const after = host.view();
@@ -364,7 +461,7 @@ async function run(name: ToolName, args: Record<string, unknown>, host: ToolHost
       const ns = refs.map((r) => r.n);
       const errors = results.filter((r) => r.output?.items.some((it) => it.kind === "error")).length;
       let text = lines.join("\n\n") || "(no había celdas de cálculo)";
-      if (skipped.length) text += `\n\nNo se ejecutaron las celdas ${cellList(skipped)} (no son de cálculo).`;
+      if (skipped.length) text += `\n\nNo se ejecutaron las celdas ${cellList(skipped)} (no son de cálculo ni de gráfico).`;
       const what = ids === null ? "Ejecutó toda la hoja" : `Ejecutó ${cellsWord(ns)}`;
       return ok(errors ? `${what} (${errors} con errores)` : what, text, refs);
     }

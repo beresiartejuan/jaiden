@@ -1,5 +1,6 @@
 // Serializes the current sheet as plain text for the model. Pure: no UI, no engine.
-import type { Cell, CellOutput, OutputItem } from "../types";
+import { isRunnableCell, type Cell, type CellOutput, type OutputItem } from "../types";
+import { specToJson } from "../sheet/plotSpec";
 
 export const DEFAULT_CONTEXT_BUDGET = 60_000;
 
@@ -49,13 +50,20 @@ export function formatOutputItem(item: OutputItem): string {
   }
 }
 
+function kindOf(cell: Cell): string {
+  if (cell.type === "math") return cell.isolated ? "cálculo, aislada" : "cálculo";
+  if (cell.type === "markdown") return "texto";
+  if (cell.type === "plot") return cell.plot ? "gráfico" : "gráfico ilegible, solo lectura";
+  return `tipo «${cell.type}» no soportado`;
+}
+
 export function formatCell(cell: Cell, n: number, output: CellOutput | undefined, focused: boolean): string {
-  const kind = cell.type === "math" ? "cálculo" : cell.type === "markdown" ? "texto" : `tipo «${cell.type}» no soportado`;
-  const iso = cell.type === "math" && cell.isolated ? ", aislada" : "";
-  const head = `[${n}] (${kind}${iso})${focused ? " <- CELDA ENFOCADA" : ""}`;
+  const head = `[${n}] (${kindOf(cell)})${focused ? " <- CELDA ENFOCADA" : ""}`;
   const src = cell.source.trim() === "" ? "(vacía)" : cell.source;
   let out = `${head}\n${src}`;
-  if (cell.type === "math") {
+  // A plot cell is a form: its spec (what edit_cell's «plot» replaces); the line above is its command.
+  if (cell.type === "plot" && cell.plot) out += `\nFormulario: ${JSON.stringify(specToJson(cell.plot))}`;
+  if (isRunnableCell(cell)) {
     if (!output) out += "\nResultados: (sin ejecutar)";
     else if (output.items.length === 0) out += "\nResultados: (ninguno)";
     else out += "\nResultados:\n" + output.items.map((it) => `  - ${formatOutputItem(it)}`).join("\n");

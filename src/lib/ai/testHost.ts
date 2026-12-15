@@ -1,7 +1,8 @@
 // In-memory ToolHost over the in-thread engine, for tests only (never imported by the app).
 import { createLocalEngine } from "../engine/local";
-import { newCell } from "../sheet/model";
-import { DEFAULT_SETTINGS, type Cell, type CellOutput } from "../types";
+import { newCell, newPlotCell } from "../sheet/model";
+import { parsePlotCommand, specToCommand } from "../sheet/plotSpec";
+import { DEFAULT_SETTINGS, isRunnableCell, type Cell, type CellOutput } from "../types";
 import { createScratchEvaluator } from "./evaluate";
 import type { SheetView, ToolHost } from "./tools";
 
@@ -15,12 +16,13 @@ export interface TestHost extends ToolHost {
   cancelled: number;
 }
 
-export function createTestHost(initial: ["math" | "markdown", string][], web: (url: string) => Promise<string> = async () => "texto de la página"): TestHost {
+export function createTestHost(initial: ["math" | "markdown" | "plot", string][], web: (url: string) => Promise<string> = async () => "texto de la página"): TestHost {
   const engine = createLocalEngine();
   const scratch = createScratchEvaluator(() => createLocalEngine());
   const settings = { ...DEFAULT_SETTINGS };
   const host: TestHost = {
-    cells: initial.map(([t, s]) => newCell(t, s)),
+    cells: initial.map(([t, s]) => (t === "plot" ? newPlotCell(parsePlotCommand(s)!, settings) : newCell(t, s))),
+    settings: () => settings,
     outputs: {},
     focusedId: null,
     steps: [],
@@ -35,9 +37,9 @@ export function createTestHost(initial: ["math" | "markdown", string][], web: (u
         focusedId: host.focusedId,
       };
     },
-    insertCell(index, type, source, isolated) {
+    insertCell(index, type, source, isolated, plot) {
       host.steps.push("insertar celda (asistente)");
-      const c = newCell(type, source);
+      const c = type === "plot" ? newPlotCell(plot!, settings) : newCell(type, source);
       if (isolated) c.isolated = true;
       host.cells.splice(index, 0, c);
       return c.id;
@@ -48,6 +50,13 @@ export function createTestHost(initial: ["math" | "markdown", string][], web: (u
       host.steps.push("editar celda (asistente)");
       c.source = source;
     },
+    editPlot(id, spec) {
+      const c = host.cells.find((x) => x.id === id);
+      if (!c) throw new Error("La celda ya no existe.");
+      host.steps.push("editar gráfico (asistente)");
+      c.plot = spec;
+      c.source = specToCommand(spec, settings);
+    },
     deleteCell(id) {
       const i = host.cells.findIndex((x) => x.id === id);
       if (i < 0) throw new Error("La celda ya no existe.");
@@ -57,7 +66,7 @@ export function createTestHost(initial: ["math" | "markdown", string][], web: (u
     },
     async runCells(ids) {
       if (ids === null) engine.reset();
-      const targets = ids ?? host.cells.filter((c) => c.type === "math").map((c) => c.id);
+      const targets = ids ?? host.cells.filter(isRunnableCell).map((c) => c.id);
       for (const id of targets) {
         const c = host.cells.find((x) => x.id === id);
         if (c) host.outputs[id] = await engine.runCell(c.source, settings, { isolated: !!c.isolated });

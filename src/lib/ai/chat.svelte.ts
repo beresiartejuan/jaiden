@@ -2,6 +2,7 @@
 // in the sheet). One user message can trigger up to MAX_TOOL_ROUNDS rounds of tool calls: the model
 // streams a turn, the frontend executes the tools it asked for (under the permissions), sends the
 // results back and the model continues, until it answers without tools or the limit is reached.
+import { specToJson } from "../sheet/plotSpec";
 import { aiCancelChat, aiChat } from "./api";
 import { buildSystemPrompt } from "./prompt";
 import { activeProfile, aiState, currentPermissions } from "./config.svelte";
@@ -155,7 +156,9 @@ async function runTool(msgId: number, call: AiToolCall, names: ToolName[], my: n
   }
   if (mode === "ask" && !chat.allowAlways.includes(name)) {
     if ((name === "edit_cell" || name === "delete_cell") && typeof call.arguments.n === "number") {
-      st.before = host.view().cells[call.arguments.n - 1]?.source;
+      const c = host.view().cells[call.arguments.n - 1];
+      // A plot cell is compared as its form (what edit_cell's «plot» replaces).
+      st.before = c?.plot && name === "edit_cell" ? JSON.stringify(specToJson(c.plot), null, 2) : c?.source;
     }
     st.status = "approval";
     const decision = await new Promise<Decision>((resolve) => approvals.set(call.id, resolve));

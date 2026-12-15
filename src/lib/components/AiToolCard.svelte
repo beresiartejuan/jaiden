@@ -52,15 +52,15 @@
         <div class="url mono">{url}</div>
       {:else if call.name === "insert_cell"}
         <div class="small">
-          Celda de {call.args.type === "markdown" ? "texto" : "cálculo"}{call.args.after !== undefined ? `, después de la celda ${call.args.after}` : ", después de la celda enfocada (o al final)"}
+          Celda de {call.args.type === "markdown" ? "texto" : call.args.type === "plot" ? "gráfico" : "cálculo"}{call.args.after !== undefined ? `, después de la celda ${call.args.after}` : ", después de la celda enfocada (o al final)"}
         </div>
-        <pre class="mono">{str(call.args.source)}</pre>
+        <pre class="mono">{call.args.plot !== undefined ? JSON.stringify(call.args.plot, null, 2) : str(call.args.source)}</pre>
       {:else if call.name === "edit_cell"}
         <div class="small">Celda {String(call.args.n)}</div>
         <div class="ba">Antes</div>
         <pre class="mono old">{call.before ?? "(no encontrada)"}</pre>
         <div class="ba">Después</div>
-        <pre class="mono new">{str(call.args.source)}</pre>
+        <pre class="mono new">{call.args.plot !== undefined ? JSON.stringify(call.args.plot, null, 2) : str(call.args.source)}</pre>
       {:else if call.name === "delete_cell"}
         <div class="small">Se eliminará la celda {String(call.args.n)}:</div>
         <pre class="mono old">{call.before ?? "(no encontrada)"}</pre>
