@@ -12,7 +12,7 @@
 // Algebra, Calculus, Solve, Structures, ... modules (no Calculus/Solve loading needed).
 import nerdamer from "nerdamer";
 import type { Bound, IntegrateResult, SampleResult, SurfaceResult } from "../api";
-import type { CellOutput, OutputItem, PlotSeries, Settings, SurfaceSeries } from "../types";
+import type { CellOutput, OutputItem, PlotSeries, RunOptions, Settings, SurfaceSeries } from "../types";
 import { BUILTIN_COMPLETIONS, type Completion } from "./completions";
 import { UserError, translateError } from "./errors";
 import { hasUnevaluated, unevaluatedNote } from "./notes";
@@ -63,10 +63,7 @@ export interface RustBackend {
   }): Promise<IntegrateResult>;
 }
 
-export interface RunOptions {
-  /** The cell neither sees nor modifies the variables/functions of the other cells. */
-  isolated?: boolean;
-}
+export type { RunOptions };
 
 export interface Runner {
   reset(): void;
@@ -184,12 +181,38 @@ async function rust<T>(p: Promise<T>): Promise<T> {
 }
 
 /**
+ * Adjustable constants of one plot-cell run (RunOptions.params): the values to bind and the names
+ * bound so far. Bound names stay symbolic through nerdamer (they are never set as nerdamer
+ * variables) and only get their value in the `vars` passed to Rust, so the chart can be sampled
+ * again with other values without running the cell.
+ */
+interface ParamBinding {
+  values: Record<string, number>;
+  fallback: number;
+  found: Set<string>;
+}
+
+/** `name` is written as a call in `src` (`g(x)`): an undefined function, not a constant. */
+const calledIn = (src: string, name: string) => new RegExp(`(?<![A-Za-z0-9_])${name}\\s*\\(`).test(src);
+
+/**
+ * Value of a free symbol for a plot-cell run, or null when it cannot be a constant (no binding,
+ * or it is used as a function name). Records the name as found.
+ */
+function bindParam(pb: ParamBinding | undefined, sym: string, src: string): number | null {
+  if (!pb || calledIn(src, sym)) return null;
+  const v = pb.values[sym];
+  pb.found.add(sym);
+  return typeof v === "number" && Number.isFinite(v) ? v : pb.fallback;
+}
+
+/**
  * Parse `src` with user vars/functions substituted (except `keep` variables, which are
  * temporarily unbound so that e.g. a user-assigned `x = 3` does not collapse `plot(x^2, x)`).
  * Returns the nerdamer expression, its Rust-ready text, and the numeric values of
- * the other free symbols.
+ * the other free symbols (plot cells: free symbols without a value are bound from `pb`).
  */
-function prepareExpr(src: string, keep: string[], action: string) {
+function prepareExpr(src: string, keep: string[], action: string, pb?: ParamBinding) {
   const saved = userVars();
   const hidden = keep.filter((n) => n in saved);
   for (const n of hidden) N.setVar(n, "delete");
@@ -209,7 +232,7 @@ function prepareExpr(src: string, keep: string[], action: string) {
     const known = userVars();
     for (const sym of r.variables() as string[]) {
       if (keep.includes(sym)) continue;
-      const v = sym in known ? numericValue(known[sym]) : null;
+      const v = sym in known ? numericValue(known[sym]) : bindParam(pb, sym, src);
       if (v === null) throw new UserError(`La variable '${sym}' no tiene valor numérico`);
       vars[sym] = v;
     }
@@ -217,6 +240,42 @@ function prepareExpr(src: string, keep: string[], action: string) {
   } finally {
     for (const n of hidden) N.setVar(n, saved[n]);
   }
+}
+
+/**
+ * A range bound of a plot-cell command: a number, or (`pb`) an expression whose free symbols are
+ * bound as constants. Bare names are never bound: a plot cell writes a name bound as `(L)`, so a
+ * bare name in a bound position is the variable of the short form (see plotSpec's boundArg).
+ * Returns the value and the names it would bind (recorded only once the bound form is chosen).
+ */
+function boundValue(arg: string, pb: ParamBinding | undefined): { v: number; names: string[] } | null {
+  const v = numericValue(arg);
+  if (v !== null) return { v, names: [] };
+  const s = arg.trim();
+  if (!pb || IDENT.test(s)) return null;
+  try {
+    const free = (N(s).variables() as string[]).filter((n) => !calledIn(s, n));
+    const subs: Record<string, string> = {};
+    for (const n of free) {
+      const val = pb.values[n];
+      subs[n] = String(typeof val === "number" && Number.isFinite(val) ? val : pb.fallback);
+    }
+    const r = N(s, subs).evaluate();
+    if (r.variables().length > 0) return null;
+    const x = Number(r.text("decimals"));
+    return Number.isFinite(x) ? { v: x, names: free } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Free symbols of `text` in order of first appearance (names only seen after expansion go last, sorted). */
+export function orderOfAppearance(names: Iterable<string>, text: string): string[] {
+  const pos = (n: string) => {
+    const m = new RegExp(`(?<![A-Za-z0-9_])${n}(?![A-Za-z0-9_])`).exec(text);
+    return m ? m.index : Infinity;
+  };
+  return [...names].sort((a, b) => pos(a) - pos(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 
 function parseBound(arg: string): { bound: Bound; tex: string } {
@@ -315,7 +374,14 @@ export function createRunner(backend: RustBackend): Runner {
     return { kind: "assign", line, latex: `${head} = ${texOfSource(a.rhs)}` };
   }
 
-  async function runPlot(line: number, inner: string, settings: Settings): Promise<OutputItem> {
+  /** Bounds `lo, hi` of a range (null if they are not numbers or depend on one of `vars`). */
+  function boundsOf(list: string[], vars: string[], pb: ParamBinding | undefined) {
+    if (list.some((a) => vars.some((v) => containsToken(a, v)))) return null;
+    const out = list.map((a) => boundValue(a, pb));
+    return out.every((b) => b !== null) ? (out as { v: number; names: string[] }[]) : null;
+  }
+
+  async function runPlot(line: number, inner: string, settings: Settings, pb?: ParamBinding): Promise<OutputItem> {
     const args = splitTopLevel(inner);
     if (args.length === 0 || args[0] === "") throw new UserError("plot necesita al menos una expresión.");
     let variable = "x";
@@ -323,12 +389,11 @@ export function createRunner(backend: RustBackend): Runner {
     let xMax = settings.plotXMax;
     let exprArgs = args;
     const n = args.length;
-    const lo = n >= 3 ? numericValue(args[n - 2]) : null;
-    const hi = n >= 3 ? numericValue(args[n - 1]) : null;
-    if (n >= 4 && IDENT.test(args[n - 3]) && lo !== null && hi !== null) {
+    const b = n >= 4 && IDENT.test(args[n - 3]) ? boundsOf([args[n - 2], args[n - 1]], [args[n - 3]], pb) : null;
+    if (b) {
       variable = args[n - 3];
-      xMin = lo;
-      xMax = hi;
+      [xMin, xMax] = [b[0].v, b[1].v];
+      for (const name of b.flatMap((x) => x.names)) pb?.found.add(name);
       exprArgs = args.slice(0, n - 3);
     } else if (n >= 2 && IDENT.test(args[n - 1])) {
       variable = args[n - 1];
@@ -336,7 +401,7 @@ export function createRunner(backend: RustBackend): Runner {
     }
     if (!(xMin < xMax)) throw new UserError("El rango del gráfico es inválido: el mínimo debe ser menor que el máximo.");
 
-    const prepared = exprArgs.map((arg) => ({ arg, ...prepareExpr(arg, [variable], "graficar") }));
+    const prepared = exprArgs.map((arg) => ({ arg, ...prepareExpr(arg, [variable], "graficar", pb) }));
     const vars: Record<string, number> = {};
     for (const p of prepared) Object.assign(vars, p.vars);
 
@@ -361,10 +426,12 @@ export function createRunner(backend: RustBackend): Runner {
       xs: sampled[i].xs,
       ys: sampled[i].ys,
     }));
-    return { kind: "plot", line, variable, xMin, xMax, vars, series };
+    const item: OutputItem = { kind: "plot", line, variable, xMin, xMax, vars, series };
+    if (pb?.found.size) item.params = orderOfAppearance(pb.found, inner);
+    return item;
   }
 
-  async function runPlot3D(line: number, inner: string, settings: Settings): Promise<OutputItem> {
+  async function runPlot3D(line: number, inner: string, settings: Settings, pb?: ParamBinding): Promise<OutputItem> {
     const args = splitTopLevel(inner);
     if (args.length === 0 || args[0] === "") throw new UserError("plot3d necesita al menos una expresión.");
     const n = args.length;
@@ -372,11 +439,14 @@ export function createRunner(backend: RustBackend): Runner {
     let yVar = "y";
     let [xMin, xMax, yMin, yMax] = [settings.plotXMin, settings.plotXMax, settings.plotXMin, settings.plotXMax];
     let exprArgs = args;
-    const b = n >= 7 ? [5, 4, 2, 1].map((k) => numericValue(args[n - k])) : [];
-    if (n >= 7 && IDENT.test(args[n - 6]) && IDENT.test(args[n - 3]) && b.every((v) => v !== null)) {
+    const vs = n >= 7 && IDENT.test(args[n - 6]) && IDENT.test(args[n - 3]) ? [args[n - 6], args[n - 3]] : null;
+    const bx = vs ? boundsOf([args[n - 5], args[n - 4]], vs, pb) : null;
+    const by = vs && bx ? boundsOf([args[n - 2], args[n - 1]], vs, pb) : null;
+    if (bx && by) {
       xVar = args[n - 6];
       yVar = args[n - 3];
-      [xMin, xMax, yMin, yMax] = [numericValue(args[n - 5])!, numericValue(args[n - 4])!, numericValue(args[n - 2])!, numericValue(args[n - 1])!];
+      [xMin, xMax, yMin, yMax] = [bx[0].v, bx[1].v, by[0].v, by[1].v];
+      for (const name of [...bx, ...by].flatMap((x) => x.names)) pb?.found.add(name);
       exprArgs = args.slice(0, n - 6);
     } else if (n >= 3 && IDENT.test(args[n - 1]) && IDENT.test(args[n - 2])) {
       xVar = args[n - 2];
@@ -390,7 +460,7 @@ export function createRunner(backend: RustBackend): Runner {
       throw new UserError("El rango del gráfico es inválido: el mínimo debe ser menor que el máximo.");
     }
 
-    const prepared = exprArgs.map((arg) => ({ arg, ...prepareExpr(arg, [xVar, yVar], "graficar") }));
+    const prepared = exprArgs.map((arg) => ({ arg, ...prepareExpr(arg, [xVar, yVar], "graficar", pb) }));
     const vars: Record<string, number> = {};
     for (const p of prepared) Object.assign(vars, p.vars);
     const nx = SURFACE_GRID;
@@ -412,7 +482,9 @@ export function createRunner(backend: RustBackend): Runner {
       ys: sampled[i].ys,
       zs: sampled[i].zs,
     }));
-    return { kind: "plot3d", line, xVar, yVar, xMin, xMax, yMin, yMax, vars, series };
+    const item: OutputItem = { kind: "plot3d", line, xVar, yVar, xMin, xMax, yMin, yMax, vars, series };
+    if (pb?.found.size) item.params = orderOfAppearance(pb.found, inner);
+    return item;
   }
 
   async function runNIntegrate(line: number, inner: string): Promise<OutputItem> {
@@ -490,7 +562,7 @@ export function createRunner(backend: RustBackend): Runner {
   async function runCell(source: string, settings: Settings, opts: RunOptions = {}): Promise<CellOutput> {
     const t0 = performance.now();
     const notices = applyUnit(settings.imaginaryUnit);
-    if (!opts.isolated) return runLines(source, settings, notices, t0);
+    if (!opts.isolated) return runLines(source, settings, notices, t0, opts.params);
     // Isolated: run in a blank context and put the shared one back exactly as it was.
     const saved = snapshotState();
     N.clearVars();
@@ -498,13 +570,19 @@ export function createRunner(backend: RustBackend): Runner {
     userFunctions.clear();
     userVarNames.clear();
     try {
-      return await runLines(source, settings, notices, t0);
+      return await runLines(source, settings, notices, t0, opts.params);
     } finally {
       restoreState(saved);
     }
   }
 
-  async function runLines(source: string, settings: Settings, notices: OutputItem[], t0: number): Promise<CellOutput> {
+  async function runLines(
+    source: string,
+    settings: Settings,
+    notices: OutputItem[],
+    t0: number,
+    params?: RunOptions["params"],
+  ): Promise<CellOutput> {
     const items: OutputItem[] = notices;
     for (const { line, text } of splitLines(source)) {
       try {
@@ -512,8 +590,9 @@ export function createRunner(backend: RustBackend): Runner {
         const plot3Args = matchCall(text, "plot3d");
         const nintArgs = matchCall(text, "nintegrate");
         const assign = plotArgs === null && plot3Args === null && nintArgs === null ? parseAssignment(text) : null;
-        if (plotArgs !== null) items.push(await runPlot(line, plotArgs, settings));
-        else if (plot3Args !== null) items.push(await runPlot3D(line, plot3Args, settings));
+        const pb = params && { values: params.values, fallback: params.fallback, found: new Set<string>() };
+        if (plotArgs !== null) items.push(await runPlot(line, plotArgs, settings, pb));
+        else if (plot3Args !== null) items.push(await runPlot3D(line, plot3Args, settings, pb));
         else if (nintArgs !== null) items.push(await runNIntegrate(line, nintArgs));
         else if (assign) items.push(runAssign(line, assign, settings));
         else items.push(...runExpression(line, text, settings));

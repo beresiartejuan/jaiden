@@ -90,6 +90,18 @@ export interface PlotAxis {
   max?: string;
 }
 
+/**
+ * Slider settings of an adjustable constant of a plot cell (a free symbol of its functions that the
+ * sheet does not define). Absent fields take PARAM_DEFAULTS (src/lib/sheet/plotSpec.ts).
+ */
+export interface PlotParam {
+  name: string;
+  value?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+}
+
 /** Structured content of a plot cell ("Gráfico"). See src/lib/sheet/plotSpec.ts and docs/FORMAT.md. */
 export interface PlotSpec {
   mode: "2d" | "3d";
@@ -99,6 +111,12 @@ export interface PlotSpec {
   y: PlotAxis;
   /** 2D only: manual vertical range; absent = automatic. Constant expressions ("1", "pi"). */
   yRange?: { min: string; max: string };
+  /**
+   * Settings of the adjustable constants (sliders) the user touched. Which names are constants is
+   * decided by the engine when the cell runs (output `params`); entries for names that are not
+   * constants right now are kept, so they come back when they are again.
+   */
+  params?: PlotParam[];
 }
 
 export interface Cell {
@@ -197,6 +215,8 @@ export type OutputItem =
       series: PlotSeries[];
       /** Plot cells: initial manual y range [min, max] (absent = automatic). */
       yView?: [number, number];
+      /** Plot cells: the adjustable constants (free symbols bound from the form's sliders), in order of appearance. */
+      params?: string[];
     }
   /** `plot3d(...)`: surfaces z = f(x, y). */
   | {
@@ -210,6 +230,8 @@ export type OutputItem =
       yMax: number;
       vars: Record<string, number>;
       series: SurfaceSeries[];
+      /** Plot cells: the adjustable constants (see the 2D item). */
+      params?: string[];
     }
   /** `nintegrate(...)`. */
   | { kind: "numeric"; line: number; latex: string; value: number; errorEstimate: number }
@@ -220,6 +242,18 @@ export interface CellOutput {
   durationMs: number;
 }
 
+/** Options of one cell run. */
+export interface RunOptions {
+  /** The cell neither sees nor modifies the variables/functions of the other cells. */
+  isolated?: boolean;
+  /**
+   * Plot cells: free symbols of the plotted functions (and of range bounds written as expressions)
+   * that the sheet does not define become adjustable constants: they take `values[name]`, or
+   * `fallback` when the form has no setting for them, and are listed in the output's `params`.
+   */
+  params?: { values: Record<string, number>; fallback: number };
+}
+
 export interface MathEngine {
   /** Clear all user variables and functions. Ordered with respect to runCell calls. */
   reset(): void;
@@ -228,7 +262,7 @@ export interface MathEngine {
    * the next line). Rejects only if the computation is cancelled (see `cancel`, `isCancelled`
    * in engine/) or the engine crashes.
    */
-  runCell(source: string, settings: Settings, opts?: { isolated?: boolean }): Promise<CellOutput>;
+  runCell(source: string, settings: Settings, opts?: RunOptions): Promise<CellOutput>;
   /**
    * Names for autocompletion: Nerdamer builtins + shortcuts + user-defined vars/functions.
    * Synchronous: with the worker engine it is the list cached after the last run/reset.

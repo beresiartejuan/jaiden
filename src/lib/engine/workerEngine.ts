@@ -6,7 +6,7 @@
 // variables and functions are lost.
 //
 // This module does not import nerdamer: it stays out of the main bundle.
-import type { CellOutput, MathEngine, Settings } from "../types";
+import type { CellOutput, MathEngine, RunOptions, Settings } from "../types";
 import { BUILTIN_COMPLETIONS, type Completion } from "./completions";
 import type { FromWorker, ToWorker } from "./protocol";
 import type { RustBackend } from "./runner";
@@ -108,11 +108,18 @@ export function createWorkerEngine(spawn: () => WorkerLike, backend: RustBackend
       cache = initialCompletions();
       worker.postMessage({ type: "reset" });
     },
-    runCell(source: string, settings: Settings, opts?: { isolated?: boolean }): Promise<CellOutput> {
+    runCell(source: string, settings: Settings, opts?: RunOptions): Promise<CellOutput> {
       const id = nextId++;
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject });
-        worker.postMessage({ type: "run", id, source, settings, ...(opts?.isolated ? { isolated: true } : {}) });
+        worker.postMessage({
+          type: "run",
+          id,
+          source,
+          settings,
+          ...(opts?.isolated ? { isolated: true } : {}),
+          ...(opts?.params ? { params: opts.params } : {}),
+        });
       });
     },
     completions() {

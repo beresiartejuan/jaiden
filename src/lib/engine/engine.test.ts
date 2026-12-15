@@ -157,6 +157,67 @@ describe("plot3d", () => {
   });
 });
 
+describe("plot cells: adjustable constants", () => {
+  const P = (values: Record<string, number> = {}) => ({ params: { values, fallback: 1 } });
+  const runP = async (src: string, values: Record<string, number> = {}) =>
+    (await engine.runCell(src, S, P(values))).items[0] as any;
+
+  it("binds free symbols to the slider values (default for the rest) and lists them in order", async () => {
+    const p = await runP("plot(a*sin(b*x + c), x, -1, 1)", { a: 2, c: -0.5 });
+    expect(p.kind).toBe("plot");
+    expect(p.params).toEqual(["a", "b", "c"]);
+    expect(p.vars).toEqual({ a: 2, b: 1, c: -0.5 });
+    // The constants stay symbolic in the expression: only Rust's `vars` give them a value.
+    expect(p.series[0].expr).toMatch(/\ba\b/);
+    expect(sampleFunction).toHaveBeenCalledWith(expect.objectContaining({ vars: { a: 2, b: 1, c: -0.5 } }));
+  });
+
+  it("names defined by the sheet are not constants (and keep the sheet's value)", async () => {
+    await run("a = 3");
+    const p = await runP("plot(a*sin(b*x), x)", { a: 9 });
+    expect(p.params).toEqual(["b"]);
+    expect(p.series[0].expr).toBe("3*sin(b*x)");
+    expect(p.vars).toEqual({ b: 1 });
+  });
+
+  it("constants inside sheet functions stay symbolic through the expansion", async () => {
+    await run("f(x) = k*x^2 + m");
+    const p = await runP("plot(f(x), x, 0, 1)", { k: 2.5 });
+    expect(p.params).toEqual(["k", "m"]);
+    expect(p.series[0].expr).toMatch(/\bk\b/);
+    expect(p.series[0].expr).toMatch(/\bm\b/);
+    expect(p.vars).toEqual({ k: 2.5, m: 1 });
+  });
+
+  it("an undefined function call is not a constant", async () => {
+    const items = (await engine.runCell("plot(g(x), x)", S, P())).items;
+    expect(items[0]).toMatchObject({ kind: "error", message: "La variable 'g' no tiene valor numérico" });
+  });
+
+  it("range bounds written as expressions bind constants; bare names stay the short form", async () => {
+    const p = await runP("plot(sin(x), x, 0, (L))", { L: 4 });
+    expect(p).toMatchObject({ xMin: 0, xMax: 4, params: ["L"] });
+    const q = await runP("plot(sin(w*x), x, -(L), 2*L)", { L: 2 });
+    expect(q).toMatchObject({ xMin: -2, xMax: 4, params: ["w", "L"] });
+    // plot(a, b, x, y): functions a, b, x of the variable y (bare names are never bounds here).
+    const r = await runP("plot(a, b, x, y)");
+    expect(r).toMatchObject({ kind: "plot", variable: "y", xMin: S.plotXMin, xMax: S.plotXMax });
+    expect(r.params).toEqual(["a", "b", "x"]);
+  });
+
+  it("3D surfaces bind constants too", async () => {
+    const p = await runP("plot3d(a*x*y, x, -1, 1, y, 0, (h))", { a: -2, h: 3 });
+    expect(p).toMatchObject({ kind: "plot3d", yMax: 3, params: ["a", "h"] });
+    expect(sampleSurface).toHaveBeenCalledWith(expect.objectContaining({ vars: { a: -2 } }));
+  });
+
+  it("without the option (math cells) free symbols are still errors and nothing is listed", async () => {
+    expect((await one("plot(k*x, x)")).message).toContain("'k'");
+    const p = await one("plot(sin(x), x)");
+    expect(p).not.toHaveProperty("params");
+  });
+});
+
 describe("nintegrate", () => {
   it("numeric bounds", async () => {
     const r = await one("nintegrate(sin(x), x, 0, pi/2)");

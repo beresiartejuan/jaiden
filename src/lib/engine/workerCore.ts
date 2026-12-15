@@ -49,7 +49,7 @@ export function createWorkerCore(post: (m: FromWorker) => void, makeRunner: (b: 
       post({ type: "completions", completions: runner.completions() });
     } else if (m.type === "run") {
       try {
-        const output = await runner.runCell(m.source, m.settings, { isolated: m.isolated });
+        const output = await runner.runCell(m.source, m.settings, { isolated: m.isolated, params: m.params });
         post({ type: "result", id: m.id, output, completions: runner.completions() });
       } catch (e) {
         post({ type: "failed", id: m.id, error: e instanceof Error ? e.message : String(e) });

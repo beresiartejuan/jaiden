@@ -1,5 +1,5 @@
 // Messages between the main thread (workerEngine.ts) and the engine Web Worker (workerCore.ts).
-import type { CellOutput, Settings } from "../types";
+import type { CellOutput, RunOptions, Settings } from "../types";
 import type { Completion } from "./completions";
 import type { RustBackend } from "./runner";
 
@@ -8,7 +8,7 @@ export type RustMethod = keyof RustBackend;
 
 /** Main thread → worker. */
 export type ToWorker =
-  | { type: "run"; id: number; source: string; settings: Settings; isolated?: boolean }
+  | { type: "run"; id: number; source: string; settings: Settings; isolated?: boolean; params?: RunOptions["params"] }
   | { type: "reset" }
   | { type: "rpc-result"; id: number; ok: true; value: unknown }
   | { type: "rpc-result"; id: number; ok: false; error: string };
