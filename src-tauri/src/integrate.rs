@@ -271,6 +271,12 @@ pub async fn integrate_numeric(
 #[cfg(test)]
 mod tests {
     use super::*;
+    const EXPECTED_BITS: [(u64, u64); 4] = [
+        (4599676419421066580, 4391197286670707370),
+        (4611686018427387904, 4402550110731370496),
+        (4610661241675116394, 4458926441125139050),
+        (4611686018427354036, 4460016670495498295),
+    ];
     use std::f64::consts::PI;
 
     fn int(e: &str, a: Bound, b: Bound) -> IntegrateResult {
@@ -281,6 +287,25 @@ mod tests {
     }
     fn s(v: &str) -> Bound {
         Bound::Text(v.into())
+    }
+
+    #[test]
+    fn characterisation_exact_bits() {
+        let cases = [
+            ("x^2", n(0.0), n(1.0)),
+            ("sin(x)", n(0.0), n(PI)),
+            ("e^(-x^2)", s("-inf"), s("inf")),
+            ("1/sqrt(x)", n(0.0), n(1.0)),
+        ];
+        let got: Vec<(u64, u64)> = cases
+            .into_iter()
+            .map(|(e, a, b)| {
+                let r = int(e, a, b);
+                (r.value.to_bits(), r.error_estimate.to_bits())
+            })
+            .collect();
+        eprintln!("{got:?}");
+        assert_eq!(got, EXPECTED_BITS);
     }
 
     #[test]
