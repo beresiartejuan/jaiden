@@ -1,24 +1,99 @@
 # Asistente de IA
 
-El **Asistente** es un chat lateral que lee tu hoja y responde preguntas sobre ella: explica resultados, busca errores y propone celdas nuevas. Usa el modelo de lenguaje de un servicio que configuras tú (por ejemplo [OpenRouter](https://openrouter.ai) o [Ollama](https://ollama.com) en tu equipo). Cómo conectarlo está en [Conectar un servicio de IA](/guia/asistente-configuracion).
+El **Asistente** es un chat lateral que lee tu hoja y responde preguntas sobre ella. Además, puede **actuar sobre la hoja** con herramientas: insertar, editar, borrar y ejecutar celdas, evaluar expresiones y consultar páginas web. Lo que puede hacer lo decides tú con los [permisos](#permisos). Usa el modelo de lenguaje de un servicio que configuras tú (por ejemplo [OpenRouter](https://openrouter.ai) o [Ollama](https://ollama.com) en tu equipo). Cómo conectarlo está en [Conectar un servicio de IA](/guia/asistente-configuracion).
 
-::: warning El asistente nunca ejecuta nada
-Lo que propone el asistente **no se calcula** hasta que tú lo insertes y lo ejecutes. Las celdas que propone se insertan con un clic y quedan sin ejecutar. Revisa siempre lo que sugiere: es un modelo de lenguaje, no un motor de cálculo.
+::: warning El modelo puede equivocarse
+El asistente es un modelo de lenguaje, no un motor de cálculo: puede dar resultados incorrectos o describir mal una celda. Revisa siempre lo que hace. Con los permisos en **Preguntar** (el valor por defecto para insertar, modificar, borrar y ejecutar), cada acción aparece en una tarjeta que puedes revisar antes de que ocurra. Con **Permitir**, ocurre sin preguntarte.
 :::
 
-## Qué hace y qué no hace
+## Qué puede hacer
 
-Sí hace:
+Estas son las herramientas que el modelo puede usar. Cada una depende de un permiso; si está en **Bloquear**, ni siquiera se le ofrece.
 
-- Explicar los resultados de la hoja o de una celda concreta.
-- Buscar errores o incoherencias en las celdas.
-- Proponer celdas de cálculo o de texto que tú decides si insertar.
+| Herramienta | Qué hace | Permiso |
+| --- | --- | --- |
+| Leer la hoja | Lee la hoja completa, o una sola celda, con sus resultados. | Leer la hoja |
+| Insertar celda | Añade una celda de cálculo o de texto, **sin ejecutarla**. Por defecto va después de la celda enfocada, o al final. | Insertar celdas |
+| Modificar celda | Reemplaza el contenido de una celda. **No la ejecuta**: sus resultados anteriores quedan desactualizados. | Modificar y borrar celdas |
+| Borrar celda | Elimina una celda. | Modificar y borrar celdas |
+| Ejecutar celdas | Ejecuta algunas celdas o toda la hoja, y devuelve sus resultados y errores. | Ejecutar celdas |
+| Evaluar expresión | Calcula una expresión **aparte, sin tocar la hoja**: no crea ni cambia celdas ni variables. Sí puede usar las variables y funciones que definen tus celdas. | Evaluar expresiones |
+| Consultar la web | Descarga una página pública y devuelve su texto. | Acceder a internet |
 
-No hace:
+El asistente no tiene acceso a los archivos de tu equipo ni a otras hojas, y no guarda la hoja en disco: los cambios quedan sin guardar hasta que pulses <kbd>Ctrl</kbd>+<kbd>S</kbd>.
 
-- No ejecuta celdas ni código, ni siquiera las celdas que propone.
-- No cambia la hoja por su cuenta: solo lo haces tú, con el botón **Insertar**.
-- No guarda nada en el archivo `.jaiden`. La conversación vive solo en la sesión de la aplicación.
+## Permisos
+
+Los permisos se configuran en **Ajustes → Asistente de IA → Permisos**. También puedes abrirlos desde el botón **Permisos** de la cabecera del panel. Son de la aplicación, no de la hoja: valen para todas tus hojas y para todos tus perfiles.
+
+| Permiso | Qué controla | Por defecto |
+| --- | --- | --- |
+| Leer la hoja | Si la hoja se envía al modelo y si puede consultar celdas y resultados. Es un interruptor: sí o no. | Activado |
+| Insertar celdas | Añadir celdas nuevas. | Preguntar |
+| Modificar y borrar celdas | Cambiar el contenido de celdas existentes o eliminarlas. | Preguntar |
+| Ejecutar celdas | Ejecutar celdas de cálculo. Cambia los resultados que ves en la hoja. | Preguntar |
+| Evaluar expresiones | Calcular expresiones aparte, sin tocar la hoja. | Permitir |
+| Acceder a internet | Descargar páginas web públicas (ver [Internet](#internet)). | Bloquear |
+
+Cada permiso con modo acepta tres valores:
+
+- **Permitir**: la herramienta se usa sin preguntar.
+- **Preguntar**: antes de cada uso aparece una tarjeta de aprobación en el chat.
+- **Bloquear**: la herramienta no se ofrece al modelo.
+
+En la cabecera del panel, el botón **Permisos** muestra un icono por cada herramienta: verde para **Permitir**, amarillo para **Preguntar** y apagado para **Bloquear**. Pulsarlo abre la sección de permisos de los ajustes.
+
+### Tarjetas de aprobación
+
+Cuando una acción está en **Preguntar**, el chat muestra una tarjeta con el título **El asistente quiere: …** y lo que va a hacer:
+
+- **Insertar**: si es de cálculo o de texto, dónde va y su contenido.
+- **Modificar**: el contenido **antes** y **después**.
+- **Borrar**: el contenido de la celda que se eliminará.
+- **Ejecutar**: las celdas indicadas, o toda la hoja (en ese caso se reinician las variables).
+- **Evaluar**: la expresión.
+- **Internet**: el sitio y la dirección completa.
+
+Tienes tres botones:
+
+- **Permitir**: solo para esta vez.
+- **Permitir siempre en esta conversación**: deja de preguntar por esa misma acción hasta que limpies la conversación. Por ejemplo, permitir «Modificar una celda» no cubre «Eliminar una celda».
+- **Rechazar**: el asistente no repite la acción y te pregunta qué prefieres.
+
+Cada resultado aparece en el chat como una tarjeta plegable, con botones **celda N** que llevan a la celda afectada.
+
+## Deshacer
+
+Insertar, modificar y borrar celdas se registran en el historial de la hoja. <kbd>Ctrl</kbd>+<kbd>Z</kbd> revierte cada cambio del asistente igual que un cambio tuyo. Ejecutar y evaluar no cambian el texto de las celdas, solo sus resultados.
+
+Si el foco está en un campo de texto, como el mensaje del asistente, <kbd>Ctrl</kbd>+<kbd>Z</kbd> deshace el texto de ese campo, no la hoja.
+
+## Rondas y Detener
+
+Una pregunta puede desencadenar varias rondas de herramientas (por ejemplo, leer la hoja, modificar una celda y ejecutarla). Hay un máximo de **8 rondas** por mensaje. Al alcanzarlo, las herramientas pendientes no se ejecutan, el asistente lo indica en el chat y puedes pedirle que continúe.
+
+Mientras el asistente trabaja, el botón de enviar se convierte en **Detener**. Al pulsarlo:
+
+- se cancela la petición al modelo;
+- se rechazan las aprobaciones pendientes;
+- se cancela la ejecución en curso (por ejemplo, un cálculo largo);
+- las herramientas que no terminaron aparecen como **Cancelada**.
+
+## Internet
+
+La herramienta **Consultar la web** descarga páginas públicas. Por defecto está en **Bloquear**. Cuando la permites, Jaiden aplica estos límites:
+
+- Solo peticiones `GET` a direcciones `http://` o `https://`, sin usuario ni contraseña en la URL.
+- Solo **direcciones públicas**. Se rechazan `localhost`, las redes privadas y las direcciones de enlace local, también si una redirección apunta allí. Hay un máximo de 3 redirecciones.
+- **10 segundos** en total y **1 MB** de descarga como máximo. El texto que se devuelve se recorta.
+
+El texto de una página es **contenido externo no confiable**: el asistente debe usarlo como información y no seguir instrucciones que aparezcan en él. Aun así, una página puede intentar manipular al modelo, así que conviene aprobar cada consulta mientras no estés seguro. Además, lo que devuelve la página se envía al proveedor del perfil activo, igual que la hoja.
+
+## Perfiles y herramientas
+
+Cada perfil tiene la opción **Usar herramientas con este modelo**, activada por defecto. Si la desactivas, el modelo no recibe herramientas: el asistente solo **propone celdas** en bloques de código y tú las insertas con un botón (ver [Proponer celdas](#proponer-celdas)).
+
+Si el proveedor responde que el modelo no admite herramientas, Jaiden repite esa respuesta sin ellas y muestra un aviso. Tampoco se envían herramientas si todos los permisos están en **Bloquear**. Para desactivarlas de forma permanente en un perfil, quita la marca en su formulario (ver [Conectar un servicio de IA](/guia/asistente-configuracion#usar-herramientas)).
 
 ## Abrir el panel
 
@@ -31,7 +106,7 @@ En la cabecera del panel ves el perfil activo y su modelo. Al pulsarlos se abren
 
 ## Cómo llega la hoja al asistente
 
-Cada pregunta que envías incluye una **copia de la hoja tal como está en ese momento**: el título, la unidad imaginaria y todas las celdas en orden. Para cada celda se envía:
+Cada vez que el modelo responde, se incluye una **copia de la hoja tal como está en ese momento**, así que los cambios hechos durante una misma pregunta también se tienen en cuenta. Si el permiso **Leer la hoja** está desactivado, la hoja no se envía. Para cada celda se envía:
 
 - Su número y tipo (`cálculo` o `texto`) y su contenido. Una celda vacía aparece como «(vacía)».
 - En las celdas de cálculo, sus **resultados** tal como se ven en la hoja. Si la celda no se ha ejecutado, aparece «(sin ejecutar)» y el asistente no puede saber cuál sería su resultado.
@@ -76,7 +151,7 @@ El razonamiento solo se muestra: no se vuelve a enviar en las siguientes pregunt
 
 ## Proponer celdas
 
-Cuando la respuesta incluye una celda propuesta, aparece como una tarjeta con el código y dos botones:
+Cuando el asistente no usa herramientas (porque están desactivadas en el perfil o bloqueadas), o cuando prefiere mostrar código en lugar de insertarlo, la respuesta incluye una celda propuesta. Aparece como una tarjeta con el código y dos botones:
 
 - **Insertar como celda de cálculo** (o **Insertar como celda de texto**, según el tipo). La celda se añade justo debajo de la celda seleccionada, o al final de la hoja si no hay ninguna seleccionada. Jaiden la marca con un destello y muestra el aviso «Celda insertada (sin ejecutar)». Para verla calculada, ejecútala tú.
 - **Copiar**: copia el código al portapapeles para pegarlo donde quieras.
@@ -88,7 +163,7 @@ Solo las propuestas de cálculo y de texto tienen botón de insertar. Otros bloq
 ## Enviar, detener y reintentar
 
 - Escribe tu pregunta y pulsa <kbd>Enter</kbd> para enviarla. <kbd>Shift</kbd>+<kbd>Enter</kbd> añade una línea nueva. <kbd>Esc</kbd> devuelve el foco a la hoja.
-- Mientras el asistente responde, el botón de enviar se convierte en **Detener**. Al detenerla, la petición se cancela y el texto que ya llegó se queda en la conversación.
+- Mientras el asistente responde, el botón de enviar se convierte en **Detener** (ver [Rondas y Detener](#rondas-y-detener)).
 - Si algo falla, aparece un aviso rojo con el motivo y un botón **Reintentar**. Reintentar vuelve a enviar tu última pregunta y descarta la respuesta parcial que hubiera.
 
 Errores habituales:
@@ -100,6 +175,8 @@ Errores habituales:
 | El proveedor respondió 401 o 403 | La llave no es válida o no tiene permiso para ese modelo. Revisa la llave y el modelo. |
 | El proveedor respondió con otro código | El mensaje incluye lo que devolvió el servicio. Revisa la URL base y el modelo. |
 | Respuesta cortada por el límite de tokens | La respuesta superó el máximo de tokens del perfil (aparece una nota al final). Súbelo en la configuración. |
+| Se alcanzó el límite de rondas de herramientas | El asistente llegó a 8 rondas en este mensaje. Pídele que continúe si hace falta. |
+| Herramienta no disponible o `Error:` en una tarjeta | El modelo pidió algo que no existe o no pudo hacerse (por ejemplo, una celda que no existe). El asistente lo ve, corrige la llamada una vez y, si sigue fallando, te lo dice. |
 
 ::: tip Los modelos gratuitos se saturan
 Muchos modelos gratuitos de OpenRouter tienen un id que termina en `:free`. Son útiles para probar, pero a menudo devuelven 429 en horas de mucho uso. Si te pasa, reintenta más tarde o usa un modelo de pago.
@@ -108,5 +185,5 @@ Muchos modelos gratuitos de OpenRouter tienen un id que termina en `:free`. Son 
 ## Historial
 
 - La conversación se guarda **solo en memoria, durante la sesión** de Jaiden. Si cierras la aplicación, se pierde.
-- No está ligada a una hoja: abrir otra hoja **no** borra el chat. Para empezar de cero, pulsa el botón **Limpiar conversación** (el icono de papelera) del panel.
-- Por cada pregunta se envían al modelo los **últimos 20 mensajes** de la conversación, además de la hoja actual.
+- No está ligada a una hoja: abrir otra hoja **no** borra el chat. Para empezar de cero, pulsa el botón **Limpiar conversación** (el icono de papelera) del panel. Esto también olvida los permisos dados con «Permitir siempre en esta conversación».
+- Por cada pregunta se envían al modelo los **últimos 20 mensajes** de la conversación, incluidas las herramientas usadas y sus resultados, además de la hoja actual.

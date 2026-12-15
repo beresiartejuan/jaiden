@@ -16,7 +16,7 @@ const cards = [
   },
   {
     t: 'Asistente de IA',
-    d: 'El chat lateral que lee tu hoja y cómo conectarle un servicio de IA.',
+    d: 'El chat lateral que lee tu hoja, actúa sobre ella con tu permiso y cómo conectarle un servicio de IA.',
     l: '/guia/asistente',
     p: 'M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9zM19 15l.7 2.1 2.1.7-2.1.7L19 20.6l-.7-2.1-2.1-.7 2.1-.7z',
   },

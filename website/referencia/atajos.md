@@ -11,7 +11,8 @@ En macOS, <kbd>Ctrl</kbd> equivale a <kbd>⌘</kbd>.
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Guardar |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Guardar como |
 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | Exportar a PDF |
-| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Deshacer un cambio de la hoja (añadir, borrar, mover, duplicar celdas, texto, título). Dentro de una celda deshace la escritura de esa celda |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> | Muestra u oculta la [pantalla de inicio](/guia/inicio). Ir a Inicio no descarta la hoja |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Deshacer un cambio de la hoja (añadir, borrar, mover, duplicar celdas, texto, título, y los cambios hechos por el [asistente](/guia/asistente)). Dentro de una celda deshace la escritura de esa celda. En un campo de texto, como el mensaje del asistente, deshace el texto de ese campo |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> o <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Rehacer |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> | Ejecutar toda la hoja (reinicia el estado) |
 

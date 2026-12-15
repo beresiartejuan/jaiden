@@ -27,6 +27,7 @@ const DOCS_SIDEBAR = [
       { text: 'Gráficos', link: '/guia/graficos' },
       { text: 'Errores comunes', link: '/guia/errores-comunes' },
       { text: 'Hojas y exportación', link: '/guia/hojas-y-exportacion' },
+      { text: 'Pantalla de inicio', link: '/guia/inicio' },
       { text: 'Asistente de IA', link: '/guia/asistente' },
       { text: 'Conectar un servicio de IA', link: '/guia/asistente-configuracion' },
       { text: 'Ajustes', link: '/guia/ajustes' },

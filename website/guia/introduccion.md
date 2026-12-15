@@ -31,10 +31,11 @@ No inventa un lenguaje nuevo. Lo que escribes en una celda de cálculo son expre
 
 | Área | Qué incluye |
 | --- | --- |
-| Cálculo simbólico | Derivadas, integrales, límites, sumatorias, series de Taylor, ecuaciones y sistemas, factorización, matrices, transformada de Laplace, estadística básica. Ver [funciones](/referencia/funciones). |
+| Cálculo simbólico | Derivadas, integrales, límites, sumatorias, series de Taylor, ecuaciones y sistemas, factorización, matrices, transformada de Laplace, estadística básica. Ver [funciones](/referencia/funciones) o la chuleta de funciones en **Ayuda**. |
 | Gráficos | Varias curvas por gráfico, zoom y desplazamiento con re-muestreo en vivo, corte de líneas en discontinuidades, superficies 3D que giras con el ratón (`plot3d`), exportación a PNG. Ver [gráficos](/guia/graficos). |
 | Integración numérica | `nintegrate` con límites finitos o infinitos y estimación del error. |
-| Hojas | Formato `.jaiden`, abrir y guardar, importar y exportar Markdown, exportar a PDF. Ver [hojas y exportación](/guia/hojas-y-exportacion). |
+| Hojas | Formato `.jaiden`, abrir y guardar, importar y exportar Markdown, exportar a PDF, y una pantalla de inicio con hojas recientes, fijadas y grupos. Ver [hojas y exportación](/guia/hojas-y-exportacion) y [pantalla de inicio](/guia/inicio). |
+| Asistente de IA | Un chat que lee tu hoja y puede insertar, editar o ejecutar celdas, evaluar expresiones y consultar páginas web, cada cosa con los permisos que tú configuras. Usa tu propio servicio de IA. Ver [asistente](/guia/asistente). |
 | Configuración | Precisión decimal, rango de gráficos, tema, compresión de hojas, unidad imaginaria (`i` o `j`), límite de memoria y predeterminados para hojas nuevas. Ver [ajustes](/guia/ajustes). |
 
 ## Qué no es

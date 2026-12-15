@@ -122,7 +122,7 @@ Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la 
 
 ### Asistente de IA
 
-También está en **Ajustes**, al final del diálogo, en la sección **Asistente de IA**. Aquí eliges el servicio de IA que usa el [asistente](/guia/asistente), guardas sus perfiles y su llave de API. Es un ajuste de la **aplicación**: no se guarda en la hoja. Cómo configurarlo, paso a paso, está en [Conectar un servicio de IA](/guia/asistente-configuracion).
+También está en **Ajustes**, al final del diálogo, en la sección **Asistente de IA**. Aquí eliges el servicio de IA que usa el [asistente](/guia/asistente), guardas sus perfiles y su llave de API, y decides qué puede hacer con tu hoja (sección **Permisos**). Es un ajuste de la **aplicación**: no se guarda en la hoja. Cómo configurarlo, paso a paso, está en [Conectar un servicio de IA](/guia/asistente-configuracion).
 
 ## Archivos de configuración {#archivos-de-configuracion}
 
@@ -136,7 +136,7 @@ La configuración de la aplicación vive en la carpeta de configuración de Jaid
 
 Dentro hay varios archivos:
 
-- **`config.json`**: los ajustes de la aplicación (tema, compresión, límite de memoria, predeterminados para hojas nuevas y las hojas recientes).
+- **`config.json`**: los ajustes de la aplicación (tema, compresión, límite de memoria, predeterminados para hojas nuevas, y las hojas recientes, fijadas y grupos de la [pantalla de inicio](/guia/inicio)).
 - **`ai.json`**: los perfiles del asistente. No contiene llaves.
 - **`keys.json`**: solo existe si activas «Guardar en archivo local» para las llaves de IA. Ver [Conectar un servicio de IA](/guia/asistente-configuracion#seguridad-y-privacidad).
 

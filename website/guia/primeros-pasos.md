@@ -74,7 +74,7 @@ Calcula la integral gaussiana con límites infinitos. El resultado se muestra co
 
 ## 7. Guarda tu hoja
 
-Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compartirla como texto, **Exportar Markdown** en la barra superior; para un documento, **Ctrl+P** exporta a PDF. Todo está en [Hojas y exportación](/guia/hojas-y-exportacion).
+Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compartirla como texto, **Exportar Markdown** en la barra superior; para un documento, **Ctrl+P** exporta a PDF. Todo está en [Hojas y exportación](/guia/hojas-y-exportacion). La hoja guardada aparece después en la [pantalla de inicio](/guia/inicio) (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>), entre tus recientes.
 
 ## Atajos que conviene saber desde el principio
 
@@ -84,5 +84,9 @@ Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compart
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Ejecuta y se queda en la celda |
 | <kbd>Alt</kbd>+<kbd>Enter</kbd> | Ejecuta e inserta una celda debajo |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> | Ejecuta toda la hoja |
+
+::: tip ¿Te falta una función?
+Abre **Ayuda → Chuleta de funciones** en la barra superior. Tiene una tabla con ejemplos que puedes buscar; pulsa un ejemplo para copiarlo.
+:::
 
 La lista completa está en [Atajos de teclado](/referencia/atajos).

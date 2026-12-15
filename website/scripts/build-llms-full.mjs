@@ -26,6 +26,7 @@ const SOURCES = [
   'guia/graficos.md',
   'guia/errores-comunes.md',
   'guia/hojas-y-exportacion.md',
+  'guia/inicio.md',
   'guia/asistente.md',
   'guia/asistente-configuracion.md',
   'guia/ajustes.md',

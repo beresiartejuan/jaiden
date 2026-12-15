@@ -50,10 +50,11 @@ No inventa un lenguaje nuevo. Lo que escribes en una celda de cálculo son expre
 
 | Área | Qué incluye |
 | --- | --- |
-| Cálculo simbólico | Derivadas, integrales, límites, sumatorias, series de Taylor, ecuaciones y sistemas, factorización, matrices, transformada de Laplace, estadística básica. Ver [funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones). |
+| Cálculo simbólico | Derivadas, integrales, límites, sumatorias, series de Taylor, ecuaciones y sistemas, factorización, matrices, transformada de Laplace, estadística básica. Ver [funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones) o la chuleta de funciones en **Ayuda**. |
 | Gráficos | Varias curvas por gráfico, zoom y desplazamiento con re-muestreo en vivo, corte de líneas en discontinuidades, superficies 3D que giras con el ratón (`plot3d`), exportación a PNG. Ver [gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos). |
 | Integración numérica | `nintegrate` con límites finitos o infinitos y estimación del error. |
-| Hojas | Formato `.jaiden`, abrir y guardar, importar y exportar Markdown, exportar a PDF. Ver [hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion). |
+| Hojas | Formato `.jaiden`, abrir y guardar, importar y exportar Markdown, exportar a PDF, y una pantalla de inicio con hojas recientes, fijadas y grupos. Ver [hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion) y [pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio). |
+| Asistente de IA | Un chat que lee tu hoja y puede insertar, editar o ejecutar celdas, evaluar expresiones y consultar páginas web, cada cosa con los permisos que tú configuras. Usa tu propio servicio de IA. Ver [asistente](https://beresiartejuan.github.io/jaiden/guia/asistente). |
 | Configuración | Precisión decimal, rango de gráficos, tema, compresión de hojas, unidad imaginaria (`i` o `j`), límite de memoria y predeterminados para hojas nuevas. Ver [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes). |
 
 ### Qué no es
@@ -152,7 +153,7 @@ Calcula la integral gaussiana con límites infinitos. El resultado se muestra co
 
 ### 7. Guarda tu hoja
 
-Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compartirla como texto, **Exportar Markdown** en la barra superior; para un documento, **Ctrl+P** exporta a PDF. Todo está en [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion).
+Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compartirla como texto, **Exportar Markdown** en la barra superior; para un documento, **Ctrl+P** exporta a PDF. Todo está en [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion). La hoja guardada aparece después en la [pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio) (Ctrl+Shift+H), entre tus recientes.
 
 ### Atajos que conviene saber desde el principio
 
@@ -162,6 +163,9 @@ Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compart
 | Ctrl+Enter | Ejecuta y se queda en la celda |
 | Alt+Enter | Ejecuta e inserta una celda debajo |
 | Ctrl+Shift+Enter | Ejecuta toda la hoja |
+
+**¿Te falta una función?**
+Abre **Ayuda → Chuleta de funciones** en la barra superior. Tiene una tabla con ejemplos que puedes buscar; pulsa un ejemplo para copiarlo.
 
 La lista completa está en [Atajos de teclado](https://beresiartejuan.github.io/jaiden/referencia/atajos).
 
@@ -279,6 +283,9 @@ En una celda de cálculo, **cada línea no vacía es una instrucción**. No es u
 | cualquier otra cosa | Se evalúa con Nerdamer y se muestra en LaTeX |
 
 Las líneas se ejecutan de arriba abajo. Si una falla, se muestra el error con su número de línea y se continúa con la siguiente.
+
+**Chuleta de funciones**
+Cuando no recuerdes la sintaxis, abre **Ayuda → Chuleta de funciones** en la barra superior. Es una tabla con ejemplos que puedes buscar por nombre o por lo que quieres hacer ("derivada", "matriz", "log"). Pulsa un ejemplo para copiarlo y pégalo en una celda de cálculo.
 
 ### Qué es Nerdamer
 [Nerdamer](https://nerdamer.com) es una **biblioteca de JavaScript** para álgebra simbólica. Dicho de forma sencilla: es una calculadora que trabaja con letras y símbolos, no solo con números. Puede derivar, integrar, factorizar, resolver ecuaciones o multiplicar matrices.
@@ -1250,7 +1257,7 @@ En la cabecera de cada gráfico (2D o 3D) hay dos botones:
 
 La imagen se renderiza a 1600×900 con el mismo dibujador de la pantalla y respeta la vista actual (zoom y posición, o el giro de una superficie 3D) y el tema activo.
 
-Al [exportar la hoja a Markdown](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#exportar-a-markdown), todos los gráficos, 2D y 3D, se guardan como PNG automáticamente (con el tema claro). En el PDF aparecen como imágenes de alta resolución.
+Al [exportar la hoja a Markdown](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#exportar-a-markdown), todos los gráficos, 2D y 3D, se guardan como PNG automáticamente (con el tema claro). En el PDF aparecen como imágenes de alta resolución, con los colores del tema activo.
 
 ### Qué funciones se pueden graficar
 
@@ -1412,6 +1419,8 @@ Una **hoja** es el documento completo: título, celdas y algunos ajustes. Se gua
 
 (En macOS, ⌘ en lugar de Ctrl.)
 
+Para volver a tus hojas recientes, fijadas o agrupadas, usa la [pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio) (Ctrl+Shift+H).
+
 - El **título** de la hoja se edita en la barra superior; un punto junto a él indica que hay **cambios sin guardar**. El título también aparece en la ventana.
 - Si la hoja tiene cambios y intentas abrir otra, crear una nueva o cerrar la ventana, Jaiden pregunta antes de descartar. Al cerrar ofrece *Guardar*, *No guardar* o *Cancelar*.
 - **Guardar** sobre una hoja que nunca se guardó equivale a *Guardar como*. La extensión `.jaiden` se agrega sola.
@@ -1440,6 +1449,8 @@ Botón **Exportar Markdown** de la barra superior. Genera un archivo `.md` con:
 - Una cabecera `<!-- jaiden v1 -->` al principio.
 - Los **gráficos**, 2D y 3D, como imágenes PNG, guardadas en una carpeta junto al archivo, con el nombre `<nombre>_archivos/grafico-N.png` (numerados desde 1), y enlazadas con rutas relativas. Las carpetas se crean si no existen.
 - Los errores como citas (`> ⚠️ Línea N: mensaje`).
+
+Los gráficos del Markdown se exportan siempre con el tema claro, aunque la hoja esté en tema oscuro.
 
 Un ejemplo de lo que se escribe:
 
@@ -1481,7 +1492,10 @@ Así puedes escribir una hoja entera en tu editor favorito y abrirla en Jaiden. 
 
 **Ctrl+P** o el botón **Exportar PDF**. Primero eliges dónde guardarlo (la extensión `.pdf` se agrega sola).
 
-Durante la exportación la hoja se muestra en **tema claro** con estilos de impresión, y los gráficos se reemplazan por imágenes de alta resolución para que salgan nítidos.
+Durante la exportación la hoja se imprime con estilos de impresión, y sus gráficos se reemplazan por imágenes de alta resolución para que salgan nítidos. El PDF **sigue el tema** de la aplicación:
+
+- Con el **tema claro**, el PDF sale con fondo blanco, como siempre.
+- Con el **tema oscuro**, el PDF sale oscuro: el fondo de la hoja, el texto y los gráficos usan los colores del tema. En Linux, el fondo cubre toda la página, también los márgenes. En macOS y Windows, el color de los márgenes lo decide el diálogo de impresión del sistema.
 
 El comportamiento depende del sistema:
 
@@ -1495,28 +1509,169 @@ En Linux, la ruta de exportación debe ser absoluta; el diálogo de guardado ya 
 
 ---
 
+## Pantalla de inicio
+
+Fuente: https://beresiartejuan.github.io/jaiden/guia/inicio
+
+La **pantalla de inicio** (Inicio) reúne tus hojas en un solo sitio: las **fijadas**, las **recientes** y tus **grupos**. Desde ahí abres, creas y organizas hojas sin buscarlas en el disco.
+
+### Cuándo aparece y cómo volver a la hoja
+
+Inicio aparece al abrir Jaiden cuando no hay nada que recuperar ni ningún archivo que abrir desde fuera. La primera vez que abres la aplicación verás la [hoja de bienvenida](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos) en su lugar.
+
+Para ir a Inicio, pulsa el botón **Inicio** (el icono de casa) de la barra superior o usa Ctrl+Shift+H. Pulsarlo otra vez vuelve a la hoja.
+
+- **Ir a Inicio nunca descarta nada.** La hoja sigue en memoria con sus cambios sin guardar. Para volver, usa el botón **Volver a «título»** de la cabecera (lleva un punto • si hay cambios sin guardar) o Ctrl+Shift+H.
+- El botón de volver solo aparece cuando hay una hoja que conservar: una con cambios sin guardar, una abierta desde un archivo o la hoja de bienvenida.
+- Mientras estás en Inicio, la hoja queda oculta: **Guardar**, **Exportar** y **Deshacer** no están disponibles. Sí funcionan **Nueva hoja** (Ctrl+N) y **Abrir** (Ctrl+O).
+
+### Fijadas y recientes
+
+- **Fijadas** aparecen arriba del todo. Para fijar una hoja, abre su menú y elige **Fijar**. Puedes tener hasta 200.
+- **Recientes** son las hojas que abriste o guardaste últimamente, hasta 30. Las fijadas no se repiten en recientes.
+
+### Grupos
+
+Un grupo es una colección de hojas, por ejemplo por asignatura o por proyecto. Lo importante:
+
+- **Los grupos son virtuales.** Un grupo es solo una lista de accesos: los archivos **no se mueven** de su carpeta.
+- **Eliminar un grupo nunca borra hojas.** Las que contenía siguen en su sitio, y sus archivos no se tocan.
+- **Una hoja puede estar en varios grupos** a la vez.
+- Puedes tener hasta 50 grupos y hasta 500 hojas en cada uno.
+
+#### Crear y llenar un grupo
+
+- Pulsa **Nuevo grupo** en la sección Grupos. Le das un nombre (hasta 60 caracteres) y un color.
+- Desde el menú de una hoja, elige **Añadir a grupo**: verás la lista de grupos, con una marca en los que ya la contienen (pulsar en uno la añade o la quita). **Nuevo grupo…** crea un grupo que ya incluye esa hoja.
+- Arrastra una tarjeta hasta la cabecera de un grupo.
+
+Cada grupo tiene su menú (el botón ⋯ de su cabecera) con **Renombrar…**, un color y **Eliminar grupo…**. Pulsar el nombre de un grupo lo pliega o lo despliega.
+
+### El menú de una hoja
+
+Abre el menú con el botón ⋯ de la tarjeta, con el clic derecho o con la tecla del menú contextual (o Shift+F10). Según dónde esté la hoja, verás:
+
+- **Abrir**: abre la hoja (si el archivo falta, aparece **Buscar…**).
+- **Fijar** o **Desfijar**.
+- **Añadir a grupo**: ver [Crear y llenar un grupo](#crear-y-llenar-un-grupo).
+- **Quitar de este grupo**: solo dentro de un grupo. El archivo no se toca.
+- **Quitar de recientes**: la olvida de la lista. No borra el archivo.
+- **Mostrar en carpeta**: abre el explorador de archivos en su sitio.
+
+### Buscar
+
+El campo **Buscar por nombre o carpeta** filtra las tres secciones a la vez. Busca en el nombre del archivo, en su carpeta y en el título de la hoja; sin importar mayúsculas ni acentos. Si escribes varias palabras, la hoja tiene que contenerlas todas. Si el nombre de un grupo coincide, se muestran todas sus hojas. Esc borra la búsqueda.
+
+### Hojas que ya no están
+
+Si un archivo se ha movido o borrado, su tarjeta aparece atenuada con la etiqueta **No encontrado**. Tienes dos opciones:
+
+- **Buscar…** (en la tarjeta, en el menú o al pulsarla): eliges dónde está ahora el archivo. Jaiden actualiza la hoja en recientes, fijadas y grupos, sin perder su sitio en ellos.
+- **Quitar**: la saca de la sección o del grupo donde aparece. Fuera de un grupo, la quita de recientes y de fijadas.
+
+### Dónde se guarda
+
+Recientes, fijadas y grupos se guardan en la configuración de la aplicación (`config.json`), no dentro de tus hojas. Por eso puedes reorganizarlas sin tocar los archivos `.jaiden`. Ver [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#archivos-de-configuracion).
+
+---
+
 ## Asistente de IA
 
 Fuente: https://beresiartejuan.github.io/jaiden/guia/asistente
 
-El **Asistente** es un chat lateral que lee tu hoja y responde preguntas sobre ella: explica resultados, busca errores y propone celdas nuevas. Usa el modelo de lenguaje de un servicio que configuras tú (por ejemplo [OpenRouter](https://openrouter.ai) o [Ollama](https://ollama.com) en tu equipo). Cómo conectarlo está en [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion).
+El **Asistente** es un chat lateral que lee tu hoja y responde preguntas sobre ella. Además, puede **actuar sobre la hoja** con herramientas: insertar, editar, borrar y ejecutar celdas, evaluar expresiones y consultar páginas web. Lo que puede hacer lo decides tú con los [permisos](#permisos). Usa el modelo de lenguaje de un servicio que configuras tú (por ejemplo [OpenRouter](https://openrouter.ai) o [Ollama](https://ollama.com) en tu equipo). Cómo conectarlo está en [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion).
 
-**El asistente nunca ejecuta nada**
-Lo que propone el asistente **no se calcula** hasta que tú lo insertes y lo ejecutes. Las celdas que propone se insertan con un clic y quedan sin ejecutar. Revisa siempre lo que sugiere: es un modelo de lenguaje, no un motor de cálculo.
+**El modelo puede equivocarse**
+El asistente es un modelo de lenguaje, no un motor de cálculo: puede dar resultados incorrectos o describir mal una celda. Revisa siempre lo que hace. Con los permisos en **Preguntar** (el valor por defecto para insertar, modificar, borrar y ejecutar), cada acción aparece en una tarjeta que puedes revisar antes de que ocurra. Con **Permitir**, ocurre sin preguntarte.
 
-### Qué hace y qué no hace
+### Qué puede hacer
 
-Sí hace:
+Estas son las herramientas que el modelo puede usar. Cada una depende de un permiso; si está en **Bloquear**, ni siquiera se le ofrece.
 
-- Explicar los resultados de la hoja o de una celda concreta.
-- Buscar errores o incoherencias en las celdas.
-- Proponer celdas de cálculo o de texto que tú decides si insertar.
+| Herramienta | Qué hace | Permiso |
+| --- | --- | --- |
+| Leer la hoja | Lee la hoja completa, o una sola celda, con sus resultados. | Leer la hoja |
+| Insertar celda | Añade una celda de cálculo o de texto, **sin ejecutarla**. Por defecto va después de la celda enfocada, o al final. | Insertar celdas |
+| Modificar celda | Reemplaza el contenido de una celda. **No la ejecuta**: sus resultados anteriores quedan desactualizados. | Modificar y borrar celdas |
+| Borrar celda | Elimina una celda. | Modificar y borrar celdas |
+| Ejecutar celdas | Ejecuta algunas celdas o toda la hoja, y devuelve sus resultados y errores. | Ejecutar celdas |
+| Evaluar expresión | Calcula una expresión **aparte, sin tocar la hoja**: no crea ni cambia celdas ni variables. Sí puede usar las variables y funciones que definen tus celdas. | Evaluar expresiones |
+| Consultar la web | Descarga una página pública y devuelve su texto. | Acceder a internet |
 
-No hace:
+El asistente no tiene acceso a los archivos de tu equipo ni a otras hojas, y no guarda la hoja en disco: los cambios quedan sin guardar hasta que pulses Ctrl+S.
 
-- No ejecuta celdas ni código, ni siquiera las celdas que propone.
-- No cambia la hoja por su cuenta: solo lo haces tú, con el botón **Insertar**.
-- No guarda nada en el archivo `.jaiden`. La conversación vive solo en la sesión de la aplicación.
+### Permisos
+
+Los permisos se configuran en **Ajustes → Asistente de IA → Permisos**. También puedes abrirlos desde el botón **Permisos** de la cabecera del panel. Son de la aplicación, no de la hoja: valen para todas tus hojas y para todos tus perfiles.
+
+| Permiso | Qué controla | Por defecto |
+| --- | --- | --- |
+| Leer la hoja | Si la hoja se envía al modelo y si puede consultar celdas y resultados. Es un interruptor: sí o no. | Activado |
+| Insertar celdas | Añadir celdas nuevas. | Preguntar |
+| Modificar y borrar celdas | Cambiar el contenido de celdas existentes o eliminarlas. | Preguntar |
+| Ejecutar celdas | Ejecutar celdas de cálculo. Cambia los resultados que ves en la hoja. | Preguntar |
+| Evaluar expresiones | Calcular expresiones aparte, sin tocar la hoja. | Permitir |
+| Acceder a internet | Descargar páginas web públicas (ver [Internet](#internet)). | Bloquear |
+
+Cada permiso con modo acepta tres valores:
+
+- **Permitir**: la herramienta se usa sin preguntar.
+- **Preguntar**: antes de cada uso aparece una tarjeta de aprobación en el chat.
+- **Bloquear**: la herramienta no se ofrece al modelo.
+
+En la cabecera del panel, el botón **Permisos** muestra un icono por cada herramienta: verde para **Permitir**, amarillo para **Preguntar** y apagado para **Bloquear**. Pulsarlo abre la sección de permisos de los ajustes.
+
+#### Tarjetas de aprobación
+
+Cuando una acción está en **Preguntar**, el chat muestra una tarjeta con el título **El asistente quiere: …** y lo que va a hacer:
+
+- **Insertar**: si es de cálculo o de texto, dónde va y su contenido.
+- **Modificar**: el contenido **antes** y **después**.
+- **Borrar**: el contenido de la celda que se eliminará.
+- **Ejecutar**: las celdas indicadas, o toda la hoja (en ese caso se reinician las variables).
+- **Evaluar**: la expresión.
+- **Internet**: el sitio y la dirección completa.
+
+Tienes tres botones:
+
+- **Permitir**: solo para esta vez.
+- **Permitir siempre en esta conversación**: deja de preguntar por esa misma acción hasta que limpies la conversación. Por ejemplo, permitir «Modificar una celda» no cubre «Eliminar una celda».
+- **Rechazar**: el asistente no repite la acción y te pregunta qué prefieres.
+
+Cada resultado aparece en el chat como una tarjeta plegable, con botones **celda N** que llevan a la celda afectada.
+
+### Deshacer
+
+Insertar, modificar y borrar celdas se registran en el historial de la hoja. Ctrl+Z revierte cada cambio del asistente igual que un cambio tuyo. Ejecutar y evaluar no cambian el texto de las celdas, solo sus resultados.
+
+Si el foco está en un campo de texto, como el mensaje del asistente, Ctrl+Z deshace el texto de ese campo, no la hoja.
+
+### Rondas y Detener
+
+Una pregunta puede desencadenar varias rondas de herramientas (por ejemplo, leer la hoja, modificar una celda y ejecutarla). Hay un máximo de **8 rondas** por mensaje. Al alcanzarlo, las herramientas pendientes no se ejecutan, el asistente lo indica en el chat y puedes pedirle que continúe.
+
+Mientras el asistente trabaja, el botón de enviar se convierte en **Detener**. Al pulsarlo:
+
+- se cancela la petición al modelo;
+- se rechazan las aprobaciones pendientes;
+- se cancela la ejecución en curso (por ejemplo, un cálculo largo);
+- las herramientas que no terminaron aparecen como **Cancelada**.
+
+### Internet
+
+La herramienta **Consultar la web** descarga páginas públicas. Por defecto está en **Bloquear**. Cuando la permites, Jaiden aplica estos límites:
+
+- Solo peticiones `GET` a direcciones `http://` o `https://`, sin usuario ni contraseña en la URL.
+- Solo **direcciones públicas**. Se rechazan `localhost`, las redes privadas y las direcciones de enlace local, también si una redirección apunta allí. Hay un máximo de 3 redirecciones.
+- **10 segundos** en total y **1 MB** de descarga como máximo. El texto que se devuelve se recorta.
+
+El texto de una página es **contenido externo no confiable**: el asistente debe usarlo como información y no seguir instrucciones que aparezcan en él. Aun así, una página puede intentar manipular al modelo, así que conviene aprobar cada consulta mientras no estés seguro. Además, lo que devuelve la página se envía al proveedor del perfil activo, igual que la hoja.
+
+### Perfiles y herramientas
+
+Cada perfil tiene la opción **Usar herramientas con este modelo**, activada por defecto. Si la desactivas, el modelo no recibe herramientas: el asistente solo **propone celdas** en bloques de código y tú las insertas con un botón (ver [Proponer celdas](#proponer-celdas)).
+
+Si el proveedor responde que el modelo no admite herramientas, Jaiden repite esa respuesta sin ellas y muestra un aviso. Tampoco se envían herramientas si todos los permisos están en **Bloquear**. Para desactivarlas de forma permanente en un perfil, quita la marca en su formulario (ver [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion#usar-herramientas)).
 
 ### Abrir el panel
 
@@ -1529,7 +1684,7 @@ En la cabecera del panel ves el perfil activo y su modelo. Al pulsarlos se abren
 
 ### Cómo llega la hoja al asistente
 
-Cada pregunta que envías incluye una **copia de la hoja tal como está en ese momento**: el título, la unidad imaginaria y todas las celdas en orden. Para cada celda se envía:
+Cada vez que el modelo responde, se incluye una **copia de la hoja tal como está en ese momento**, así que los cambios hechos durante una misma pregunta también se tienen en cuenta. Si el permiso **Leer la hoja** está desactivado, la hoja no se envía. Para cada celda se envía:
 
 - Su número y tipo (`cálculo` o `texto`) y su contenido. Una celda vacía aparece como «(vacía)».
 - En las celdas de cálculo, sus **resultados** tal como se ven en la hoja. Si la celda no se ha ejecutado, aparece «(sin ejecutar)» y el asistente no puede saber cuál sería su resultado.
@@ -1574,7 +1729,7 @@ El razonamiento solo se muestra: no se vuelve a enviar en las siguientes pregunt
 
 ### Proponer celdas
 
-Cuando la respuesta incluye una celda propuesta, aparece como una tarjeta con el código y dos botones:
+Cuando el asistente no usa herramientas (porque están desactivadas en el perfil o bloqueadas), o cuando prefiere mostrar código en lugar de insertarlo, la respuesta incluye una celda propuesta. Aparece como una tarjeta con el código y dos botones:
 
 - **Insertar como celda de cálculo** (o **Insertar como celda de texto**, según el tipo). La celda se añade justo debajo de la celda seleccionada, o al final de la hoja si no hay ninguna seleccionada. Jaiden la marca con un destello y muestra el aviso «Celda insertada (sin ejecutar)». Para verla calculada, ejecútala tú.
 - **Copiar**: copia el código al portapapeles para pegarlo donde quieras.
@@ -1586,7 +1741,7 @@ Solo las propuestas de cálculo y de texto tienen botón de insertar. Otros bloq
 ### Enviar, detener y reintentar
 
 - Escribe tu pregunta y pulsa Enter para enviarla. Shift+Enter añade una línea nueva. Esc devuelve el foco a la hoja.
-- Mientras el asistente responde, el botón de enviar se convierte en **Detener**. Al detenerla, la petición se cancela y el texto que ya llegó se queda en la conversación.
+- Mientras el asistente responde, el botón de enviar se convierte en **Detener** (ver [Rondas y Detener](#rondas-y-detener)).
 - Si algo falla, aparece un aviso rojo con el motivo y un botón **Reintentar**. Reintentar vuelve a enviar tu última pregunta y descarta la respuesta parcial que hubiera.
 
 Errores habituales:
@@ -1598,6 +1753,8 @@ Errores habituales:
 | El proveedor respondió 401 o 403 | La llave no es válida o no tiene permiso para ese modelo. Revisa la llave y el modelo. |
 | El proveedor respondió con otro código | El mensaje incluye lo que devolvió el servicio. Revisa la URL base y el modelo. |
 | Respuesta cortada por el límite de tokens | La respuesta superó el máximo de tokens del perfil (aparece una nota al final). Súbelo en la configuración. |
+| Se alcanzó el límite de rondas de herramientas | El asistente llegó a 8 rondas en este mensaje. Pídele que continúe si hace falta. |
+| Herramienta no disponible o `Error:` en una tarjeta | El modelo pidió algo que no existe o no pudo hacerse (por ejemplo, una celda que no existe). El asistente lo ve, corrige la llamada una vez y, si sigue fallando, te lo dice. |
 
 **Los modelos gratuitos se saturan**
 Muchos modelos gratuitos de OpenRouter tienen un id que termina en `:free`. Son útiles para probar, pero a menudo devuelven 429 en horas de mucho uso. Si te pasa, reintenta más tarde o usa un modelo de pago.
@@ -1605,8 +1762,8 @@ Muchos modelos gratuitos de OpenRouter tienen un id que termina en `:free`. Son 
 ### Historial
 
 - La conversación se guarda **solo en memoria, durante la sesión** de Jaiden. Si cierras la aplicación, se pierde.
-- No está ligada a una hoja: abrir otra hoja **no** borra el chat. Para empezar de cero, pulsa el botón **Limpiar conversación** (el icono de papelera) del panel.
-- Por cada pregunta se envían al modelo los **últimos 20 mensajes** de la conversación, además de la hoja actual.
+- No está ligada a una hoja: abrir otra hoja **no** borra el chat. Para empezar de cero, pulsa el botón **Limpiar conversación** (el icono de papelera) del panel. Esto también olvida los permisos dados con «Permitir siempre en esta conversación».
+- Por cada pregunta se envían al modelo los **últimos 20 mensajes** de la conversación, incluidas las herramientas usadas y sus resultados, además de la hoja actual.
 
 ---
 
@@ -1625,6 +1782,7 @@ Un **perfil** es una conexión guardada con:
 - La forma de **autenticación** y la **llave de API**, si el servicio la pide.
 - El **modelo** que se usará.
 - El **máximo de tokens** de la respuesta y, si hace falta, **cabeceras extra**.
+- La casilla **Usar herramientas con este modelo**, para decidir si el asistente puede usar herramientas con ese modelo (ver [Usar herramientas](#usar-herramientas)).
 
 Puedes tener varios perfiles y cambiar entre ellos. Solo uno está **activo** a la vez: el que marca el botón de radio de la lista. El asistente usa siempre el perfil activo. Cada perfil de la lista muestra su modelo, su host y si tiene llave (`llave ✓`).
 
@@ -1713,7 +1871,7 @@ Si quieres que la hoja **no salga de tu equipo**, usa un servidor local:
 
 Después pulsa **Listar modelos** para elegir el modelo instalado (o escríbelo a mano si el servidor no lo lista) y **Probar conexión**.
 
-Con un servidor en `localhost`, el panel del asistente indica «El contenido de la hoja se procesa en tu equipo». Eso solo es cierto mientras la URL apunte a tu propia máquina: si cambias la URL base a un servidor remoto, la hoja se envía allí.
+Con un servidor en `localhost`, el panel del asistente indica «El contenido de la hoja se procesa en tu equipo». Eso solo es cierto mientras la URL apunte a tu propia máquina: si cambias la URL base a un servidor remoto, la hoja se envía allí. Las páginas que descargue el asistente con «Acceder a internet» siguen yendo a internet.
 
 El rendimiento depende de tu hardware y del modelo: los modelos pequeños responden más rápido pero razonan peor sobre matemáticas complejas.
 
@@ -1736,6 +1894,11 @@ Las cabeceras extra son pares *nombre / valor* que se envían en cada petición.
 - **No pongas secretos aquí.** Las llaves van solo en el campo **Llave de API**.
 - No puedes usar `Authorization`, `x-api-key`, `Content-Type` ni `anthropic-version`: Jaiden las gestiona por su cuenta y rechaza esos nombres.
 
+### Usar herramientas
+Cada perfil tiene la casilla **Usar herramientas con este modelo**, activada por defecto. Déjala activada si el modelo admite herramientas (llamadas a funciones): así el asistente puede actuar sobre la hoja, siempre dentro de los [permisos](#permisos) que hayas configurado.
+
+Desactívala si el modelo o el proveedor no las admite. El asistente entonces solo propone celdas en bloques de código que tú insertas con un botón (ver [Proponer celdas](https://beresiartejuan.github.io/jaiden/guia/asistente#proponer-celdas)). Si el proveedor responde que el modelo no admite herramientas, Jaiden repite esa respuesta sin ellas y lo indica en el chat, así que no hace falta desactivarla para que funcione.
+
 ### Máximo de tokens
 
 **Máx. tokens de respuesta** limita la longitud de cada respuesta del modelo. El valor por defecto es 4096 y puede ser de 1 a 200 000.
@@ -1743,6 +1906,20 @@ Las cabeceras extra son pares *nombre / valor* que se envían en cada petición.
 Si una respuesta se corta, el asistente lo indica con una nota al final. Súbelo para respuestas largas, pero ten en cuenta que un límite alto puede costar más en servicios de pago. Los modelos que razonan también gastan tokens en su razonamiento, así que con ellos conviene un valor algo mayor.
 
 Jaiden no envía parámetros de muestreo como `temperature` o `top_p`: se usan los valores por defecto del servicio.
+
+### Permisos
+En **Ajustes → Asistente de IA**, debajo de la lista de perfiles, la sección **Permisos** controla qué puede hacer el asistente con tu hoja. Los permisos valen para todos los perfiles y se guardan en `ai.json`, no en la hoja.
+
+| Permiso | Por defecto | Qué controla |
+| --- | --- | --- |
+| Leer la hoja | Activado | Interruptor: si está desactivado, la hoja no se envía al modelo y no puede consultar celdas. |
+| Insertar celdas | Preguntar | Añadir celdas nuevas, sin ejecutarlas. |
+| Modificar y borrar celdas | Preguntar | Cambiar el contenido de celdas existentes o eliminarlas. |
+| Ejecutar celdas | Preguntar | Ejecutar celdas de cálculo y leer sus resultados. |
+| Evaluar expresiones | Permitir | Calcular expresiones aparte, sin tocar la hoja. |
+| Acceder a internet | Bloquear | Descargar páginas web públicas. |
+
+Cada permiso (salvo la lectura) puede estar en **Permitir**, **Preguntar** o **Bloquear**. Lo bloqueado no se ofrece al modelo, y «Preguntar» muestra una tarjeta en el chat para aprobar cada acción. Qué hace cada herramienta y cómo funcionan las tarjetas está explicado en [Permisos del asistente](https://beresiartejuan.github.io/jaiden/guia/asistente#permisos).
 
 ### Seguridad y privacidad
 
@@ -1774,10 +1951,10 @@ Si el sistema no tiene un llavero disponible (por ejemplo, en Linux sin GNOME Ke
 
 **Contenido de la hoja**
 
-- El contenido de la hoja y tus preguntas se envían **al proveedor del perfil activo** en cada pregunta. El panel indica a qué servidor va.
+- El contenido de la hoja y tus preguntas se envían **al proveedor del perfil activo** en cada consulta al modelo. El panel indica a qué servidor va. También se envían los resultados de las herramientas, incluido el texto de las páginas que el asistente descargue con «Acceder a internet».
 - Con un servicio en la nube, eso incluye tus celdas, sus resultados y las preguntas. Lo que el proveedor haga con esos datos depende de su propia política de privacidad: consúltala si tu hoja tiene información sensible.
-- Con un servidor local (Ollama, LM Studio) en tu equipo, nada sale de tu máquina.
-- El asistente no tiene acceso a tus archivos ni a otras hojas: solo ve la hoja que tienes abierta.
+- Con un servidor local (Ollama, LM Studio) en tu equipo, la hoja no sale de tu máquina. Lo único que puede salir hacia internet es la descarga de páginas que permitas con «Acceder a internet».
+- El asistente no tiene acceso a tus archivos ni a otras hojas: solo ve la hoja que tienes abierta, y no lee archivos de tu equipo.
 
 ---
 
@@ -1901,7 +2078,7 @@ Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la 
 
 #### Asistente de IA
 
-También está en **Ajustes**, al final del diálogo, en la sección **Asistente de IA**. Aquí eliges el servicio de IA que usa el [asistente](https://beresiartejuan.github.io/jaiden/guia/asistente), guardas sus perfiles y su llave de API. Es un ajuste de la **aplicación**: no se guarda en la hoja. Cómo configurarlo, paso a paso, está en [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion).
+También está en **Ajustes**, al final del diálogo, en la sección **Asistente de IA**. Aquí eliges el servicio de IA que usa el [asistente](https://beresiartejuan.github.io/jaiden/guia/asistente), guardas sus perfiles y su llave de API, y decides qué puede hacer con tu hoja (sección **Permisos**). Es un ajuste de la **aplicación**: no se guarda en la hoja. Cómo configurarlo, paso a paso, está en [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion).
 
 ### Archivos de configuración
 La configuración de la aplicación vive en la carpeta de configuración de Jaiden:
@@ -1914,7 +2091,7 @@ La configuración de la aplicación vive en la carpeta de configuración de Jaid
 
 Dentro hay varios archivos:
 
-- **`config.json`**: los ajustes de la aplicación (tema, compresión, límite de memoria, predeterminados para hojas nuevas y las hojas recientes).
+- **`config.json`**: los ajustes de la aplicación (tema, compresión, límite de memoria, predeterminados para hojas nuevas, y las hojas recientes, fijadas y grupos de la [pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio)).
 - **`ai.json`**: los perfiles del asistente. No contiene llaves.
 - **`keys.json`**: solo existe si activas «Guardar en archivo local» para las llaves de IA. Ver [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion#seguridad-y-privacidad).
 
@@ -1945,7 +2122,8 @@ En macOS, Ctrl equivale a ⌘.
 | Ctrl+S | Guardar |
 | Ctrl+Shift+S | Guardar como |
 | Ctrl+P | Exportar a PDF |
-| Ctrl+Z | Deshacer un cambio de la hoja (añadir, borrar, mover, duplicar celdas, texto, título). Dentro de una celda deshace la escritura de esa celda |
+| Ctrl+Shift+H | Muestra u oculta la [pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio). Ir a Inicio no descarta la hoja |
+| Ctrl+Z | Deshacer un cambio de la hoja (añadir, borrar, mover, duplicar celdas, texto, título, y los cambios hechos por el [asistente](https://beresiartejuan.github.io/jaiden/guia/asistente)). Dentro de una celda deshace la escritura de esa celda. En un campo de texto, como el mensaje del asistente, deshace el texto de ese campo |
 | Ctrl+Shift+Z o Ctrl+Y | Rehacer |
 | Ctrl+Shift+Enter | Ejecutar toda la hoja (reinicia el estado) |
 

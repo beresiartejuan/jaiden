@@ -138,7 +138,7 @@ En la cabecera de cada gráfico (2D o 3D) hay dos botones:
 
 La imagen se renderiza a 1600×900 con el mismo dibujador de la pantalla y respeta la vista actual (zoom y posición, o el giro de una superficie 3D) y el tema activo.
 
-Al [exportar la hoja a Markdown](/guia/hojas-y-exportacion#exportar-a-markdown), todos los gráficos, 2D y 3D, se guardan como PNG automáticamente (con el tema claro). En el PDF aparecen como imágenes de alta resolución.
+Al [exportar la hoja a Markdown](/guia/hojas-y-exportacion#exportar-a-markdown), todos los gráficos, 2D y 3D, se guardan como PNG automáticamente (con el tema claro). En el PDF aparecen como imágenes de alta resolución, con los colores del tema activo.
 
 ## Qué funciones se pueden graficar
 

@@ -13,6 +13,8 @@ Una **hoja** es el documento completo: título, celdas y algunos ajustes. Se gua
 
 (En macOS, <kbd>⌘</kbd> en lugar de <kbd>Ctrl</kbd>.)
 
+Para volver a tus hojas recientes, fijadas o agrupadas, usa la [pantalla de inicio](/guia/inicio) (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>).
+
 - El **título** de la hoja se edita en la barra superior; un punto junto a él indica que hay **cambios sin guardar**. El título también aparece en la ventana.
 - Si la hoja tiene cambios y intentas abrir otra, crear una nueva o cerrar la ventana, Jaiden pregunta antes de descartar. Al cerrar ofrece *Guardar*, *No guardar* o *Cancelar*.
 - **Guardar** sobre una hoja que nunca se guardó equivale a *Guardar como*. La extensión `.jaiden` se agrega sola.
@@ -44,6 +46,8 @@ Botón **Exportar Markdown** de la barra superior. Genera un archivo `.md` con:
 - Una cabecera `<!-- jaiden v1 -->` al principio.
 - Los **gráficos**, 2D y 3D, como imágenes PNG, guardadas en una carpeta junto al archivo, con el nombre `<nombre>_archivos/grafico-N.png` (numerados desde 1), y enlazadas con rutas relativas. Las carpetas se crean si no existen.
 - Los errores como citas (`> ⚠️ Línea N: mensaje`).
+
+Los gráficos del Markdown se exportan siempre con el tema claro, aunque la hoja esté en tema oscuro.
 
 Un ejemplo de lo que se escribe:
 
@@ -86,7 +90,10 @@ Así puedes escribir una hoja entera en tu editor favorito y abrirla en Jaiden. 
 
 **Ctrl+P** o el botón **Exportar PDF**. Primero eliges dónde guardarlo (la extensión `.pdf` se agrega sola).
 
-Durante la exportación la hoja se muestra en **tema claro** con estilos de impresión, y los gráficos se reemplazan por imágenes de alta resolución para que salgan nítidos.
+Durante la exportación la hoja se imprime con estilos de impresión, y sus gráficos se reemplazan por imágenes de alta resolución para que salgan nítidos. El PDF **sigue el tema** de la aplicación:
+
+- Con el **tema claro**, el PDF sale con fondo blanco, como siempre.
+- Con el **tema oscuro**, el PDF sale oscuro: el fondo de la hoja, el texto y los gráficos usan los colores del tema. En Linux, el fondo cubre toda la página, también los márgenes. En macOS y Windows, el color de los márgenes lo decide el diálogo de impresión del sistema.
 
 El comportamiento depende del sistema:
 

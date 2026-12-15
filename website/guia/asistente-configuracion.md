@@ -11,6 +11,7 @@ Un **perfil** es una conexión guardada con:
 - La forma de **autenticación** y la **llave de API**, si el servicio la pide.
 - El **modelo** que se usará.
 - El **máximo de tokens** de la respuesta y, si hace falta, **cabeceras extra**.
+- La casilla **Usar herramientas con este modelo**, para decidir si el asistente puede usar herramientas con ese modelo (ver [Usar herramientas](#usar-herramientas)).
 
 Puedes tener varios perfiles y cambiar entre ellos. Solo uno está **activo** a la vez: el que marca el botón de radio de la lista. El asistente usa siempre el perfil activo. Cada perfil de la lista muestra su modelo, su host y si tiene llave (`llave ✓`).
 
@@ -101,7 +102,7 @@ Si quieres que la hoja **no salga de tu equipo**, usa un servidor local:
 
 Después pulsa **Listar modelos** para elegir el modelo instalado (o escríbelo a mano si el servidor no lo lista) y **Probar conexión**.
 
-Con un servidor en `localhost`, el panel del asistente indica «El contenido de la hoja se procesa en tu equipo». Eso solo es cierto mientras la URL apunte a tu propia máquina: si cambias la URL base a un servidor remoto, la hoja se envía allí.
+Con un servidor en `localhost`, el panel del asistente indica «El contenido de la hoja se procesa en tu equipo». Eso solo es cierto mientras la URL apunte a tu propia máquina: si cambias la URL base a un servidor remoto, la hoja se envía allí. Las páginas que descargue el asistente con «Acceder a internet» siguen yendo a internet.
 
 El rendimiento depende de tu hardware y del modelo: los modelos pequeños responden más rápido pero razonan peor sobre matemáticas complejas.
 
@@ -124,6 +125,12 @@ Las cabeceras extra son pares *nombre / valor* que se envían en cada petición.
 - **No pongas secretos aquí.** Las llaves van solo en el campo **Llave de API**.
 - No puedes usar `Authorization`, `x-api-key`, `Content-Type` ni `anthropic-version`: Jaiden las gestiona por su cuenta y rechaza esos nombres.
 
+## Usar herramientas {#usar-herramientas}
+
+Cada perfil tiene la casilla **Usar herramientas con este modelo**, activada por defecto. Déjala activada si el modelo admite herramientas (llamadas a funciones): así el asistente puede actuar sobre la hoja, siempre dentro de los [permisos](#permisos) que hayas configurado.
+
+Desactívala si el modelo o el proveedor no las admite. El asistente entonces solo propone celdas en bloques de código que tú insertas con un botón (ver [Proponer celdas](/guia/asistente#proponer-celdas)). Si el proveedor responde que el modelo no admite herramientas, Jaiden repite esa respuesta sin ellas y lo indica en el chat, así que no hace falta desactivarla para que funcione.
+
 ## Máximo de tokens
 
 **Máx. tokens de respuesta** limita la longitud de cada respuesta del modelo. El valor por defecto es 4096 y puede ser de 1 a 200 000.
@@ -131,6 +138,21 @@ Las cabeceras extra son pares *nombre / valor* que se envían en cada petición.
 Si una respuesta se corta, el asistente lo indica con una nota al final. Súbelo para respuestas largas, pero ten en cuenta que un límite alto puede costar más en servicios de pago. Los modelos que razonan también gastan tokens en su razonamiento, así que con ellos conviene un valor algo mayor.
 
 Jaiden no envía parámetros de muestreo como `temperature` o `top_p`: se usan los valores por defecto del servicio.
+
+## Permisos {#permisos}
+
+En **Ajustes → Asistente de IA**, debajo de la lista de perfiles, la sección **Permisos** controla qué puede hacer el asistente con tu hoja. Los permisos valen para todos los perfiles y se guardan en `ai.json`, no en la hoja.
+
+| Permiso | Por defecto | Qué controla |
+| --- | --- | --- |
+| Leer la hoja | Activado | Interruptor: si está desactivado, la hoja no se envía al modelo y no puede consultar celdas. |
+| Insertar celdas | Preguntar | Añadir celdas nuevas, sin ejecutarlas. |
+| Modificar y borrar celdas | Preguntar | Cambiar el contenido de celdas existentes o eliminarlas. |
+| Ejecutar celdas | Preguntar | Ejecutar celdas de cálculo y leer sus resultados. |
+| Evaluar expresiones | Permitir | Calcular expresiones aparte, sin tocar la hoja. |
+| Acceder a internet | Bloquear | Descargar páginas web públicas. |
+
+Cada permiso (salvo la lectura) puede estar en **Permitir**, **Preguntar** o **Bloquear**. Lo bloqueado no se ofrece al modelo, y «Preguntar» muestra una tarjeta en el chat para aprobar cada acción. Qué hace cada herramienta y cómo funcionan las tarjetas está explicado en [Permisos del asistente](/guia/asistente#permisos).
 
 ## Seguridad y privacidad
 
@@ -164,7 +186,7 @@ Si el sistema no tiene un llavero disponible (por ejemplo, en Linux sin GNOME Ke
 
 **Contenido de la hoja**
 
-- El contenido de la hoja y tus preguntas se envían **al proveedor del perfil activo** en cada pregunta. El panel indica a qué servidor va.
+- El contenido de la hoja y tus preguntas se envían **al proveedor del perfil activo** en cada consulta al modelo. El panel indica a qué servidor va. También se envían los resultados de las herramientas, incluido el texto de las páginas que el asistente descargue con «Acceder a internet».
 - Con un servicio en la nube, eso incluye tus celdas, sus resultados y las preguntas. Lo que el proveedor haga con esos datos depende de su propia política de privacidad: consúltala si tu hoja tiene información sensible.
-- Con un servidor local (Ollama, LM Studio) en tu equipo, nada sale de tu máquina.
-- El asistente no tiene acceso a tus archivos ni a otras hojas: solo ve la hoja que tienes abierta.
+- Con un servidor local (Ollama, LM Studio) en tu equipo, la hoja no sale de tu máquina. Lo único que puede salir hacia internet es la descarga de páginas que permitas con «Acceder a internet».
+- El asistente no tiene acceso a tus archivos ni a otras hojas: solo ve la hoja que tienes abierta, y no lee archivos de tu equipo.
