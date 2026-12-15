@@ -211,3 +211,24 @@ describe("size regression", () => {
     );
   });
 });
+
+describe("isolated cells", () => {
+  const sheet = (isolated?: boolean) => {
+    const s = parseSheet(JSON.stringify({ format: "jaiden", version: 2, title: "t", cells: [{ type: "math", source: "a = 1", ...(isolated === undefined ? {} : { isolated }) }] }));
+    return s;
+  };
+
+  it("writes isolated right after source, only when true", () => {
+    const json = serializeSheet(sheet(true), false, "G");
+    expect(json).toContain('"source": "a = 1",\n      "isolated": true');
+    expect(serializeSheet(sheet(false), false, "G")).not.toContain("isolated");
+    expect(serializeSheet(sheet(), false, "G")).not.toContain("isolated");
+  });
+
+  it("round-trips", () => {
+    const json = serializeSheet(sheet(true), false, "G");
+    expect(parseSheet(json).cells[0].isolated).toBe(true);
+    expect(serializeSheet(parseSheet(json), false, "G")).toBe(json);
+    expect(parseSheet(json).cells[0].extra).toBeUndefined();
+  });
+});

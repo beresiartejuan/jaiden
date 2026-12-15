@@ -76,6 +76,7 @@
             { "type": "array", "items": { "type": "string" }, "description": "Líneas unidas con \"\\n\"." }
           ]
         },
+        "isolated": { "type": "boolean", "description": "Opcional, solo en celdas math. Si es true, la celda se ejecuta en un contexto en blanco: no ve ni modifica las variables de las demás." },
         "id": { "type": "string", "description": "Opcional; Jaiden no lo escribe. Si aparece (formato v1) se usa solo durante la sesión." }
       },
       "additionalProperties": true

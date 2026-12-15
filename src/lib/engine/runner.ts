@@ -63,9 +63,15 @@ export interface RustBackend {
   }): Promise<IntegrateResult>;
 }
 
+export interface RunOptions {
+  /** The cell neither sees nor modifies the variables/functions of the other cells. */
+  isolated?: boolean;
+}
+
 export interface Runner {
   reset(): void;
-  runCell(source: string, settings: Settings): Promise<CellOutput>;
+  /** `opts.isolated`: run in a blank context that leaves the shared one untouched (see runCell). */
+  runCell(source: string, settings: Settings, opts?: RunOptions): Promise<CellOutput>;
   completions(): Completion[];
 }
 
@@ -228,7 +234,8 @@ function parseBound(arg: string): { bound: Bound; tex: string } {
 // ---------- runner ----------
 
 export function createRunner(backend: RustBackend): Runner {
-  const userFunctions = new Set<string>();
+  // Nerdamer cannot list the definitions of user functions, so keep them to be able to restore them.
+  const userFunctions = new Map<string, { params: string[]; rhs: string }>();
   const userVarNames = new Set<string>();
 
   function reset() {
@@ -303,7 +310,7 @@ export function createRunner(backend: RustBackend): Runner {
     }
     N(a.rhs); // validate syntax early
     N.setFunction(a.name, a.params, a.rhs);
-    userFunctions.add(a.name);
+    userFunctions.set(a.name, { params: [...a.params], rhs: a.rhs });
     const head = `${a.name}\\left(${a.params.join(", ")}\\right)`;
     return { kind: "assign", line, latex: `${head} = ${texOfSource(a.rhs)}` };
   }
@@ -458,9 +465,47 @@ export function createRunner(backend: RustBackend): Runner {
     return [item];
   }
 
-  async function runCell(source: string, settings: Settings): Promise<CellOutput> {
+  /** Full user state: nerdamer variables and functions plus the runner's own bookkeeping. */
+  function snapshotState() {
+    return {
+      vars: { ...userVars() },
+      functions: new Map(userFunctions),
+      varNames: new Set(userVarNames),
+    };
+  }
+
+  function restoreState(s: ReturnType<typeof snapshotState>) {
+    N.clearVars();
+    N.clearFunctions();
+    userFunctions.clear();
+    userVarNames.clear();
+    for (const [name, value] of Object.entries(s.vars)) N.setVar(name, value);
+    for (const [name, def] of s.functions) {
+      N.setFunction(name, def.params, def.rhs);
+      userFunctions.set(name, def);
+    }
+    for (const name of s.varNames) userVarNames.add(name);
+  }
+
+  async function runCell(source: string, settings: Settings, opts: RunOptions = {}): Promise<CellOutput> {
     const t0 = performance.now();
-    const items: OutputItem[] = applyUnit(settings.imaginaryUnit);
+    const notices = applyUnit(settings.imaginaryUnit);
+    if (!opts.isolated) return runLines(source, settings, notices, t0);
+    // Isolated: run in a blank context and put the shared one back exactly as it was.
+    const saved = snapshotState();
+    N.clearVars();
+    N.clearFunctions();
+    userFunctions.clear();
+    userVarNames.clear();
+    try {
+      return await runLines(source, settings, notices, t0);
+    } finally {
+      restoreState(saved);
+    }
+  }
+
+  async function runLines(source: string, settings: Settings, notices: OutputItem[], t0: number): Promise<CellOutput> {
+    const items: OutputItem[] = notices;
     for (const { line, text } of splitLines(source)) {
       try {
         const plotArgs = matchCall(text, "plot");
@@ -481,7 +526,7 @@ export function createRunner(backend: RustBackend): Runner {
 
   function completions(): Completion[] {
     const out = [...BUILTIN_COMPLETIONS, { label: currentUnit, type: "constant" as const, detail: "Unidad imaginaria" }];
-    for (const name of userFunctions) out.push({ label: name, type: "function", detail: "Función definida por el usuario" });
+    for (const name of userFunctions.keys()) out.push({ label: name, type: "function", detail: "Función definida por el usuario" });
     for (const name of userVarNames) out.push({ label: name, type: "variable", detail: "Variable definida por el usuario" });
     return out;
   }

@@ -16,6 +16,7 @@ export function snapshotOf(title: string, cells: readonly Cell[]): SheetSnapshot
     title,
     cells: cells.map((c) => {
       const copy: Cell = { id: c.id, type: c.type, source: c.source };
+      if (c.isolated) copy.isolated = true;
       if (c.extra) copy.extra = structuredClone(c.extra);
       return copy;
     }),
@@ -26,7 +27,7 @@ export function sameSnapshot(a: SheetSnapshot, b: SheetSnapshot): boolean {
   return (
     a.title === b.title &&
     a.cells.length === b.cells.length &&
-    a.cells.every((c, i) => c.id === b.cells[i].id && c.type === b.cells[i].type && c.source === b.cells[i].source)
+    a.cells.every((c, i) => c.id === b.cells[i].id && c.type === b.cells[i].type && c.source === b.cells[i].source && !!c.isolated === !!b.cells[i].isolated)
   );
 }
 
@@ -40,7 +41,7 @@ export function changedCellId(from: SheetSnapshot, to: SheetSnapshot): string | 
   const moved = from.cells.length === to.cells.length && to.cells.some((c, i) => c.id !== from.cells[i].id);
   for (const [i, c] of to.cells.entries()) {
     const o = old.get(c.id);
-    if (!o || o.type !== c.type || o.source !== c.source) return c.id;
+    if (!o || o.type !== c.type || o.source !== c.source || !!o.isolated !== !!c.isolated) return c.id;
     if (moved && from.cells[i].id !== c.id) return c.id;
   }
   if (to.cells.length < from.cells.length) {

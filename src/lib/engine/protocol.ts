@@ -8,7 +8,7 @@ export type RustMethod = keyof RustBackend;
 
 /** Main thread → worker. */
 export type ToWorker =
-  | { type: "run"; id: number; source: string; settings: Settings }
+  | { type: "run"; id: number; source: string; settings: Settings; isolated?: boolean }
   | { type: "reset" }
   | { type: "rpc-result"; id: number; ok: true; value: unknown }
   | { type: "rpc-result"; id: number; ok: false; error: string };

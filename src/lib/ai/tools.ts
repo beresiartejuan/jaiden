@@ -62,6 +62,7 @@ export const TOOL_DEFS: Record<ToolName, ToolDef> = {
           type: { type: "string", enum: ["math", "markdown"], description: "«math» = celda de cálculo; «markdown» = celda de texto." },
           source: { type: "string", description: "Contenido de la celda." },
           after: { type: "integer", minimum: 0, description: "Insertar después de esta celda (0 = al principio). Opcional." },
+          isolated: { type: "boolean", description: "Solo para «math». Si es true la celda queda aislada: no ve ni modifica las variables de las demás. Opcional." },
         },
         ["type", "source"],
       ),
@@ -168,7 +169,7 @@ export interface SheetView {
 export interface ToolHost {
   view(): SheetView;
   /** Inserts at 0-based `index` and returns the new cell id. */
-  insertCell(index: number, type: "math" | "markdown", source: string): string;
+  insertCell(index: number, type: "math" | "markdown", source: string, isolated?: boolean): string;
   editCell(id: string, source: string): void;
   deleteCell(id: string): void;
   /** Runs the cells (null = the whole sheet, resetting the engine). Rejects if cancelled. */
@@ -311,9 +312,10 @@ async function run(name: ToolName, args: Record<string, unknown>, host: ToolHost
         if (a === null || a < 0 || a > v.cells.length) return fail("No se pudo insertar", `«after» debe estar entre 0 y ${v.cells.length}.`);
         at = a;
       }
-      const id = host.insertCell(at, type, args.source);
+      const isolated = type === "math" && args.isolated === true;
+      const id = host.insertCell(at, type, args.source, isolated);
       const n = host.view().cells.findIndex((c) => c.id === id) + 1;
-      return ok(`Insertó la celda ${n}`, `Celda insertada como [${n}] (${type === "math" ? "cálculo" : "texto"}), sin ejecutar.`, [{ n, id }]);
+      return ok(`Insertó la celda ${n}`, `Celda insertada como [${n}] (${type === "math" ? (isolated ? "cálculo, aislada" : "cálculo") : "texto"}), sin ejecutar.`, [{ n, id }]);
     }
     case "edit_cell": {
       const r = cellIndex(host, args.n);

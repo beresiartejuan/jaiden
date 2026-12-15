@@ -6,7 +6,7 @@ const HEADER = "<!-- jaiden v1 -->";
 const HEADER_RE = /^<!--\s*jaiden v\d+\s*-->$/;
 const OUTPUT_START = "<!-- output -->";
 const OUTPUT_END = "<!-- /output -->";
-const MATH_FENCE_RE = /^(`{3,})\s*(nerdamer|math-cell)\s*$/;
+const MATH_FENCE_RE = /^(`{3,})\s*(nerdamer|math-cell)(\s+isolated)?\s*$/;
 const GENERIC_FENCE_RE = /^(`{3,})/;
 const HEADING_RE = /^#[ \t]+(.+?)[ \t]*$/;
 const FALLBACK_TITLE = "Importado";
@@ -32,7 +32,7 @@ export function exportMarkdown(
       blocks.push(unknownCellBlock(cell.type, cell.source));
       continue;
     }
-    blocks.push(mathBlock(cell.source));
+    blocks.push(mathBlock(cell.source, cell.isolated === true));
     const output = outputs[cell.id];
     if (output && output.items.length > 0) {
       blocks.push(outputBlock(output.items, (i) => options.plotImage?.(cell.id, i)));
@@ -46,7 +46,7 @@ export function importMarkdown(text: string, title?: string): Sheet {
   let heading: string | undefined;
   let textLines: string[] = [];
   let inOutput = false;
-  let mathFence: { ticks: string; body: string[] } | null = null;
+  let mathFence: { ticks: string; body: string[]; isolated: boolean } | null = null;
   let textFence: string | null = null;
 
   const flushText = () => {
@@ -60,7 +60,7 @@ export function importMarkdown(text: string, title?: string): Sheet {
     // Inside a nerdamer block: everything up to the closing fence is code.
     if (mathFence !== null) {
       if (isClosingFence(line, mathFence.ticks)) {
-        cells.push(newCell("math", mathFence.body.join("\n")));
+        cells.push(isolatedMath(mathFence));
         mathFence = null;
       } else {
         mathFence.body.push(line);
@@ -90,7 +90,7 @@ export function importMarkdown(text: string, title?: string): Sheet {
     const mathOpen = MATH_FENCE_RE.exec(trimmed);
     if (mathOpen) {
       flushText();
-      mathFence = { ticks: mathOpen[1], body: [] };
+      mathFence = { ticks: mathOpen[1], body: [], isolated: mathOpen[3] !== undefined };
       continue;
     }
 
@@ -110,12 +110,18 @@ export function importMarkdown(text: string, title?: string): Sheet {
 
   if (mathFence !== null) {
     // Unclosed block at end of file: keep what was written.
-    cells.push(newCell("math", mathFence.body.join("\n")));
+    cells.push(isolatedMath(mathFence));
   }
   flushText();
 
   const sheetTitle = title || heading || FALLBACK_TITLE;
   return makeSheet(sheetTitle, cells);
+}
+
+function isolatedMath(f: { body: string[]; isolated: boolean }): Cell {
+  const c = newCell("math", f.body.join("\n"));
+  if (f.isolated) c.isolated = true;
+  return c;
 }
 
 /** A cell type this version does not know: an HTML comment marker plus the source in a fence. */
@@ -126,10 +132,10 @@ function unknownCellBlock(type: string, source: string): string {
   return [`<!-- jaiden:cell type=${safeType} -->`, fence, ...body, fence].join("\n");
 }
 
-function mathBlock(source: string): string {
+function mathBlock(source: string, isolated = false): string {
   const fence = fenceFor(source);
   const body = source === "" ? [] : source.split("\n");
-  return [`${fence}nerdamer`, ...body, fence].join("\n");
+  return [`${fence}nerdamer${isolated ? " isolated" : ""}`, ...body, fence].join("\n");
 }
 
 /** A fence longer than any backtick run in the source, so the source cannot close it early. */

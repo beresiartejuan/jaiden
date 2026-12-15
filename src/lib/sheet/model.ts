@@ -51,6 +51,7 @@ export function serializeSheet(sheet: Sheet, compact = false, generator = GENERA
   out.cells = sheet.cells.map((c) => {
     const cell: Record<string, unknown> = { type: c.type };
     cell.source = !compact && c.source.includes("\n") ? c.source.split("\n") : c.source;
+    if (c.isolated === true) cell.isolated = true;
     return Object.assign(cell, c.extra);
   });
   if (sheet.attachments !== undefined) out.attachments = sheet.attachments;
@@ -115,6 +116,8 @@ export function parseSheet(text: string): Sheet {
 
 const TOP_KEYS = ["format", "version", "title", "settings", "meta", "cells", "attachments"];
 const CELL_KEYS = ["id", "type", "source"];
+/** Cell keys read when they have the right type (otherwise they stay in `extra`). */
+const cellKeys = (item: Record<string, unknown>) => (typeof item.isolated === "boolean" ? [...CELL_KEYS, "isolated"] : CELL_KEYS);
 
 function copyRecord(obj: Record<string, unknown>): Record<string, unknown> {
   return restOf(obj, []) ?? {};
@@ -180,7 +183,7 @@ function parseCells(raw: unknown): Cell[] {
 
   // First pass: validate shape and collect ids that can be kept (first occurrence wins).
   const keptIds = new Set<string>();
-  const drafts: { id: string | null; type: string; source: string; extra?: Record<string, unknown> }[] = [];
+  const drafts: { id: string | null; type: string; source: string; isolated: boolean; extra?: Record<string, unknown> }[] = [];
   raw.forEach((item, index) => {
     const source = isRecord(item) ? cellSource(item.source) : null;
     if (!isRecord(item) || typeof item.type !== "string" || item.type === "" || source === null) {
@@ -191,7 +194,7 @@ function parseCells(raw: unknown): Cell[] {
       id = item.id;
       keptIds.add(item.id);
     }
-    drafts.push({ id, type: item.type, source, extra: restOf(item, CELL_KEYS) });
+    drafts.push({ id, type: item.type, source, isolated: item.isolated === true, extra: restOf(item, cellKeys(item)) });
   });
 
   // Second pass: assign fresh ids where needed, never colliding with kept ones.
@@ -204,6 +207,7 @@ function parseCells(raw: unknown): Cell[] {
       keptIds.add(id);
     }
     const cell: Cell = { id, type: draft.type, source: draft.source };
+    if (draft.isolated) cell.isolated = true;
     if (draft.extra) cell.extra = draft.extra;
     return cell;
   });

@@ -12,8 +12,11 @@ export const EVALUATE_TIMEOUT_MS = 20_000;
 /** True if the expression defines something (so the scratch engine must be re-seeded afterwards). */
 const DEFINES = /(^|[^=<>!:])=(?!=)/m;
 
+/** A math cell to replay: its source, or the source plus the isolated flag (isolated cells leave no trace). */
+export type ReplayCell = string | { source: string; isolated?: boolean };
+
 export interface ScratchEvaluator {
-  evaluate(expression: string, mathSources: string[], settings: Settings): Promise<CellOutput>;
+  evaluate(expression: string, mathSources: ReplayCell[], settings: Settings): Promise<CellOutput>;
   /** Aborts the evaluation in progress (the scratch engine restarts empty). */
   cancel(): void;
 }
@@ -37,7 +40,10 @@ export function createScratchEvaluator(makeEngine: () => MathEngine, timeoutMs =
         if (seeded !== key) {
           seeded = null;
           eng.reset();
-          for (const src of mathSources) if (src.trim()) await eng.runCell(src, settings);
+          for (const c of mathSources) {
+            const src = typeof c === "string" ? c : c.source;
+            if (src.trim()) await eng.runCell(src, settings, { isolated: typeof c !== "string" && !!c.isolated });
+          }
           seeded = key;
         }
         const out = await eng.runCell(expression, settings);

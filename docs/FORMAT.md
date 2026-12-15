@@ -70,6 +70,7 @@ Cada elemento de `cells` es un objeto:
 | --- | --- | --- | --- |
 | `type` | cadena | obligatoria | `"math"` o `"markdown"` (ver abajo). |
 | `source` | cadena o lista de cadenas | obligatoria | Contenido. Una lista son líneas que se unen con `"\n"`. |
+| `isolated` | booleano | opcional | Solo en celdas `math`. Si es `true`, la celda se ejecuta en un contexto en blanco: no ve ni modifica las variables y funciones de las demás. Los escritores lo escriben solo cuando es `true`. |
 | `id` | cadena | opcional | Solo en archivos v1. |
 
 - Los lectores DEBEN aceptar `source` como cadena y como lista de cadenas. Una lista con elementos
@@ -114,7 +115,7 @@ La misma hoja DEBE producir siempre los mismos bytes.
 
 1. **Orden de claves** del objeto raíz: `format`, `version`, `title`, `settings`, `meta`, `cells`,
    `attachments` y, al final, las claves desconocidas en su orden original. Dentro de `settings`, el
-   orden de la tabla de la sección 4. Dentro de una celda: `type`, `source` y luego las desconocidas.
+   orden de la tabla de la sección 4. Dentro de una celda: `type`, `source`, `isolated` (solo si es `true`) y luego las desconocidas.
    Dentro de `meta`: `generator` primero, luego las demás en su orden original.
 2. **Modo plano**: sangría de 2 espacios, saltos de línea LF, un salto de línea final, y `source`
    escrito como lista de líneas cuando contiene un salto de línea (diffs por línea en Git); las fuentes

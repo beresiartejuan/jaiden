@@ -167,6 +167,8 @@
   function restore(to: SheetSnapshot, from: SheetSnapshot) {
     sheet.title = to.title;
     sheet.cells = to.cells.map((c) => ({ ...c }));
+    const was = new Map(from.cells.map((c) => [c.id, !!c.isolated]));
+    for (const c of to.cells) if (was.has(c.id) && was.get(c.id) !== !!c.isolated) markStaleFrom(c.id);
     shadowTitle = to.title;
     const ids = new Set(to.cells.map((c) => c.id));
     for (const id of Object.keys(outputs)) {
@@ -281,7 +283,7 @@
         if (executingId === cell.id) slowId = cell.id;
       }, SLOW_MS);
       try {
-        out = await engine.runCell(src, $state.snapshot(sheet.settings));
+        out = await engine.runCell(src, $state.snapshot(sheet.settings), { isolated: !!cell.isolated });
       } catch (e) {
         if (isCancelled(e)) return; // stopRun() already wrote the output
         out = { items: [{ kind: "error", line: 0, message: errMsg(e) }], durationMs: 0 };
@@ -616,10 +618,26 @@
     touch();
   }
 
+  /** The context of this cell and of every math cell after it changed: their outputs are stale. */
+  function markStaleFrom(id: string) {
+    const i = sheet.cells.findIndex((c) => c.id === id);
+    for (const c of sheet.cells.slice(Math.max(i, 0))) if (c.type === "math") delete ran[c.id];
+  }
+
+  function toggleIsolated(c: Cell) {
+    if (c.type !== "math") return;
+    record(c.isolated ? "dejar de aislar celda" : "aislar celda");
+    if (c.isolated) delete c.isolated;
+    else c.isolated = true;
+    markStaleFrom(c.id);
+    touch();
+  }
+
   function toggleType(c: Cell) {
     if (!isKnownCellType(c.type)) return;
     record("cambiar tipo de celda");
     c.type = c.type === "math" ? "markdown" : "math";
+    delete c.isolated;
     delete outputs[c.id];
     delete ran[c.id];
     delete counters[c.id];
@@ -649,6 +667,7 @@
     const c = sheet.cells[i];
     const id = insertCell(i + 1, c.type as CellType, c.source, "duplicar celda");
     const copy = sheet.cells.find((x) => x.id === id);
+    if (copy && c.isolated) copy.isolated = true;
     if (copy && c.extra) copy.extra = structuredClone($state.snapshot(c.extra));
   }
 
@@ -701,9 +720,10 @@
   const scratch = createScratchEvaluator(() => createEngine());
   const aiHost: ToolHost = {
     view: aiView,
-    insertCell(index, type, source) {
+    insertCell(index, type, source, isolated) {
       record("insertar celda (asistente)");
       const c = newCell(type, source);
+      if (isolated) c.isolated = true;
       sheet.cells.splice(index, 0, c);
       touch();
       flashCell(c.id);
@@ -738,7 +758,7 @@
     evaluate: (expr) =>
       scratch.evaluate(
         expr,
-        sheet.cells.filter((c) => c.type === "math").map((c) => c.source),
+        sheet.cells.filter((c) => c.type === "math").map((c) => ({ source: c.source, isolated: !!c.isolated })),
         $state.snapshot(sheet.settings) as Sheet["settings"],
       ),
     webFetch: aiWebFetch,
@@ -984,6 +1004,7 @@
           onrun={(m) => onRun(i, m)}
           onmove={(d) => moveCell(i, d)}
           ontoggle={() => toggleType(cell)}
+          onisolate={() => toggleIsolated(cell)}
           ondup={() => dupCell(i)}
           ondelete={() => deleteCell(i)}
           onnext={() => focusNext(i)}

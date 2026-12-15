@@ -212,7 +212,7 @@ PNG con `preserveDrawingBuffer` (render + `toBlob` en el mismo turno), `grafico-
 Markdown y `<img>` de alta resolución en el PDF. Los ayudantes puros (malla, recorte de
 percentiles 2–98 con margen, ticks, degradado) están en `src/lib/ui/plot3d.ts`.
 Las celdas de un tipo desconocido (FORMAT.md) se exportan como un comentario `<!-- jaiden:cell type=x -->` seguido de su fuente en un bloque de código.
-Importar Markdown: inverso (bloques ` ```nerdamer ` → celdas math, el resto → markdown).
+Importar Markdown: inverso (bloques ` ```nerdamer ` → celdas math, el resto → markdown). Una celda aislada se exporta como ` ```nerdamer isolated ` y se importa igual.
 
 ## Settings
 

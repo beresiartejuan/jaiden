@@ -451,3 +451,71 @@ describe("rust errors", () => {
     expect((await one("nintegrate(1/x, x, 0, 1)")).message).toBe("La integral no converge");
   });
 });
+
+describe("isolated cells", () => {
+  const txt = async (src: string) => ((await run(src)) as any[])[0].text;
+  const iso = async (src: string) => (await engine.runCell(src, S, { isolated: true })).items as any[];
+
+  it("do not see variables from other cells and do not leak their own", async () => {
+    await run("a = 1");
+    expect((await iso("a"))[0].text).toBe("a");
+    const items = await iso("a = 5\na*2");
+    expect(items[1].text).toBe("10");
+    expect(await txt("a")).toBe("1");
+  });
+
+  it("see their own lines even when the name exists elsewhere", async () => {
+    await run("a = 1");
+    expect((await iso("a = 2\na^2"))[1].text).toBe("4");
+  });
+
+  it("do not see outside functions nor leak inside ones", async () => {
+    await run("f(x) = x + 1\nb = 7");
+    const items = await iso("f(2)");
+    expect(items[0].text).not.toBe("3");
+    await iso("g(x) = x^2\ng(3)");
+    expect(await txt("g(3)")).not.toBe("9");
+    expect(await txt("f(2)")).toBe("3");
+    expect(await txt("b")).toBe("7");
+    const names = engine.completions().map((c) => c.label);
+    expect(names).toContain("f");
+    expect(names).not.toContain("g");
+  });
+
+  it("restore the context after an error", async () => {
+    await run("a = 1\nh(x) = 2*x");
+    const items = await iso("a = 9\nsolve(\nzz = 3");
+    expect(items.some((i) => i.kind === "error")).toBe(true);
+    expect(await txt("a")).toBe("1");
+    expect(await txt("h(4)")).toBe("8");
+    expect(await txt("zz")).toBe("zz");
+  });
+
+  it("restore the context when the run throws", async () => {
+    await run("a = 1");
+    const spy = vi.spyOn(performance, "now").mockImplementationOnce(() => 0).mockImplementationOnce(() => {
+      throw new Error("boom");
+    });
+    await expect(iso("a = 5")).rejects.toThrow("boom");
+    spy.mockRestore();
+    expect(await txt("a")).toBe("1");
+  });
+
+  it("keep run-all ordering: cells after an isolated one are unaffected", async () => {
+    engine.reset();
+    const cells = [
+      { src: "a = 1", isolated: false },
+      { src: "a = 100\na + 1", isolated: true },
+      { src: "a + 1", isolated: false },
+    ];
+    const out: any[][] = [];
+    for (const c of cells) out.push((await engine.runCell(c.src, S, { isolated: c.isolated })).items as any[]);
+    expect(out[1][1].text).toBe("101");
+    expect(out[2][0].text).toBe("2");
+  });
+
+  it("still apply protected names", async () => {
+    const items = await iso("sin = 3");
+    expect(items[0].kind).toBe("error");
+  });
+});

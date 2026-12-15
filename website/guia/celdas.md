@@ -39,6 +39,16 @@ Algunos detalles importantes:
 - **Ejecutar todo** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd>) **reinicia** el estado del motor y ejecuta todas las celdas de cálculo de arriba abajo. Úsalo si dudas de qué quedó definido.
 - Si cambias la [unidad imaginaria](/guia/ajustes#unidad-imaginaria), vuelve a ejecutar para que se aplique al código ya escrito.
 
+### Celdas aisladas
+
+Si quieres probar algo sin tocar el resto de la hoja, marca la celda como **aislada** (botón «Aislar celda» en la barra de la celda). Una celda aislada corre en un contexto **totalmente en blanco**:
+
+- No ve las variables ni funciones de las demás celdas (solo las constantes y funciones de Nerdamer).
+- Lo que define dentro no sale: las celdas siguientes no lo ven y ejecutarla nunca cambia sus resultados.
+- Sus propias líneas sí se ven entre sí: `a = 2` y luego `a^2` da 4, aunque `a` valga otra cosa en otra celda.
+
+Las celdas aisladas llevan una insignia «Aislada». Se guardan en el archivo y el asistente sabe cuáles son.
+
 ## Celdas de texto (Markdown)
 
 Escriben [Markdown](https://commonmark.org) con extensiones de GitHub (tablas, listas de tareas, etc.). Doble clic para editar; **Esc** o <kbd>Ctrl</kbd>+<kbd>Enter</kbd> para renderizar, <kbd>Shift</kbd>+<kbd>Enter</kbd> para renderizar y pasar a la celda siguiente (si es la última, crea una celda de cálculo).

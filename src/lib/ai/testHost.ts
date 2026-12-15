@@ -35,9 +35,10 @@ export function createTestHost(initial: ["math" | "markdown", string][], web: (u
         focusedId: host.focusedId,
       };
     },
-    insertCell(index, type, source) {
+    insertCell(index, type, source, isolated) {
       host.steps.push("insertar celda (asistente)");
       const c = newCell(type, source);
+      if (isolated) c.isolated = true;
       host.cells.splice(index, 0, c);
       return c.id;
     },
@@ -59,14 +60,14 @@ export function createTestHost(initial: ["math" | "markdown", string][], web: (u
       const targets = ids ?? host.cells.filter((c) => c.type === "math").map((c) => c.id);
       for (const id of targets) {
         const c = host.cells.find((x) => x.id === id);
-        if (c) host.outputs[id] = await engine.runCell(c.source, settings);
+        if (c) host.outputs[id] = await engine.runCell(c.source, settings, { isolated: !!c.isolated });
       }
       return targets.map((id) => ({ id, output: host.outputs[id] }));
     },
     evaluate: (expr) =>
       scratch.evaluate(
         expr,
-        host.cells.filter((c) => c.type === "math").map((c) => c.source),
+        host.cells.filter((c) => c.type === "math").map((c) => ({ source: c.source, isolated: !!c.isolated })),
         settings,
       ),
     webFetch: async (url) => {

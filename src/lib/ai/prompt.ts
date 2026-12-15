@@ -87,7 +87,7 @@ Cada línea no vacía de una celda de cálculo es una instrucción:
 - \`nintegrate(expr, x, a, b)\` calcula una integral definida numérica (admite \`inf\` y \`-inf\`).
 - \`# texto\` es un comentario.
 - Cualquier otra línea es una expresión de Nerdamer que se evalúa de forma simbólica y exacta.
-Las celdas se ejecutan en orden y comparten variables y funciones. Las celdas de texto son Markdown con matemáticas en LaTeX ($...$ y $$...$$).
+Las celdas se ejecutan en orden y comparten variables y funciones, salvo las celdas marcadas «aislada», que corren en un contexto en blanco: no ven ni modifican las variables de las demás. Las celdas de texto son Markdown con matemáticas en LaTeX ($...$ y $$...$$).
 Funciones disponibles: ${functionNames().join(", ")}.
 Constantes: pi, e, inf. La unidad imaginaria es la indicada en la hoja.
 

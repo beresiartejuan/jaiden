@@ -22,6 +22,7 @@
     onrun,
     onmove,
     ontoggle,
+    onisolate,
     ondup,
     ondelete,
     onnext,
@@ -42,6 +43,8 @@
     onrun: (mode: "stay" | "next" | "below") => void;
     onmove: (dir: -1 | 1) => void;
     ontoggle: () => void;
+    /** Toggle the isolated state (blank context, shares nothing with the other cells). */
+    onisolate: () => void;
     ondup: () => void;
     ondelete: () => void;
     onnext: () => void;
@@ -67,6 +70,7 @@
   data-cell-id={cell.id}
   class:selected
   class:running
+  class:isolated={cell.type === "math" && !!cell.isolated}
   class:flash={ui.flashId === cell.id}
   bind:this={frame}
   tabindex="-1"
@@ -79,6 +83,7 @@
     <button title="Subir" aria-label="Subir" disabled={first} onclick={() => onmove(-1)}><Icon name="up" size={15} /></button>
     <button title="Bajar" aria-label="Bajar" disabled={last} onclick={() => onmove(1)}><Icon name="down" size={15} /></button>
     {#if known}<button title={cell.type === "math" ? "Convertir en texto" : "Convertir en cálculo"} aria-label="Cambiar tipo" onclick={ontoggle}><Icon name="swap" size={15} /></button>{/if}
+    {#if cell.type === "math"}<button title={cell.isolated ? "Dejar de aislar" : "Aislar celda"} aria-label={cell.isolated ? "Dejar de aislar" : "Aislar celda"} aria-pressed={!!cell.isolated} onclick={onisolate}><Icon name="isolate" size={15} /></button>{/if}
     <button title="Duplicar" aria-label="Duplicar" onclick={ondup}><Icon name="copy" size={15} /></button>
     <button class="del" title="Eliminar" aria-label="Eliminar" onclick={ondelete}><Icon name="trash" size={15} /></button>
   </div>
@@ -102,6 +107,9 @@
     </div>
     <div class="content">
       {#if cell.type === "math"}
+        {#if cell.isolated}
+          <div class="iso-badge" title="Esta celda no ve ni modifica las variables de las demás"><Icon name="isolate" size={12} />Aislada</div>
+        {/if}
         <pre class="print-src mono">{cell.source}</pre>
         <Editor
           bind:this={editor}
@@ -155,6 +163,8 @@
     opacity: 0; transition: opacity var(--t); z-index: 2;
   }
   .cell.selected::before { opacity: 1; }
+  .cell.isolated { border-left: 3px dashed var(--accent); }
+  .iso-badge { display: inline-flex; align-items: center; gap: 5px; margin: 8px 0 0 16px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; color: var(--muted); border: 1px dashed var(--border-strong); }
   .cell.selected { border-color: var(--border-strong); box-shadow: var(--shadow); }
   .cell.markdown.selected { background: var(--surface); }
   .layout { display: flex; align-items: stretch; }

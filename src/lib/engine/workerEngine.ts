@@ -108,11 +108,11 @@ export function createWorkerEngine(spawn: () => WorkerLike, backend: RustBackend
       cache = initialCompletions();
       worker.postMessage({ type: "reset" });
     },
-    runCell(source: string, settings: Settings): Promise<CellOutput> {
+    runCell(source: string, settings: Settings, opts?: { isolated?: boolean }): Promise<CellOutput> {
       const id = nextId++;
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject });
-        worker.postMessage({ type: "run", id, source, settings });
+        worker.postMessage({ type: "run", id, source, settings, ...(opts?.isolated ? { isolated: true } : {}) });
       });
     },
     completions() {

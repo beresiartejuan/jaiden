@@ -234,3 +234,13 @@ describe("importMarkdown", () => {
     expect(sheet.settings).toEqual(DEFAULT_SETTINGS);
   });
 });
+
+describe("isolated cells", () => {
+  it("round-trip through the fence info string", () => {
+    const md = exportMarkdown(sheetOf([{ id: "a", type: "math", source: "a = 3", isolated: true }, { id: "b", type: "math", source: "a" }]));
+    expect(md).toContain("```nerdamer isolated\na = 3\n```");
+    const back = importMarkdown(md);
+    expect(back.cells.map((c) => !!c.isolated)).toEqual([true, false]);
+    expect(back.cells.map((c) => c.source)).toEqual(["a = 3", "a"]);
+  });
+});

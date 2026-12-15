@@ -78,6 +78,8 @@ export interface Cell {
   /** "math" | "markdown"; any other string is a cell type from a newer Jaiden (kept, read-only). */
   type: CellType | (string & {});
   source: string;
+  /** Math cell that runs in a blank context: it neither sees nor changes the other cells' variables. */
+  isolated?: boolean;
   /** Unknown keys of the cell in the file (docs/FORMAT.md): preserved on save. */
   extra?: Record<string, unknown>;
 }
@@ -182,7 +184,7 @@ export interface MathEngine {
    * the next line). Rejects only if the computation is cancelled (see `cancel`, `isCancelled`
    * in engine/) or the engine crashes.
    */
-  runCell(source: string, settings: Settings): Promise<CellOutput>;
+  runCell(source: string, settings: Settings, opts?: { isolated?: boolean }): Promise<CellOutput>;
   /**
    * Names for autocompletion: Nerdamer builtins + shortcuts + user-defined vars/functions.
    * Synchronous: with the worker engine it is the list cached after the last run/reset.
