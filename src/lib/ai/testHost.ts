@@ -1,5 +1,6 @@
 // In-memory ToolHost over the in-thread engine, for tests only (never imported by the app).
 import { createLocalEngine } from "../engine/local";
+import { runParams } from "../sheet/plotSpec";
 import { newCell, newPlotCell } from "../sheet/model";
 import { parsePlotCommand, specToCommand } from "../sheet/plotSpec";
 import { DEFAULT_SETTINGS, isRunnableCell, type Cell, type CellOutput } from "../types";
@@ -69,7 +70,8 @@ export function createTestHost(initial: ["math" | "markdown" | "plot", string][]
       const targets = ids ?? host.cells.filter(isRunnableCell).map((c) => c.id);
       for (const id of targets) {
         const c = host.cells.find((x) => x.id === id);
-        if (c) host.outputs[id] = await engine.runCell(c.source, settings, { isolated: !!c.isolated });
+        const opts = c?.type === "plot" && c.plot ? { params: runParams(c.plot) } : { isolated: !!c?.isolated };
+        if (c) host.outputs[id] = await engine.runCell(c.source, settings, opts);
       }
       return targets.map((id) => ({ id, output: host.outputs[id] }));
     },

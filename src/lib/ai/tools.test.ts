@@ -128,6 +128,15 @@ describe("tool execution against the local engine", () => {
     // (Only the plot cell: the engine's variables are shared by every test in this file.)
     const run = await executeTool("run_cells", { ns: [1, 4] }, host);
     expect(run.text).toContain("Gráfico de x^3 en [-10, 10]");
+
+    // Adjustable constants: set through `params`, shown with their values.
+    const p = await executeTool("edit_cell", { n: 4, plot: { mode: "2d", functions: [{ expr: "w*sin(x)" }], params: [{ name: "w", value: 2.5, max: 10 }] } }, host);
+    expect(p.ok).toBe(true);
+    expect(c.plot!.params).toEqual([{ name: "w", value: 2.5, max: 10 }]);
+    await executeTool("run_cells", { ns: [4] }, host);
+    const read = await executeTool("read_cell", { n: 4 }, host);
+    expect(read.text).toContain('"params":[{"name":"w","value":2.5,"max":10}]');
+    expect(read.text).toContain("Constantes (deslizadores): w = 2.5");
   });
 
   it("validates plot specs", async () => {

@@ -1,6 +1,6 @@
 // Serializes the current sheet as plain text for the model. Pure: no UI, no engine.
 import { isRunnableCell, type Cell, type CellOutput, type OutputItem } from "../types";
-import { specToJson } from "../sheet/plotSpec";
+import { describeParams, specToJson } from "../sheet/plotSpec";
 
 export const DEFAULT_CONTEXT_BUDGET = 60_000;
 
@@ -62,7 +62,12 @@ export function formatCell(cell: Cell, n: number, output: CellOutput | undefined
   const src = cell.source.trim() === "" ? "(vacía)" : cell.source;
   let out = `${head}\n${src}`;
   // A plot cell is a form: its spec (what edit_cell's «plot» replaces); the line above is its command.
-  if (cell.type === "plot" && cell.plot) out += `\nFormulario: ${JSON.stringify(specToJson(cell.plot))}`;
+  if (cell.type === "plot" && cell.plot) {
+    out += `\nFormulario: ${JSON.stringify(specToJson(cell.plot))}`;
+    const item = output?.items.find((it) => it.kind === "plot" || it.kind === "plot3d");
+    const names = item && (item.kind === "plot" || item.kind === "plot3d") ? (item.params ?? []) : [];
+    if (names.length) out += `\nConstantes (deslizadores): ${describeParams(cell.plot, names)}`;
+  }
   if (isRunnableCell(cell)) {
     if (!output) out += "\nResultados: (sin ejecutar)";
     else if (output.items.length === 0) out += "\nResultados: (ninguno)";

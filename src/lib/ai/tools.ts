@@ -71,6 +71,23 @@ const PLOT_SPEC_SCHEMA = {
       required: ["min", "max"],
       additionalProperties: false,
     },
+    params: {
+      type: "array",
+      description:
+        "Opcional: deslizadores de las constantes ajustables. Las letras de las funciones que la hoja no define (p. ej. «a» en «a*sin(x)») son constantes con deslizador (valor 1, rango -5 a 5, paso 0.1 si no se indica). Pon aquí solo las que quieras con otro valor o rango.",
+      items: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "Nombre de la constante." },
+          value: { type: "number" },
+          min: { type: "number" },
+          max: { type: "number" },
+          step: { type: "number", description: "Paso del deslizador (> 0)." },
+        },
+        required: ["name"],
+        additionalProperties: false,
+      },
+    },
   },
   required: ["mode", "functions"],
   additionalProperties: false,

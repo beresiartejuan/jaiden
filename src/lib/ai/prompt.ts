@@ -10,7 +10,7 @@ const TOOL_HELP: Record<ToolName, string> = {
   read_sheet: "`read_sheet`: lee la hoja completa (celdas numeradas desde 1 y sus resultados).",
   read_cell: "`read_cell(n)`: lee una celda.",
   insert_cell:
-    "`insert_cell(type, source, after?)`: inserta una celda («math» o «markdown») sin ejecutarla. Con type «plot» y `plot` (el formulario: mode, functions, x, y, yRange) inserta una celda de gráfico, que se dibuja sola.",
+    "`insert_cell(type, source, after?)`: inserta una celda («math» o «markdown») sin ejecutarla. Con type «plot» y `plot` (el formulario: mode, functions, x, y, yRange, params) inserta una celda de gráfico, que se dibuja sola. En una celda de gráfico, las letras que la hoja no define (como «a» en «a*sin(x)») son constantes con deslizador; `params` fija su valor y rango.",
   edit_cell: "`edit_cell(n, source)`: reemplaza el contenido de una celda; en una celda de gráfico, `edit_cell(n, plot)` reemplaza su formulario.",
   delete_cell: "`delete_cell(n)`: elimina una celda.",
   run_cells: "`run_cells(ns?)`: ejecuta celdas (o toda la hoja) y devuelve sus resultados y errores.",
