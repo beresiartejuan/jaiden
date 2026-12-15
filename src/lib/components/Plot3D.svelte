@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import Latex from "./Latex.svelte";
   import Icon from "./Icon.svelte";
   import { errMsg } from "../ui/state.svelte";
@@ -126,13 +126,16 @@
 
   $effect(() => {
     void item;
-    if (!mounted) return;
-    if (live) build();
-    else {
-      lastSnap = "";
-      snapUrl = "";
-      if (visible) activate();
-    }
+    // Only `item` is a dependency: build() reads and writes state (gen, ready), which would loop.
+    untrack(() => {
+      if (!mounted) return;
+      if (live) build();
+      else {
+        lastSnap = "";
+        snapUrl = "";
+        if (visible) activate();
+      }
+    });
   });
 
   function toggleWire() {
