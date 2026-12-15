@@ -1,13 +1,24 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { sampleFunction } from "../api";
   import Latex from "./Latex.svelte";
   import Icon from "./Icon.svelte";
   import { copyPlotPng, savePlotPng } from "../ui/plotActions";
-  import { PALETTE, renderPlot, cssTheme, zoomRange, type PlotData, type PlotItem, type PlotTransform } from "../ui/plotRender";
+  import { PALETTE, fitY, renderPlot, cssTheme, zoomRange, type PlotData, type PlotItem, type PlotTransform } from "../ui/plotRender";
   import { plotKey, registerPlot, plotToPngBlob, plotToPngBytes, currentTheme } from "../ui/plotExport";
 
-  let { item, cellId = "", index = 0 }: { item: PlotItem; cellId?: string; index?: number } = $props();
+  let {
+    item,
+    cellId = "",
+    index = 0,
+    params,
+  }: {
+    item: PlotItem;
+    cellId?: string;
+    index?: number;
+    /** Plot cells: current values of the adjustable constants (they may differ from the run's `item.vars`). */
+    params?: Record<string, number>;
+  } = $props();
   const key = $derived(plotKey(cellId, index));
 
   const HEIGHT = 330;
@@ -43,9 +54,28 @@
   let frame = 0;
   let mounted = false;
   let tr: PlotTransform = { x0: 0, x1: 1, y0: 0, y1: 1, pw: 1, ph: 1, padL: 54, padT: 14 };
+  /** Values the data on screen was sampled with, and the ones wanted (they differ while a slider moves). */
+  let dataVars: Record<string, number> = {};
+  let wantVars: Record<string, number> = {};
+  /** The y range was fixed by a slider change (not by the user): it only grows while constants change. */
+  let yHeld = false;
+
+  const sameVars = (a: Record<string, number>, b: Record<string, number>) =>
+    Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => a[k] === b[k]);
+
+  /** The run's values with the current slider values of its constants on top. */
+  function effectiveVars(): Record<string, number> {
+    const v = { ...item.vars };
+    // Constants only used in a range bound are not in `vars`: they need a run, not a resample.
+    for (const name of item.params ?? []) if (name in v && typeof params?.[name] === "number") v[name] = params[name];
+    return v;
+  }
 
   function reset() {
     ver++;
+    dataVars = { ...item.vars };
+    wantVars = effectiveVars();
+    yHeld = false;
     data = item.series.map((s) => ({ xs: s.xs, ys: s.ys }));
     x0 = item.xMin;
     x1 = item.xMax;
@@ -54,11 +84,26 @@
     yAuto = !item.yView;
     if (item.yView) [yMin, yMax] = item.yView;
     draw();
+    // A slider moved while the cell was running: catch up with its current value.
+    if (!sameVars(wantVars, dataVars)) void resample();
   }
 
   $effect(() => {
     void item;
-    if (mounted) reset();
+    if (mounted) untrack(reset);
+  });
+
+  // Fast path for the sliders: sample again with the new values (one request in flight, latest wins),
+  // without running the cell. The view (zoom, pan) is kept.
+  $effect(() => {
+    void params;
+    untrack(() => {
+      if (!mounted) return;
+      const v = effectiveVars();
+      if (sameVars(v, wantVars)) return;
+      wantVars = v;
+      void resample();
+    });
   });
 
   /** Only plots near the viewport are drawn; the rest are marked dirty and drawn when they scroll into view. */
@@ -116,6 +161,7 @@
     loading = true;
     const my = ++ver;
     const it = item;
+    const vars = wantVars;
     const span = x1 - x0;
     const a = x0 - span * 0.25;
     const b = x1 + span * 0.25;
@@ -127,11 +173,13 @@
     try {
       const res = await Promise.all(
         it.series.map((s) =>
-          sampleFunction({ expr: s.expr, var: it.variable, xMin: a, xMax: b, samples: n, vars: { ...it.vars } }),
+          sampleFunction({ expr: s.expr, var: it.variable, xMin: a, xMax: b, samples: n, vars: { ...vars } }),
         ),
       );
       if (my === ver) {
+        if (!sameVars(vars, dataVars)) holdY(res);
         data = res;
+        dataVars = vars;
         draw();
       }
     } catch {
@@ -145,6 +193,25 @@
         again = false;
         loading = false;
       }
+    }
+  }
+
+  /**
+   * New data for other constant values: an automatic y range would refit every frame and hide the
+   * change (a*sin(x) would look the same for every a). Keep the range on screen instead, and only
+   * let it grow to fit the new curve; "Y auto" fits it again.
+   */
+  function holdY(next: Data[]) {
+    if (yAuto) {
+      yAuto = false;
+      yHeld = true;
+      [yMin, yMax] = [tr.y0, tr.y1];
+    }
+    if (!yHeld) return;
+    const [lo, hi] = fitY(next, x0, x1);
+    if (Number.isFinite(lo) && Number.isFinite(hi)) {
+      yMin = Math.min(yMin, lo);
+      yMax = Math.max(yMax, hi);
     }
   }
 
@@ -179,6 +246,7 @@
       // wheel events can arrive before the next frame redraws and updates `tr`).
       [yMin, yMax] = yAuto ? zoomRange(tr.y0, tr.y1, fy, f) : zoomRange(yMin, yMax, fy, f);
       yAuto = false;
+      yHeld = false;
     }
     draw();
   }
@@ -203,6 +271,7 @@
       // A vertical drag on an automatic plot switches to manual, starting from the range on screen.
       if (yAuto && Math.abs(e.clientY - drag.py) >= Y_DRAG_THRESHOLD) {
         yAuto = false;
+        yHeld = false;
         drag.ya = tr.y0;
         drag.yb = tr.y1;
         drag.py = e.clientY;
@@ -233,6 +302,7 @@
   function autoY() {
     if (yAuto) return;
     yAuto = true;
+    yHeld = false;
     draw();
   }
 

@@ -2,14 +2,27 @@
   // Body of a plot cell ("Gráfico"): a compact form (functions, variables, ranges) and the chart.
   // The form edits `cell.plot` through `onedit`; its command (`cell.source`) runs in the engine like a
   // math cell, and the chart updates by itself shortly after each valid change.
-  import { tick, untrack } from "svelte";
+  //
+  // Adjustable constants: the engine reports the free symbols it bound (output `params`); each gets
+  // a slider. Moving a slider does not run the cell: the new value goes straight to the chart, which
+  // samples its functions again (Plot / Plot3D `params`), and it is saved in the form (one undo step)
+  // when the slider is released.
+  import { onDestroy, tick, untrack } from "svelte";
   import type { Cell, CellOutput, PlotSpec } from "../types";
   import type { Completion } from "../ui/editor";
   import { ui } from "../ui/state.svelte";
   import {
     cloneSpec,
     decoratePlotOutput,
+    describeParams,
     describeSpec,
+    evalConst,
+    formatParamValue,
+    paramConfig,
+    rangeParams,
+    roundToStep,
+    withParam,
+    type ParamConfig,
     hasErrors,
     paletteColor,
     plottedFunctions,
@@ -146,6 +159,124 @@
     return rows;
   });
 
+  // ---------- adjustable constants ----------
+
+  /** Constants of the last run that drew something (kept while the cell shows an error, to avoid flicker). */
+  let lastNames: string[] = [];
+  const names = $derived.by(() => {
+    if (empty) return (lastNames = []);
+    const it = output?.items.find((x) => x.kind === "plot" || x.kind === "plot3d");
+    if (it && (it.kind === "plot" || it.kind === "plot3d")) lastNames = it.params ?? [];
+    return lastNames;
+  });
+  const configs = $derived(names.map((n) => paramConfig(spec, n)));
+  /** Values being dragged or animated, not saved yet. */
+  let live: Record<string, number> = $state({});
+  const values = $derived(Object.fromEntries(configs.map((c) => [c.name, live[c.name] ?? c.value])));
+  /** Constants used in a range bound: the range changes, so the cell runs again when they are released. */
+  const inRange = $derived(rangeParams(spec, names));
+  /** Constants whose min / max / step fields are open. */
+  let tuning: Record<string, boolean> = $state({});
+  let tuneErr: Record<string, string> = $state({});
+
+  function commitParam(name: string, patch: { value?: number; min?: number; max?: number; step?: number }) {
+    const next = withParam(spec, name, patch);
+    delete live[name];
+    onedit(next, { text: `param:${name}` });
+    if (inRange.has(name)) onrun("stay");
+  }
+
+  function slide(c: ParamConfig, v: number, done: boolean) {
+    if (anim?.name === c.name) stopAnim(false);
+    if (done) commitParam(c.name, { value: roundToStep(v, c.step) });
+    else live[c.name] = v;
+  }
+
+  function typedValue(c: ParamConfig, el: HTMLInputElement) {
+    const v = evalConst(el.value.trim());
+    if (typeof v === "number" && Number.isFinite(v)) {
+      if (anim?.name === c.name) stopAnim(false);
+      commitParam(c.name, { value: v });
+    } else el.value = formatParamValue(values[c.name], c.step);
+  }
+
+  function typedBound(c: ParamConfig, key: "min" | "max" | "step", el: HTMLInputElement) {
+    const v = evalConst(el.value.trim());
+    const k = `${c.name}:${key}`;
+    let err = "";
+    if (typeof v !== "number" || !Number.isFinite(v)) err = "Escribe un número.";
+    else if (key === "step" && !(v > 0)) err = "El paso debe ser mayor que 0.";
+    else if (key === "min" && !(v < c.max)) err = "Debe ser menor que el máximo.";
+    else if (key === "max" && !(v > c.min)) err = "Debe ser mayor que el mínimo.";
+    if (err) tuneErr[k] = err;
+    else {
+      delete tuneErr[k];
+      commitParam(c.name, { [key]: v });
+    }
+  }
+
+  // Animation (▶): sweeps one constant back and forth across its range, about 4 s per sweep. Never
+  // starts by itself (so prefers-reduced-motion is respected); stops on ⏸, when the window loses
+  // focus or is hidden, when printing and when the constant goes away. The value it stops at is saved.
+  const SWEEP_MS = 4000;
+  let anim: { name: string; dir: 1 | -1; last: number; raf: number } | null = $state.raw(null);
+
+  function startAnim(c: ParamConfig) {
+    stopAnim(true);
+    let v = values[c.name];
+    if (v >= c.max) v = c.min; // at the end: start over from the other end
+    live[c.name] = v;
+    const a = { name: c.name, dir: 1 as 1 | -1, last: performance.now(), raf: 0 };
+    const stepFn = (t: number) => {
+      if (anim !== a) return;
+      const cfg = configs.find((x) => x.name === a.name);
+      if (!cfg) return stopAnim(false);
+      const dt = Math.min(100, t - a.last);
+      a.last = t;
+      let x = (live[a.name] ?? cfg.value) + (a.dir * (cfg.max - cfg.min) * dt) / SWEEP_MS;
+      if (x >= cfg.max) [x, a.dir] = [cfg.max, -1];
+      else if (x <= cfg.min) [x, a.dir] = [cfg.min, 1];
+      live[a.name] = x;
+      a.raf = requestAnimationFrame(stepFn);
+    };
+    a.raf = requestAnimationFrame(stepFn);
+    anim = a;
+  }
+
+  /** Stops the animation; `save` keeps the value it reached as the constant's value. */
+  function stopAnim(save = true) {
+    const a = anim;
+    if (!a) return;
+    cancelAnimationFrame(a.raf);
+    anim = null;
+    const v = live[a.name];
+    const c = configs.find((x) => x.name === a.name);
+    if (save && c && v !== undefined) commitParam(a.name, { value: roundToStep(v, c.step) });
+    else delete live[a.name];
+  }
+
+  $effect(() => {
+    if (ui.printing) untrack(() => stopAnim());
+  });
+  $effect(() => {
+    const a = anim;
+    if (a && !names.includes(a.name)) untrack(() => stopAnim(false));
+  });
+  $effect(() => {
+    if (!anim) return;
+    const stop = () => stopAnim();
+    const vis = () => document.hidden && stopAnim();
+    window.addEventListener("blur", stop);
+    document.addEventListener("visibilitychange", vis);
+    return () => {
+      window.removeEventListener("blur", stop);
+      document.removeEventListener("visibilitychange", vis);
+    };
+  });
+  onDestroy(() => {
+    if (anim) cancelAnimationFrame(anim.raf);
+  });
+
   const keys = (e: KeyboardEvent) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
@@ -164,6 +295,97 @@
     }
   };
 </script>
+
+{#snippet paramRow(c: ParamConfig, full: boolean)}
+  {@const id = `${uid}-p-${c.name}${full ? "" : "-s"}`}
+  {@const v = values[c.name]}
+  {@const ranged = inRange.has(c.name)}
+  <div class="prow" class:full>
+    <label class="pname mono" for={id} title="Constante {c.name}">{c.name}</label>
+    <input
+      {id}
+      class="slider"
+      type="range"
+      min={c.min}
+      max={c.max}
+      step={c.step}
+      value={v}
+      aria-valuetext="{c.name} = {formatParamValue(v, c.step)}"
+      oninput={(e) => slide(c, Number(e.currentTarget.value), false)}
+      onchange={(e) => slide(c, Number(e.currentTarget.value), true)}
+    />
+    <input
+      class="pval mono"
+      value={formatParamValue(v, c.step)}
+      aria-label="Valor de {c.name}"
+      spellcheck="false"
+      autocomplete="off"
+      onchange={(e) => typedValue(c, e.currentTarget)}
+      onkeydown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          typedValue(c, e.currentTarget);
+        } else if (e.key === "Escape") onescape();
+      }}
+    />
+    <button
+      type="button"
+      class="icon play"
+      class:on={anim?.name === c.name}
+      disabled={ranged}
+      aria-pressed={anim?.name === c.name}
+      aria-label={anim?.name === c.name ? `Detener la animación de ${c.name}` : `Animar ${c.name}`}
+      title={ranged ? "Esta constante cambia el rango: el gráfico se actualiza al soltar el deslizador" : anim?.name === c.name ? "Detener" : `Animar ${c.name} de ${c.min} a ${c.max}`}
+      onclick={() => (anim?.name === c.name ? stopAnim() : startAnim(c))}
+    >
+      {#if anim?.name === c.name}
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2" width="2.6" height="8" rx="0.6" fill="currentColor" /><rect x="6.9" y="2" width="2.6" height="8" rx="0.6" fill="currentColor" /></svg>
+      {:else}
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10.2 6z" fill="currentColor" /></svg>
+      {/if}
+    </button>
+    {#if full}
+      <button
+        type="button"
+        class="icon tune"
+        class:on={tuning[c.name]}
+        aria-expanded={!!tuning[c.name]}
+        aria-controls="{id}-cfg"
+        aria-label="Rango y paso de {c.name}"
+        title="Rango y paso del deslizador"
+        onclick={() => (tuning[c.name] = !tuning[c.name])}
+      >⚙</button>
+    {/if}
+  </div>
+  {#if full && tuning[c.name]}
+    <div class="pcfg" id="{id}-cfg">
+      {#each [["min", "mín."], ["max", "máx."], ["step", "paso"]] as [key, label] (key)}
+        {@const k = key as "min" | "max" | "step"}
+        {@const err = tuneErr[`${c.name}:${k}`]}
+        <span class="field">
+          <label for="{id}-{k}">{label}</label>
+          <input
+            id="{id}-{k}"
+            class="mono"
+            value={String(c[k])}
+            spellcheck="false"
+            autocomplete="off"
+            aria-invalid={!!err}
+            aria-describedby={err ? `${id}-${k}-err` : undefined}
+            onchange={(e) => typedBound(c, k, e.currentTarget)}
+            onkeydown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                typedBound(c, k, e.currentTarget);
+              } else if (e.key === "Escape") onescape();
+            }}
+          />
+          {#if err}<span class="err" id="{id}-{k}-err">{err}</span>{/if}
+        </span>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
 
 {#snippet field(id: string, label: string, value: string, placeholder: string, error: string | undefined, oninput: (v: string) => void, cls = "")}
   <span class="field {cls}">
@@ -292,7 +514,13 @@
             </div>
           {/if}
         </div>
-        <p class="note">Los rangos aceptan números, <code>pi</code> y expresiones como <code>-2*pi</code> o variables definidas más arriba. Vacíos usan el rango de la hoja.</p>
+        {#if configs.length > 0}
+          <div class="params" role="group" aria-label="Constantes">
+            <span class="ptitle">Constantes</span>
+            {#each configs as c (c.name)}{@render paramRow(c, true)}{/each}
+          </div>
+        {/if}
+        <p class="note">Los rangos aceptan números, <code>pi</code> y expresiones como <code>-2*pi</code> o variables definidas más arriba. Vacíos usan el rango de la hoja. Las letras que la hoja no define (como <code>a</code> en <code>a*sin(x)</code>) son constantes con deslizador.</p>
       </div>
     </div>
   {:else if !ui.printing}
@@ -303,10 +531,17 @@
       </button>
       <button type="button" class="link" onclick={() => focus()}>Editar</button>
     </div>
+    {#if configs.length > 0}
+      <!-- Collapsed, the sliders stay: moving them is the main way to use a plot with constants. -->
+      <div class="params strip no-print" role="group" aria-label="Constantes">
+        {#each configs as c (c.name)}{@render paramRow(c, false)}{/each}
+      </div>
+    {/if}
   {/if}
 
   {#if shown && shown.items.length > 0}
-    <Outputs output={shown} stale={stale && invalid} cellId={cell.id} />
+    <Outputs output={shown} stale={stale && invalid} cellId={cell.id} params={values} />
+    {#if configs.length > 0}<p class="caption">{describeParams(spec, names)}</p>{/if}
   {/if}
 </div>
 
@@ -361,12 +596,27 @@
   .sum:hover .desc { color: var(--fg); }
   .badge { flex: none; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 7px; }
   .desc { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .params { display: grid; grid-template-columns: auto minmax(80px, 1fr) auto auto auto; align-items: center; gap: 4px 8px; padding-left: 24px; max-width: 640px; }
+  .params.strip { padding: 0 96px 8px 4px; max-width: 560px; grid-template-columns: auto minmax(80px, 1fr) auto auto; }
+  .ptitle { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  .prow { display: contents; }
+  .pname { font-size: 13px; color: var(--fg); min-width: 1.2em; }
+  .slider { width: 100%; min-width: 0; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  input.pval { width: 64px; text-align: right; padding: 2px 6px; }
+  .icon.on { color: var(--accent); background: var(--accent-soft); }
+  .tune { font-size: 13px; line-height: 1; width: 22px; height: 22px; place-items: center; padding: 0; }
+  .pcfg { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 2px 0 4px; }
+  .pcfg .field input { width: 64px; }
+  .caption { display: none; margin: 0; padding: 0 16px 6px; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); text-align: center; }
+  @media print { .caption { display: block; } }
+  :global(html.printing) .caption { display: block; }
   /* Printed, a plot cell is only its chart: no separator above it. */
   @media print { .pc :global(.outs) { border-top: 0; } }
   :global(html.printing) .pc :global(.outs) { border-top: 0; }
   @media (max-width: 640px) {
     .fn { grid-template-columns: auto minmax(0, 1fr) auto; }
     .fn .lbl { grid-column: 2 / 3; grid-row: 2; }
-    .axes, .note, .add { padding-left: 0; margin-left: 0; }
+    .axes, .note, .add, .params { padding-left: 0; margin-left: 0; }
+    .params.strip { padding-right: 4px; }
   }
 </style>

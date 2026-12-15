@@ -40,6 +40,8 @@ export interface SceneOptions {
   wireframe: boolean;
   /** Called when the scene changed and a frame should be drawn (the owner schedules it). */
   onInvalidate?: () => void;
+  /** Fixed z range instead of the one fitted to the data (kept while a plot cell's constants change). */
+  zRange?: [number, number];
 }
 
 /** Camera position and orbit target, to keep the user's view when a scene is rebuilt. */
@@ -57,6 +59,10 @@ export interface Scene3D {
   setTheme(theme: Theme): void;
   setWireframe(on: boolean): void;
   resetView(): void;
+  /** Replaces the surfaces' data (same series, other values), keeping the camera. */
+  setData(item: Plot3DItem, zRange?: [number, number]): void;
+  /** Current axis ranges. */
+  getRanges(): Ranges;
   /** Renders at `width` x `height` (px) with a solid theme background and returns a PNG. */
   snapshot(width: number, height: number, theme: Theme): Promise<Blob>;
   dispose(): void;
@@ -96,7 +102,8 @@ function disposeObject(o: THREE.Object3D) {
   });
 }
 
-export function createScene(canvas: HTMLCanvasElement, item: Plot3DItem, opts: SceneOptions): Scene3D {
+export function createScene(canvas: HTMLCanvasElement, first: Plot3DItem, opts: SceneOptions): Scene3D {
+  let item = first;
   let theme = opts.theme;
   let wireframe = opts.wireframe;
   const invalidate = () => opts.onInvalidate?.();
@@ -121,38 +128,81 @@ export function createScene(canvas: HTMLCanvasElement, item: Plot3DItem, opts: S
   fill.position.set(-3, 2, -2);
   scene.add(key, fill);
 
-  const ranges: Ranges = itemRanges(item);
+  const rangesOf = (it: Plot3DItem, z?: [number, number]): Ranges => {
+    const r = itemRanges(it);
+    return z ? { ...r, z } : r;
+  };
+  let ranges: Ranges = rangesOf(item, opts.zRange);
   // One surface is coloured by height, unless a plot cell chose its colour.
-  const single = item.series.length === 1 && !item.series[0].color;
+  let single = item.series.length === 1 && !item.series[0].color;
+
+  /**
+   * Objects taken out of the scene are disposed after the next frame: their replacements have then
+   * taken over the same shader programs (disposing first would free them and compile them again).
+   */
+  const retired: THREE.Object3D[] = [];
+  const retire = (o: THREE.Object3D) => retired.push(o);
 
   // --- surfaces ---
   const surfaces = new THREE.Group();
   const wires = new THREE.Group();
-  item.series.forEach((s, i) => {
-    const m = buildMesh(s, ranges);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(m.positions, 3));
-    geo.setIndex(new THREE.BufferAttribute(m.indices, 1));
-    const material = new THREE.MeshStandardMaterial({
-      side: THREE.DoubleSide,
-      roughness: 0.55,
-      metalness: 0.05,
-      polygonOffset: true,
-      polygonOffsetFactor: 1,
-      polygonOffsetUnits: 1,
-      ...(single ? { vertexColors: true } : { color: s.color ?? PALETTE[i % PALETTE.length] }),
-    });
-    if (single) geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(m.positions.length), 3));
-    geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, material);
-    mesh.userData.heights = m.heights;
-    surfaces.add(mesh);
+  /**
+   * (Re)builds the surfaces' geometry from `item`. Meshes and materials are reused when the data
+   * changes (sliders): a new material would make three.js compile its shaders again on every update.
+   */
+  function buildSurfaces() {
+    const oldMeshes = surfaces.children as THREE.Mesh[];
+    const oldWires = wires.children as THREE.LineSegments[];
+    item.series.forEach((s, i) => {
+      const m = buildMesh(s, ranges);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(m.positions, 3));
+      geo.setIndex(new THREE.BufferAttribute(m.indices, 1));
+      if (single) geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(m.positions.length), 3));
+      geo.computeVertexNormals();
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute("position", geo.getAttribute("position"));
+      lg.setIndex(new THREE.BufferAttribute(gridLineIndices(s.xs.length, s.ys.length, m.valid), 1));
 
-    const lg = new THREE.BufferGeometry();
-    lg.setAttribute("position", geo.getAttribute("position"));
-    lg.setIndex(new THREE.BufferAttribute(gridLineIndices(s.xs.length, s.ys.length, m.valid), 1));
-    wires.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ transparent: true, opacity: 0.45 })));
-  });
+      let mesh: THREE.Mesh | undefined = oldMeshes[i];
+      if (mesh && mesh.userData.single === single) {
+        mesh.geometry.dispose();
+        mesh.geometry = geo;
+        if (!single) (mesh.material as THREE.MeshStandardMaterial).color.set(s.color ?? PALETTE[i % PALETTE.length]);
+      } else {
+        if (mesh) {
+          surfaces.remove(mesh);
+          retire(mesh);
+        }
+        const material = new THREE.MeshStandardMaterial({
+          side: THREE.DoubleSide,
+          roughness: 0.55,
+          metalness: 0.05,
+          polygonOffset: true,
+          polygonOffsetFactor: 1,
+          polygonOffsetUnits: 1,
+          ...(single ? { vertexColors: true } : { color: s.color ?? PALETTE[i % PALETTE.length] }),
+        });
+        mesh = new THREE.Mesh(geo, material);
+        mesh.userData.single = single;
+        surfaces.add(mesh);
+      }
+      mesh.userData.heights = m.heights;
+
+      const wire: THREE.LineSegments | undefined = oldWires[i];
+      if (wire) {
+        wire.geometry.dispose();
+        wire.geometry = lg;
+      } else wires.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ transparent: true, opacity: 0.45 })));
+    });
+    for (const g of [surfaces, wires]) {
+      for (const o of g.children.slice(item.series.length)) {
+        g.remove(o);
+        retire(o);
+      }
+    }
+  }
+  buildSurfaces();
   scene.add(surfaces, wires);
 
   // --- axes, box and labels (rebuilt when the theme changes) ---
@@ -199,13 +249,22 @@ export function createScene(canvas: HTMLCanvasElement, item: Plot3DItem, opts: S
     return g;
   }
 
-  function applyTheme() {
+  function rebuildDecor() {
     if (decor) {
       scene.remove(decor);
-      disposeObject(decor);
+      retire(decor);
     }
     decor = buildDecor();
     scene.add(decor);
+  }
+
+  function applyTheme() {
+    rebuildDecor();
+    paintSurfaces();
+  }
+
+  /** Height colours and wire colour of the surfaces for the current theme. */
+  function paintSurfaces() {
     const stops = GRADIENT[theme];
     for (const o of surfaces.children) {
       const mesh = o as THREE.Mesh;
@@ -227,6 +286,7 @@ export function createScene(canvas: HTMLCanvasElement, item: Plot3DItem, opts: S
   function render() {
     if (disposed) return;
     renderer.render(scene, camera);
+    for (const o of retired.splice(0)) disposeObject(o);
   }
 
   function setSize(w: number, h: number, dpr: number) {
@@ -264,6 +324,20 @@ export function createScene(canvas: HTMLCanvasElement, item: Plot3DItem, opts: S
       controls.update();
       invalidate();
     },
+    setData(next, z) {
+      const prev = ranges;
+      item = next;
+      single = item.series.length === 1 && !item.series[0].color;
+      ranges = rangesOf(item, z);
+      buildSurfaces();
+      // Tick labels are textures: only rebuilt when the ranges change.
+      if (JSON.stringify(prev) !== JSON.stringify(ranges)) rebuildDecor();
+      paintSurfaces();
+      invalidate();
+    },
+    getRanges() {
+      return ranges;
+    },
     resetView() {
       camera.position.copy(HOME_POS);
       controls.target.copy(HOME_TARGET);
@@ -296,6 +370,7 @@ export function createScene(canvas: HTMLCanvasElement, item: Plot3DItem, opts: S
       controls.removeEventListener("change", invalidate);
       controls.dispose();
       disposeObject(scene);
+      for (const o of retired.splice(0)) disposeObject(o);
       renderer.dispose();
       // Frees the GPU context right away: browsers cap live WebGL contexts (~16) and drop the oldest.
       renderer.forceContextLoss();

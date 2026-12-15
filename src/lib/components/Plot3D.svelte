@@ -3,14 +3,26 @@
   import Latex from "./Latex.svelte";
   import Icon from "./Icon.svelte";
   import { errMsg } from "../ui/state.svelte";
+  import { sampleSurface } from "../api";
   import { copyPlotPng, savePlotPng } from "../ui/plotActions";
   import { PALETTE } from "../ui/plotRender";
-  import { GRADIENT, type Plot3DItem } from "../ui/plot3d";
+  import { GRADIENT, itemRanges, type Plot3DItem } from "../ui/plot3d";
   import { plotKey, registerPlot3D, currentTheme } from "../ui/plotExport";
   import type { Scene3D, SceneView } from "../ui/plot3dScene";
   import { acquireLive, releaseLive, touchLive } from "../ui/plot3dPool";
 
-  let { item, cellId = "", index = 0 }: { item: Plot3DItem; cellId?: string; index?: number } = $props();
+  let {
+    item,
+    cellId = "",
+    index = 0,
+    params,
+  }: {
+    item: Plot3DItem;
+    cellId?: string;
+    index?: number;
+    /** Plot cells: current values of the adjustable constants (they may differ from the run's `item.vars`). */
+    params?: Record<string, number>;
+  } = $props();
   const key = $derived(plotKey(cellId, index));
 
   const HEIGHT = 380;
@@ -37,6 +49,69 @@
   /** Bumped to force a fresh <canvas> (a disposed/lost context cannot be reused). */
   let gen = $state(0);
   let snapUrl = $state("");
+  /** The surfaces on screen: `item`, or `item` sampled again with other constant values (sliders). */
+  let cur: Plot3DItem = untrack(() => item);
+  /** z range kept while constants change (only grows), so the box does not refit every frame. */
+  let heldZ: [number, number] | null = null;
+  let wantVars: Record<string, number> = {};
+  let inflight = false;
+  let again = false;
+
+  const sameVars = (a: Record<string, number>, b: Record<string, number>) =>
+    Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => a[k] === b[k]);
+
+  function effectiveVars(): Record<string, number> {
+    const v = { ...item.vars };
+    // Constants only used in a range bound are not in `vars`: they need a run, not a resample.
+    for (const name of item.params ?? []) if (name in v && typeof params?.[name] === "number") v[name] = params[name];
+    return v;
+  }
+
+  /** Samples the surfaces again with the wanted constant values (one request in flight, latest wins). */
+  async function resample() {
+    if (inflight) {
+      again = true;
+      return;
+    }
+    inflight = true;
+    const base = item;
+    const vars = wantVars;
+    try {
+      const res = await Promise.all(
+        base.series.map((s) =>
+          sampleSurface({
+            expr: s.expr,
+            xVar: base.xVar,
+            yVar: base.yVar,
+            xMin: base.xMin,
+            xMax: base.xMax,
+            yMin: base.yMin,
+            yMax: base.yMax,
+            nx: s.nx,
+            ny: s.ny,
+            vars: { ...vars },
+          }),
+        ),
+      );
+      if (base === item && mounted) {
+        const next: Plot3DItem = { ...base, vars, series: base.series.map((s, i) => ({ ...s, xs: res[i].xs, ys: res[i].ys, zs: res[i].zs })) };
+        const z = itemRanges(next).z;
+        const prev = heldZ ?? scene?.getRanges().z ?? itemRanges(cur).z;
+        heldZ = [Math.min(prev[0], z[0]), Math.max(prev[1], z[1])];
+        cur = next;
+        scene?.setData(cur, heldZ);
+      }
+    } catch {
+      /* se mantiene la superficie anterior */
+    } finally {
+      inflight = false;
+      if (again && mounted) {
+        again = false;
+        void resample();
+      } else again = false;
+    }
+  }
+
   /** One chip per surface with its colour; a single uncoloured surface shows the height gradient instead. */
   const several = $derived(item.series.length > 1 || !!item.series[0]?.color);
 
@@ -97,7 +172,7 @@
     try {
       const { createScene } = await import("../ui/plot3dScene");
       if (my !== building || !mounted || !live || !canvas) return;
-      scene = createScene(canvas, item, { theme: currentTheme(), wireframe, onInvalidate: schedule });
+      scene = createScene(canvas, cur, { theme: currentTheme(), wireframe, onInvalidate: schedule, zRange: heldZ ?? undefined });
       canvas.addEventListener("webglcontextlost", onLost);
       if (savedView) scene.setView(savedView);
       loadError = "";
@@ -129,6 +204,10 @@
     void item;
     // Only `item` is a dependency: build() reads and writes state (gen, ready), which would loop.
     untrack(() => {
+      cur = item;
+      heldZ = null;
+      wantVars = effectiveVars();
+      if (!sameVars(wantVars, item.vars)) void resample(); // a slider moved while the cell was running
       if (!mounted) return;
       if (live) build();
       else {
@@ -136,6 +215,17 @@
         snapUrl = "";
         if (visible) activate();
       }
+    });
+  });
+
+  // Fast path for the sliders: new values resample the surfaces without running the cell.
+  $effect(() => {
+    void params;
+    untrack(() => {
+      const v = effectiveVars();
+      if (sameVars(v, wantVars)) return;
+      wantVars = v;
+      void resample();
     });
   });
 
@@ -153,7 +243,7 @@
   async function snapshot(width: number, height: number, theme: "light" | "dark"): Promise<Blob> {
     if (scene) return scene.snapshot(width, height, theme);
     const { createScene } = await import("../ui/plot3dScene");
-    const tmp = createScene(document.createElement("canvas"), item, { theme, wireframe });
+    const tmp = createScene(document.createElement("canvas"), cur, { theme, wireframe, zRange: heldZ ?? undefined });
     try {
       if (savedView) tmp.setView(savedView);
       return await tmp.snapshot(width, height, theme);

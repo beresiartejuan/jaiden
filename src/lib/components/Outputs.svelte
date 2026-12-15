@@ -5,7 +5,18 @@
   import Plot from "./Plot.svelte";
   import Plot3D from "./Plot3D.svelte";
 
-  let { output, stale = false, cellId = "" }: { output: CellOutput; stale?: boolean; cellId?: string } = $props();
+  let {
+    output,
+    stale = false,
+    cellId = "",
+    params,
+  }: {
+    output: CellOutput;
+    stale?: boolean;
+    cellId?: string;
+    /** Plot cells: current values of the adjustable constants (see Plot / Plot3D). */
+    params?: Record<string, number>;
+  } = $props();
 
   function eq(item: Extract<OutputItem, { kind: "result" }>): string {
     const a = item.inputLatex?.trim();
@@ -41,9 +52,9 @@
         <span class="msg">{item.message}</span>
       </div>
     {:else if item.kind === "plot"}
-      <Plot {item} {cellId} index={idx} />
+      <Plot {item} {cellId} index={idx} {params} />
     {:else if item.kind === "plot3d"}
-      <Plot3D {item} {cellId} index={idx} />
+      <Plot3D {item} {cellId} index={idx} {params} />
     {/if}
   {/each}
   <div class="dur mono">{output.durationMs < 1 ? "<1" : Math.round(output.durationMs)} ms</div>
