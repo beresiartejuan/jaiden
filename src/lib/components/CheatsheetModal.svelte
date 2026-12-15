@@ -3,6 +3,7 @@
   import Icon from "./Icon.svelte";
   import { GUIDE_URL, filterCheatsheet } from "../cheatsheet";
   import { showToast, errMsg } from "../ui/state.svelte";
+  import { openExternal } from "../ui/external";
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -20,12 +21,7 @@
 
   async function openGuide(e: MouseEvent) {
     e.preventDefault();
-    try {
-      const { openUrl } = await import("@tauri-apps/plugin-opener");
-      await openUrl(GUIDE_URL);
-    } catch {
-      window.open(GUIDE_URL, "_blank");
-    }
+    await openExternal(GUIDE_URL);
   }
 </script>
 

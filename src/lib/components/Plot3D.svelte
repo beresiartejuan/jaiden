@@ -2,9 +2,8 @@
   import { onMount, tick } from "svelte";
   import Latex from "./Latex.svelte";
   import Icon from "./Icon.svelte";
-  import { showToast, errMsg } from "../ui/state.svelte";
-  import { save } from "@tauri-apps/plugin-dialog";
-  import { writeBinary } from "../api";
+  import { errMsg } from "../ui/state.svelte";
+  import { copyPlotPng, savePlotPng } from "../ui/plotActions";
   import { PALETTE } from "../ui/plotRender";
   import { GRADIENT, type Plot3DItem } from "../ui/plot3d";
   import { plotKey, registerPlot3D, currentTheme } from "../ui/plotExport";
@@ -161,33 +160,8 @@
 
   const snap = (theme: "light" | "dark") => snapshot(1600, 900, theme);
 
-  async function copyPng() {
-    try {
-      const blob = await snap(currentTheme());
-      if (!navigator.clipboard || typeof ClipboardItem === "undefined") throw new Error();
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      showToast("Gráfico copiado al portapapeles.", "success", 2500);
-    } catch {
-      showToast("No se pudo copiar el gráfico al portapapeles.", "error");
-    }
-  }
-
-  async function savePng() {
-    try {
-      const selected = await save({
-        title: "Guardar gráfico",
-        defaultPath: "grafico.png",
-        filters: [{ name: "Imagen PNG", extensions: ["png"] }],
-      });
-      if (!selected) return;
-      const path = selected.toLowerCase().endsWith(".png") ? selected : `${selected}.png`;
-      const blob = await snap(currentTheme());
-      await writeBinary(path, new Uint8Array(await blob.arrayBuffer()));
-      showToast(`Gráfico guardado en ${path}`, "success", 3500);
-    } catch (e) {
-      showToast(errMsg(e), "error");
-    }
-  }
+  const copyPng = () => copyPlotPng(() => snap(currentTheme()));
+  const savePng = () => savePlotPng(async () => new Uint8Array(await (await snap(currentTheme())).arrayBuffer()));
 
   onMount(() => {
     mounted = true;

@@ -3,6 +3,7 @@
   import Editor from "./Editor.svelte";
   import { renderMarkdown } from "../ui/markdown";
   import { ui } from "../ui/state.svelte";
+  import { openExternal } from "../ui/external";
 
   let {
     id,
@@ -43,14 +44,7 @@
     if (!a) return;
     e.preventDefault();
     const href = a.getAttribute("href");
-    if (href && /^https?:/.test(href)) {
-      try {
-        const { openUrl } = await import("@tauri-apps/plugin-opener");
-        await openUrl(href);
-      } catch {
-        window.open(href, "_blank");
-      }
-    }
+    if (href && /^https?:/.test(href)) await openExternal(href);
   }
 </script>
 
