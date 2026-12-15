@@ -2,7 +2,7 @@
 
 Todos los cambios relevantes para quien usa Jaiden. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/). La versión con enlaces está en las [Novedades](https://beresiartejuan.github.io/jaiden/novedades) de la documentación.
 
-## [Sin publicar]
+## [0.8.1] - 2026-12-15
 
 ### Cambiado
 
@@ -111,6 +111,7 @@ No hubo versión 0.4.0.
 
 - Primera versión: celdas de cálculo y de texto sobre Nerdamer, gráficos 2D, integración numérica en Rust, hojas `.jaiden`, exportación a Markdown y PDF, paquetes para Linux.
 
+[0.8.1]: https://github.com/beresiartejuan/jaiden/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/beresiartejuan/jaiden/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/beresiartejuan/jaiden/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/beresiartejuan/jaiden/compare/v0.6.0...v0.7.0

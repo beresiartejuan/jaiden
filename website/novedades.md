@@ -6,7 +6,7 @@ description: Qué cambió en cada versión de Jaiden, de la más reciente a la m
 
 Aquí tienes los cambios de cada versión de Jaiden, escritos desde el punto de vista de quien lo usa. La más reciente va primero. La lista completa de cambios técnicos está en el [historial del repositorio](https://github.com/beresiartejuan/jaiden/commits/main).
 
-## Sin publicar
+## 0.8.1
 
 - **Logo oficial** del cuervo en la aplicación, la web y los iconos.
 - **Color de acento unificado** con el morado de la marca (antes era índigo) en la aplicación y en esta web, en tema claro y oscuro.
