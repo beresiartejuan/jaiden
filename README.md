@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/jaiden-mark-dark.svg">
+    <img src="branding/jaiden-mark-light.svg" alt="Logo de Jaiden: un cuervo con el ala morada" width="120">
+  </picture>
+</p>
+
 # Jaiden
 
 Un cuaderno de matemáticas de escritorio, ligero y rápido: una especie de «Mathematica lite» construida sobre [Nerdamer](https://nerdamer.com).

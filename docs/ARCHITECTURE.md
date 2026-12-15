@@ -624,3 +624,7 @@ ai/
   cargan con los valores por defecto): leer la hoja (sí/no), insertar, modificar/borrar, ejecutar,
   evaluar e internet (`allow`/`ask`/`block`). Lo bloqueado no se envía al modelo; «Preguntar» muestra
   una tarjeta de aprobación en el chat. El perfil tiene además `useTools` (por defecto activado).
+
+## Identidad gráfica
+
+Los activos de marca (icono, marca para la interfaz, colores) viven en `branding/`; ver `branding/README.md`. Los iconos de `src-tauri/icons/` se generan desde `branding/jaiden-icon.svg`, y la marca de la barra superior es `src/lib/components/Mark.svelte`.
