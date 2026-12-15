@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Mark from "./Mark.svelte";
   import Icon from "./Icon.svelte";
   import Menu from "./Menu.svelte";
   import { onMount } from "svelte";
@@ -102,7 +103,7 @@
   <div class="left">
     <button class="ib home" class:on={homeActive} title="Inicio (Ctrl+Shift+H)" aria-label="Inicio" aria-pressed={homeActive} onclick={onhome}><Icon name="home" /></button>
     {#if homeActive}
-      <span class="brand"><Icon name="mark" size={16} />Jaiden</span>
+      <span class="brand"><Mark size={20} />Jaiden</span>
     {:else}
       <input
         class="title"
@@ -187,7 +188,6 @@
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--bar-h); padding: 0 10px 0 12px; flex: none; background: var(--bg-bar); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); z-index: 10; }
   .left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
   .brand { display: inline-flex; align-items: center; gap: 8px; padding: 0 6px; font-weight: 650; font-size: 15px; letter-spacing: -0.01em; color: var(--fg); }
-  .brand :global(svg) { color: var(--accent); }
   .title { background: transparent; border: 1px solid transparent; border-radius: var(--r-md); padding: 5px 8px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; min-width: 0; flex: 0 1 auto; width: clamp(120px, 34vw, 420px); text-overflow: ellipsis; transition: background var(--t), border-color var(--t); }
   .title:hover { background: var(--surface); }
   .title:focus { outline: none; background: var(--surface); border-color: var(--accent); }

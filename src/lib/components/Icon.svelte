@@ -1,6 +1,5 @@
 <script lang="ts">
   const ICONS: Record<string, string> = {
-    mark: '<path d="M17 5H7l6 7-6 7h10"/>',
     new: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/>',
     open: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 10h18l-1.7 7.3a2 2 0 0 1-2 1.7H5a2 2 0 0 1-2-2z"/>',
     save: '<path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/>',
