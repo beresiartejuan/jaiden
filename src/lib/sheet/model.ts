@@ -1,7 +1,8 @@
 // Sheet model: creation, JSON (.jaiden) serialization and validation.
 import { DEFAULT_SETTINGS, MAX_PROTECTED_NAMES, PROTECTED_NAME_RE } from "../types";
 import pkg from "../../../package.json";
-import type { Cell, Settings, Sheet, SheetDefaults } from "../types";
+import type { Cell, PlotSpec, Settings, Sheet, SheetDefaults } from "../types";
+import { cloneSpec, defaultSpec, parsePlotCommand, specFromJson, specToCommand, specToJson, type RangeDefaults } from "./plotSpec";
 
 const DEFAULT_TITLE = "Sin título";
 const FORMAT = "jaiden" as const;
@@ -11,8 +12,19 @@ export function newCellId(): string {
   return crypto.randomUUID().slice(0, 8);
 }
 
-export function newCell(type: "math" | "markdown", source = ""): Cell {
-  return { id: newCellId(), type, source };
+export function newCell(type: "math" | "markdown", source?: string): Cell;
+export function newCell(type: "plot", source?: string, plot?: PlotSpec): Cell;
+export function newCell(type: "math" | "markdown" | "plot", source?: string, plot?: PlotSpec): Cell;
+/** A plot cell gets `plot` (default: an empty 2D spec); its `source` should be specToCommand(plot). */
+export function newCell(type: "math" | "markdown" | "plot", source = "", plot?: PlotSpec): Cell {
+  const c: Cell = { id: newCellId(), type, source };
+  if (type === "plot") c.plot = plot ? cloneSpec(plot) : defaultSpec();
+  return c;
+}
+
+/** A plot cell for `spec`, with its command as source. */
+export function newPlotCell(spec: PlotSpec, defaults: RangeDefaults): Cell {
+  return newCell("plot", specToCommand(spec, defaults), spec);
 }
 
 /** Builds a sheet from a list of cells, guaranteeing at least one cell. */
@@ -52,6 +64,7 @@ export function serializeSheet(sheet: Sheet, compact = false, generator = GENERA
     const cell: Record<string, unknown> = { type: c.type };
     cell.source = !compact && c.source.includes("\n") ? c.source.split("\n") : c.source;
     if (c.isolated === true) cell.isolated = true;
+    if (c.type === "plot" && c.plot) cell.plot = specToJson(c.plot);
     return Object.assign(cell, c.extra);
   });
   if (sheet.attachments !== undefined) out.attachments = sheet.attachments;
@@ -100,12 +113,13 @@ export function parseSheet(text: string): Sheet {
 
   const title =
     typeof raw.title === "string" && raw.title.trim() !== "" ? raw.title : DEFAULT_TITLE;
+  const settings = mergeSettings(raw.settings);
   const sheet: Sheet = {
     format: FORMAT,
     version: VERSION,
     title,
-    settings: mergeSettings(raw.settings),
-    cells: parseCells(raw.cells),
+    settings,
+    cells: parseCells(raw.cells, settings),
   };
   if (isRecord(raw.meta)) sheet.meta = copyRecord(raw.meta);
   if (isRecord(raw.attachments)) sheet.attachments = copyRecord(raw.attachments);
@@ -118,6 +132,14 @@ const TOP_KEYS = ["format", "version", "title", "settings", "meta", "cells", "at
 const CELL_KEYS = ["id", "type", "source"];
 /** Cell keys read when they have the right type (otherwise they stay in `extra`). */
 const cellKeys = (item: Record<string, unknown>) => (typeof item.isolated === "boolean" ? [...CELL_KEYS, "isolated"] : CELL_KEYS);
+
+/**
+ * The spec of a plot cell: its `plot` object or, if that is missing or unusable, its `source`
+ * parsed as a plot/plot3d command (docs/FORMAT.md). Null when neither can be read.
+ */
+function readPlot(item: Record<string, unknown>, source: string): PlotSpec | null {
+  return specFromJson(item.plot) ?? parsePlotCommand(source);
+}
 
 function copyRecord(obj: Record<string, unknown>): Record<string, unknown> {
   return restOf(obj, []) ?? {};
@@ -176,14 +198,14 @@ function mergeSettings(raw: unknown): Settings {
  * Validates the cells array. Invalid or duplicate ids are regenerated, malformed
  * cells throw. An empty list yields one empty math cell.
  */
-function parseCells(raw: unknown): Cell[] {
+function parseCells(raw: unknown, settings: Settings): Cell[] {
   if (!Array.isArray(raw)) {
     throw new Error("La hoja no tiene una lista de celdas válida.");
   }
 
   // First pass: validate shape and collect ids that can be kept (first occurrence wins).
   const keptIds = new Set<string>();
-  const drafts: { id: string | null; type: string; source: string; isolated: boolean; extra?: Record<string, unknown> }[] = [];
+  const drafts: { id: string | null; type: string; source: string; isolated: boolean; plot?: PlotSpec; extra?: Record<string, unknown> }[] = [];
   raw.forEach((item, index) => {
     const source = isRecord(item) ? cellSource(item.source) : null;
     if (!isRecord(item) || typeof item.type !== "string" || item.type === "" || source === null) {
@@ -193,6 +215,19 @@ function parseCells(raw: unknown): Cell[] {
     if (typeof item.id === "string" && item.id !== "" && !keptIds.has(item.id)) {
       id = item.id;
       keptIds.add(item.id);
+    }
+    if (item.type === "plot") {
+      // The structured spec is authoritative; `source` is rewritten from it (they only differ if
+      // the file was edited by hand). Unreadable plot cells are kept untouched (read-only).
+      // `isolated` means nothing on a plot cell: it stays among the unknown keys.
+      const spec = readPlot(item, source);
+      const extra = restOf(item, spec ? [...CELL_KEYS, "plot"] : CELL_KEYS);
+      if (spec) {
+        drafts.push({ id, type: "plot", source: specToCommand(spec, settings), isolated: false, plot: spec, extra });
+      } else {
+        drafts.push({ id, type: "plot", source, isolated: false, extra });
+      }
+      return;
     }
     drafts.push({ id, type: item.type, source, isolated: item.isolated === true, extra: restOf(item, cellKeys(item)) });
   });
@@ -208,6 +243,7 @@ function parseCells(raw: unknown): Cell[] {
     }
     const cell: Cell = { id, type: draft.type, source: draft.source };
     if (draft.isolated) cell.isolated = true;
+    if (draft.plot) cell.plot = draft.plot;
     if (draft.extra) cell.extra = draft.extra;
     return cell;
   });

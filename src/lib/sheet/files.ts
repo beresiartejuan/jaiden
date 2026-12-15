@@ -1,7 +1,7 @@
 // File dialogs and sheet file I/O. Reads/writes go through ../api.
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { readSheet, writeBinary, writeSheet } from "../api";
-import type { CellOutput, Sheet } from "../types";
+import { isRunnableCell, type CellOutput, type Sheet } from "../types";
 import { titleFromPath } from "../paths";
 import { parseSheet, serializeSheet } from "./model";
 import { exportMarkdown, importMarkdown } from "./markdown";
@@ -95,7 +95,7 @@ export async function exportMarkdownDialog(
     const folder = `${path.slice(sep + 1).replace(MARKDOWN_EXT_RE, "")}_archivos`;
     let n = 0;
     for (const cell of sheet.cells) {
-      const items = cell.type === "math" ? (outputs[cell.id]?.items ?? []) : [];
+      const items = isRunnableCell(cell) ? (outputs[cell.id]?.items ?? []) : [];
       for (const [i, item] of items.entries()) {
         if (item.kind !== "plot" && item.kind !== "plot3d") continue;
         const rel = `${folder}/grafico-${++n}.png`;

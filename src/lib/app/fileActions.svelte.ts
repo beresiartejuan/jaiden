@@ -11,6 +11,7 @@ import type { SheetSession } from "../sheet/session.svelte";
 import { welcomeSheet } from "../sheet/welcome";
 import type { CellOutput, Sheet } from "../types";
 import { anyPlotToPngBytes, plotKey } from "../ui/plotExport";
+import { decoratePlotOutput } from "../sheet/plotSpec";
 import { errMsg, showToast, startBusy } from "../ui/state.svelte";
 import type { RecoverySnapshots } from "./recovery";
 
@@ -191,7 +192,10 @@ export class FileActions {
     let done = () => {};
     try {
       const outs = $state.snapshot(this.session.runs.outputs) as Record<string, CellOutput>;
-      const p = await exportMarkdownDialog(this.session.snapshot(), outs, {
+      const sheet = this.session.snapshot();
+      // Plot cells: the colours, labels and y range of their form.
+      for (const c of sheet.cells) if (c.plot && outs[c.id]) outs[c.id] = decoratePlotOutput(outs[c.id], c.plot);
+      const p = await exportMarkdownDialog(sheet, outs, {
         plotPng: (cellId, i) => {
           const item = outs[cellId]?.items[i];
           if (!item || (item.kind !== "plot" && item.kind !== "plot3d")) return Promise.reject(new Error("Gráfico no disponible."));

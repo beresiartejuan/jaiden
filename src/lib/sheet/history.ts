@@ -1,8 +1,9 @@
 // Sheet-level undo/redo: a bounded stack of snapshots of the sheet structure.
 // Pure (no Svelte, no DOM) so it can be tested on its own. See docs/ARCHITECTURE.md.
 import type { Cell } from "../types";
+import { cloneSpec, sameSpec } from "./plotSpec";
 
-/** What gets restored: the title and the cell list (id, type, source). */
+/** What gets restored: the title and the cell list (id, type, source, plot spec). */
 export interface SheetSnapshot {
   title: string;
   cells: Cell[];
@@ -17,6 +18,7 @@ export function snapshotOf(title: string, cells: readonly Cell[]): SheetSnapshot
     cells: cells.map((c) => {
       const copy: Cell = { id: c.id, type: c.type, source: c.source };
       if (c.isolated) copy.isolated = true;
+      if (c.plot) copy.plot = cloneSpec(c.plot);
       if (c.extra) copy.extra = structuredClone(c.extra);
       return copy;
     }),
@@ -27,8 +29,13 @@ export function sameSnapshot(a: SheetSnapshot, b: SheetSnapshot): boolean {
   return (
     a.title === b.title &&
     a.cells.length === b.cells.length &&
-    a.cells.every((c, i) => c.id === b.cells[i].id && c.type === b.cells[i].type && c.source === b.cells[i].source && !!c.isolated === !!b.cells[i].isolated)
+    a.cells.every((c, i) => sameCell(c, b.cells[i]))
   );
+}
+
+/** Same id and same content (type, source, isolation and plot spec). */
+function sameCell(a: Cell, b: Cell): boolean {
+  return a.id === b.id && a.type === b.type && a.source === b.source && !!a.isolated === !!b.isolated && sameSpec(a.plot, b.plot);
 }
 
 /**
@@ -41,7 +48,7 @@ export function changedCellId(from: SheetSnapshot, to: SheetSnapshot): string | 
   const moved = from.cells.length === to.cells.length && to.cells.some((c, i) => c.id !== from.cells[i].id);
   for (const [i, c] of to.cells.entries()) {
     const o = old.get(c.id);
-    if (!o || o.type !== c.type || o.source !== c.source || !!o.isolated !== !!c.isolated) return c.id;
+    if (!o || !sameCell(o, c)) return c.id;
     if (moved && from.cells[i].id !== c.id) return c.id;
   }
   if (to.cells.length < from.cells.length) {

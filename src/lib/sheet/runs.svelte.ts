@@ -1,7 +1,7 @@
-// Execution of the open sheet's math cells: one queue to the engine, the outputs, which outputs
+// Execution of the open sheet's math and plot cells (a plot cell runs its plot(...) command): one queue to the engine, the outputs, which outputs
 // are stale, the "Ejecutar todo" progress and the stop button. See docs/ARCHITECTURE.md.
 import { isCancelled } from "../engine";
-import type { Cell, CellOutput, MathEngine, Settings } from "../types";
+import { isRunnableCell, type Cell, type CellOutput, type MathEngine, type Settings } from "../types";
 import { errMsg, showToast } from "../ui/state.svelte";
 
 /** A computation running longer than this offers a "Detener" button in its cell. */
@@ -50,18 +50,18 @@ export class SheetRuns {
     return cell.id in this.outputs && this.ran[cell.id] !== cell.source;
   }
 
-  /** Drops the output of a cell (deleted or no longer a math cell). */
+  /** Drops the output of a cell (deleted or no longer runnable). */
   forget(id: string): void {
     delete this.outputs[id];
     delete this.ran[id];
     delete this.counters[id];
   }
 
-  /** The context of this cell and of every math cell after it changed: their outputs are stale. */
+  /** The context of this cell and of every runnable cell after it changed: their outputs are stale. */
   markStaleFrom(id: string): void {
     const cells = this.sheet().cells;
     const i = cells.findIndex((c) => c.id === id);
-    for (const c of cells.slice(Math.max(i, 0))) if (c.type === "math") delete this.ran[c.id];
+    for (const c of cells.slice(Math.max(i, 0))) if (isRunnableCell(c)) delete this.ran[c.id];
   }
 
   #enqueue(fn: () => Promise<void>): Promise<void> {
@@ -95,7 +95,7 @@ export class SheetRuns {
 
   runCell(id: string): Promise<void> {
     const cell = this.sheet().cells.find((c) => c.id === id);
-    if (!cell || cell.type !== "math") return Promise.resolve();
+    if (!cell || !isRunnableCell(cell)) return Promise.resolve();
     const g = this.#gen;
     this.running[id] = true;
     return this.#enqueue(async () => {
@@ -107,10 +107,10 @@ export class SheetRuns {
     });
   }
 
-  /** Resets the engine and runs every math cell in order. */
+  /** Resets the engine and runs every math and plot cell in order. */
   runAll(): Promise<void> {
     const g = this.#gen;
-    const ids = this.sheet().cells.filter((c) => c.type === "math").map((c) => c.id);
+    const ids = this.sheet().cells.filter(isRunnableCell).map((c) => c.id);
     for (const id of ids) this.running[id] = true;
     return this.#enqueue(async () => {
       if (g === this.#gen) this.engine.reset();

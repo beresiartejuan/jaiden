@@ -5,11 +5,15 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "../types";
 import { newCell, parseSheet, serializeSheet } from "./model";
 import { exportMarkdown } from "./markdown";
+import { specToJson } from "./plotSpec";
 import { welcomeSheet } from "./welcome";
 
 const GENERATOR = "Jaiden 0.3.0"; // the one written in the fixtures
-/** gzip -9 size of the welcome sheet in format v1 (plain ids, full settings), measured before v2. */
-const V1_WELCOME_GZIP_BYTES = 1713;
+/** The sheet as format v1 wrote it: full settings, an id per cell, no meta (compact, as gzipped). */
+function v1Json(sheet: ReturnType<typeof welcomeSheet>): string {
+  const cells = sheet.cells.map((c) => ({ id: c.id, type: c.type, source: c.source, ...(c.plot ? { plot: specToJson(c.plot) } : {}) }));
+  return JSON.stringify({ format: "jaiden", version: 1, title: sheet.title, settings: sheet.settings, cells });
+}
 
 function fixture(name: string): { text: string; gzip: boolean } {
   const bytes = readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url));
@@ -196,10 +200,10 @@ describe("forward compatibility", () => {
 });
 
 describe("size regression", () => {
-  it("welcome sheet in v2 compressed is not bigger than in v1", () => {
-    const json = serializeSheet(welcomeSheet(), true);
-    const size = gzipSync(json, { level: 9 }).length;
-    expect(size).toBeLessThanOrEqual(V1_WELCOME_GZIP_BYTES);
+  it("welcome sheet in v2 compressed is smaller than in v1", () => {
+    const sheet = welcomeSheet();
+    const size = gzipSync(serializeSheet(sheet, true), { level: 9 }).length;
+    expect(size).toBeLessThan(gzipSync(v1Json(sheet), { level: 9 }).length);
   });
 
   it("random ids are what made files incompressible: v2 beats an id-carrying copy", () => {
@@ -232,3 +236,28 @@ describe("isolated cells", () => {
     expect(parseSheet(json).cells[0].extra).toBeUndefined();
   });
 });
+
+describe("plot cells", () => {
+  const text = plain("v2-plot.jaiden");
+
+  it("reads the structured form and the command", () => {
+    const sheet = parseSheet(text);
+    expect(sheet.cells.map((c) => c.type)).toEqual(["math", "plot", "plot"]);
+    expect(sheet.cells[1].plot).toMatchObject({ mode: "2d", x: { var: "x", min: "-2*pi", max: "2*pi" }, yRange: { min: "-5", max: "5" } });
+    expect(sheet.cells[2].plot).toMatchObject({ mode: "3d", x: { var: "u" }, y: { var: "v" } });
+    for (const c of sheet.cells) expect(c.extra).toBeUndefined();
+  });
+
+  it("is byte-identical on round trip (plain and compact)", () => {
+    expect(serializeSheet(parseSheet(text), false, GENERATOR)).toBe(text);
+    expect(serializeSheet(parseSheet(text), true, GENERATOR)).toBe(JSON.stringify(JSON.parse(text)));
+  });
+
+  it("existing files are unchanged by the plot cell support", () => {
+    for (const name of ["v2-plain", "v2-unknown-fields"]) {
+      const t = plain(`${name}.jaiden`);
+      expect(serializeSheet(parseSheet(t), false, GENERATOR), name).toBe(t);
+    }
+  });
+});
+

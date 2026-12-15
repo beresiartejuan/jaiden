@@ -71,21 +71,55 @@ export interface AppConfig {
   pinned: string[];
 }
 
-export type CellType = "markdown" | "math";
+export type CellType = "markdown" | "math" | "plot";
+
+/** One function of a plot cell. */
+export interface PlotFunction {
+  /** Expression as typed (e.g. "f(x)", "max(x, 2)"); "" = an empty row, not plotted. */
+  expr: string;
+  /** Series colour "#rrggbb"; absent = the default palette colour for its position. */
+  color?: string;
+  /** Legend text instead of the expression. */
+  label?: string;
+}
+
+/** Variable and range of one axis. Bounds are expressions as typed ("-2*pi", "a"); absent = sheet default. */
+export interface PlotAxis {
+  var: string;
+  min?: string;
+  max?: string;
+}
+
+/** Structured content of a plot cell ("Gráfico"). See src/lib/sheet/plotSpec.ts and docs/FORMAT.md. */
+export interface PlotSpec {
+  mode: "2d" | "3d";
+  functions: PlotFunction[];
+  x: PlotAxis;
+  /** Second variable (3D only; kept in memory while in 2D so that switching back keeps it). */
+  y: PlotAxis;
+  /** 2D only: manual vertical range; absent = automatic. Constant expressions ("1", "pi"). */
+  yRange?: { min: string; max: string };
+}
 
 export interface Cell {
   id: string;
-  /** "math" | "markdown"; any other string is a cell type from a newer Jaiden (kept, read-only). */
+  /** "math" | "markdown" | "plot"; any other string is a cell type from a newer Jaiden (kept, read-only). */
   type: CellType | (string & {});
+  /** For plot cells: the equivalent plot(...)/plot3d(...) command, kept in sync with `plot`. */
   source: string;
   /** Math cell that runs in a blank context: it neither sees nor changes the other cells' variables. */
   isolated?: boolean;
+  /** Plot cell: the form's content (authoritative). Absent on a plot cell that could not be read. */
+  plot?: PlotSpec;
   /** Unknown keys of the cell in the file (docs/FORMAT.md): preserved on save. */
   extra?: Record<string, unknown>;
 }
 
 /** True for cell types this version knows how to run/edit. */
-export const isKnownCellType = (t: string): t is CellType => t === "math" || t === "markdown";
+export const isKnownCellType = (t: string): t is CellType => t === "math" || t === "markdown" || t === "plot";
+
+/** Cells that run in the engine (math cells and plot cells). */
+export const isRunnableCell = (c: Pick<Cell, "type" | "plot">): boolean => c.type === "math" || (c.type === "plot" && !!c.plot);
 
 export interface Sheet {
   format: "jaiden";
@@ -113,6 +147,10 @@ export interface PlotSeries {
   xs: number[];
   /** null = undefined / non-finite: break the line here. */
   ys: (number | null)[];
+  /** Plot cells: colour chosen in the form (default: PALETTE by position). */
+  color?: string;
+  /** Plot cells: legend text chosen in the form (default: the expression). */
+  name?: string;
 }
 
 export interface SurfaceSeries {
@@ -127,6 +165,10 @@ export interface SurfaceSeries {
   ys: number[];
   /** Row-major (`j * nx + i`), length nx * ny; null = undefined / non-finite (a hole). */
   zs: (number | null)[];
+  /** Plot cells: colour chosen in the form (a single surface otherwise uses the height gradient). */
+  color?: string;
+  /** Plot cells: legend text chosen in the form. */
+  name?: string;
 }
 
 export type OutputItem =
@@ -153,6 +195,8 @@ export type OutputItem =
       /** Numeric values of other variables used by the series (passed back to sampleFunction). */
       vars: Record<string, number>;
       series: PlotSeries[];
+      /** Plot cells: initial manual y range [min, max] (absent = automatic). */
+      yView?: [number, number];
     }
   /** `plot3d(...)`: surfaces z = f(x, y). */
   | {

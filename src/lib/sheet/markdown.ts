@@ -1,12 +1,15 @@
 // Markdown export/import of sheets. See docs/ARCHITECTURE.md ("Formato de hoja").
-import type { Cell, CellOutput, OutputItem, Sheet } from "../types";
-import { makeSheet, newCell } from "./model";
+import { DEFAULT_SETTINGS, type Cell, type CellOutput, type OutputItem, type Sheet } from "../types";
+import { makeSheet, newCell, newPlotCell } from "./model";
+import { decoratePlotOutput, parsePlotCommand, specFromJson, specToJson } from "./plotSpec";
 
 const HEADER = "<!-- jaiden v1 -->";
 const HEADER_RE = /^<!--\s*jaiden v\d+\s*-->$/;
 const OUTPUT_START = "<!-- output -->";
 const OUTPUT_END = "<!-- /output -->";
 const MATH_FENCE_RE = /^(`{3,})\s*(nerdamer|math-cell)(\s+isolated)?\s*$/;
+/** A plot cell: its `plot` object as JSON (or, written by hand, a plot/plot3d command). */
+const PLOT_FENCE_RE = /^(`{3,})\s*jaiden-plot\s*$/;
 const GENERIC_FENCE_RE = /^(`{3,})/;
 const HEADING_RE = /^#[ \t]+(.+?)[ \t]*$/;
 const FALLBACK_TITLE = "Importado";
@@ -28,12 +31,16 @@ export function exportMarkdown(
       if (text !== "") blocks.push(text);
       continue;
     }
-    if (cell.type !== "math") {
+    if (cell.type === "plot" && cell.plot) {
+      blocks.push(plotBlock(JSON.stringify(specToJson(cell.plot), null, 2)));
+    } else if (cell.type !== "math") {
       blocks.push(unknownCellBlock(cell.type, cell.source));
       continue;
+    } else {
+      blocks.push(mathBlock(cell.source, cell.isolated === true));
     }
-    blocks.push(mathBlock(cell.source, cell.isolated === true));
-    const output = outputs[cell.id];
+    const raw = outputs[cell.id];
+    const output = raw && cell.plot ? decoratePlotOutput(raw, cell.plot) : raw;
     if (output && output.items.length > 0) {
       blocks.push(outputBlock(output.items, (i) => options.plotImage?.(cell.id, i)));
     }
@@ -46,7 +53,7 @@ export function importMarkdown(text: string, title?: string): Sheet {
   let heading: string | undefined;
   let textLines: string[] = [];
   let inOutput = false;
-  let mathFence: { ticks: string; body: string[]; isolated: boolean } | null = null;
+  let mathFence: { ticks: string; body: string[]; isolated: boolean; plot: boolean } | null = null;
   let textFence: string | null = null;
 
   const flushText = () => {
@@ -60,7 +67,7 @@ export function importMarkdown(text: string, title?: string): Sheet {
     // Inside a nerdamer block: everything up to the closing fence is code.
     if (mathFence !== null) {
       if (isClosingFence(line, mathFence.ticks)) {
-        cells.push(isolatedMath(mathFence));
+        cells.push(fencedCell(mathFence));
         mathFence = null;
       } else {
         mathFence.body.push(line);
@@ -90,7 +97,14 @@ export function importMarkdown(text: string, title?: string): Sheet {
     const mathOpen = MATH_FENCE_RE.exec(trimmed);
     if (mathOpen) {
       flushText();
-      mathFence = { ticks: mathOpen[1], body: [], isolated: mathOpen[3] !== undefined };
+      mathFence = { ticks: mathOpen[1], body: [], isolated: mathOpen[3] !== undefined, plot: false };
+      continue;
+    }
+
+    const plotOpen = PLOT_FENCE_RE.exec(trimmed);
+    if (plotOpen) {
+      flushText();
+      mathFence = { ticks: plotOpen[1], body: [], isolated: false, plot: true };
       continue;
     }
 
@@ -110,7 +124,7 @@ export function importMarkdown(text: string, title?: string): Sheet {
 
   if (mathFence !== null) {
     // Unclosed block at end of file: keep what was written.
-    cells.push(isolatedMath(mathFence));
+    cells.push(fencedCell(mathFence));
   }
   flushText();
 
@@ -118,8 +132,19 @@ export function importMarkdown(text: string, title?: string): Sheet {
   return makeSheet(sheetTitle, cells);
 }
 
-function isolatedMath(f: { body: string[]; isolated: boolean }): Cell {
-  const c = newCell("math", f.body.join("\n"));
+function fencedCell(f: { body: string[]; isolated: boolean; plot: boolean }): Cell {
+  const body = f.body.join("\n");
+  if (f.plot) {
+    let spec = null;
+    try {
+      spec = specFromJson(JSON.parse(body));
+    } catch {
+      spec = parsePlotCommand(body);
+    }
+    // Unreadable: keep the text as a math cell rather than losing it.
+    return spec ? newPlotCell(spec, DEFAULT_SETTINGS) : newCell("math", body);
+  }
+  const c = newCell("math", body);
   if (f.isolated) c.isolated = true;
   return c;
 }
@@ -130,6 +155,11 @@ function unknownCellBlock(type: string, source: string): string {
   const body = source === "" ? [] : source.split("\n");
   const safeType = type.replace(/[^A-Za-z0-9_.-]/g, "_");
   return [`<!-- jaiden:cell type=${safeType} -->`, fence, ...body, fence].join("\n");
+}
+
+function plotBlock(json: string): string {
+  const fence = fenceFor(json);
+  return [`${fence}jaiden-plot`, ...json.split("\n"), fence].join("\n");
 }
 
 function mathBlock(source: string, isolated = false): string {

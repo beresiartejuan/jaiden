@@ -1,0 +1,57 @@
+{
+  "format": "jaiden",
+  "version": 2,
+  "title": "Gráficos",
+  "meta": {
+    "generator": "Jaiden 0.3.0"
+  },
+  "cells": [
+    {
+      "type": "math",
+      "source": "f(x) = x^3 - 3*x"
+    },
+    {
+      "type": "plot",
+      "source": "plot(f(x), sin(x), x, -2*pi, 2*pi)",
+      "plot": {
+        "mode": "2d",
+        "functions": [
+          {
+            "expr": "f(x)",
+            "label": "cúbica"
+          },
+          {
+            "expr": "sin(x)",
+            "color": "#d55e00"
+          }
+        ],
+        "x": {
+          "min": "-2*pi",
+          "max": "2*pi"
+        },
+        "yRange": {
+          "min": -5,
+          "max": 5
+        }
+      }
+    },
+    {
+      "type": "plot",
+      "source": "plot3d(sin(u)*cos(v), u, v)",
+      "plot": {
+        "mode": "3d",
+        "functions": [
+          {
+            "expr": "sin(u)*cos(v)"
+          }
+        ],
+        "x": {
+          "var": "u"
+        },
+        "y": {
+          "var": "v"
+        }
+      }
+    }
+  ]
+}

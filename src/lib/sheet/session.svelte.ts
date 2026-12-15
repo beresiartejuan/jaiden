@@ -1,11 +1,12 @@
 // The open sheet: its content, file path and unsaved state, the edits the user (or the assistant)
 // makes to it, undo/redo and the execution of its cells. App.svelte renders it; file flows
 // (app/fileActions) load and save it. See docs/ARCHITECTURE.md.
-import { isKnownCellType, type Cell, type CellType, type MathEngine, type Sheet } from "../types";
+import { isKnownCellType, isRunnableCell, type Cell, type CellType, type MathEngine, type PlotSpec, type Sheet } from "../types";
 import { flashCell, requestFocus, scrollToCell, showToast, ui } from "../ui/state.svelte";
 import { EditHistory } from "./editHistory.svelte";
 import { changedCellId, type SheetSnapshot } from "./history";
 import { newCell, newSheet } from "./model";
+import { cloneSpec, defaultSpec, parsePlotCommand, specToCommand } from "./plotSpec";
 import { SheetRuns } from "./runs.svelte";
 
 export type RunMode = "stay" | "next" | "below";
@@ -65,9 +66,11 @@ export class SheetSession {
     this.touch();
   }
 
-  insertCell(index: number, type: CellType, source = "", label = "añadir celda"): string {
+  /** `plot`: spec of a new plot cell (default: an empty 2D one); its source is derived from it. */
+  insertCell(index: number, type: CellType, source = "", label = "añadir celda", plot?: PlotSpec): string {
     this.history.record(label);
-    const c = newCell(type, source);
+    const c = type === "plot" ? newCell("plot", "", plot ?? defaultSpec()) : newCell(type, source);
+    if (c.plot) c.source = specToCommand(c.plot, this.sheet.settings);
     this.sheet.cells.splice(index, 0, c);
     this.touch();
     requestFocus(c.id);
@@ -93,14 +96,53 @@ export class SheetSession {
     this.touch();
   }
 
-  toggleType(c: Cell): void {
-    if (!isKnownCellType(c.type)) return;
-    this.history.record("cambiar tipo de celda");
-    c.type = c.type === "math" ? "markdown" : "math";
+  /**
+   * Edits the form of a plot cell (`spec` is the new content; its command becomes the source).
+   * `text`: typing in field `text.key` (consecutive edits of one field are one undo step);
+   * `step`: a structural change (add/remove a function, switch 2D/3D…) taken as its own step.
+   */
+  editPlot(cell: Cell, spec: PlotSpec, how: { text: string } | { step: string }): void {
+    if (cell.type !== "plot") return;
+    if ("step" in how) this.history.record(how.step);
+    else this.history.beginEdit(`${cell.id}:${how.text}`, "editar gráfico");
+    cell.plot = cloneSpec(spec);
+    cell.source = specToCommand(spec, this.sheet.settings);
+    this.touch();
+  }
+
+  /** Whether cell `c` can become a cell of type `to` ("Convertir en …" in the cell menu). */
+  canConvert(c: Cell, to: CellType): boolean {
+    if (!isKnownCellType(c.type) || c.type === to) return false;
+    if (c.type === "plot") return to === "math" && !!c.plot;
+    if (to === "plot") return c.type === "math" && parsePlotCommand(c.source) !== null;
+    return true;
+  }
+
+  /**
+   * Converts a cell: text ⇄ cálculo keep the text; a plot cell becomes the equivalent plot(...)
+   * command; a math cell with a single plot/plot3d command becomes a plot cell.
+   */
+  convertCell(c: Cell, to: CellType): void {
+    if (!this.canConvert(c, to)) return;
+    const spec = to === "plot" ? parsePlotCommand(c.source) : null;
+    this.history.record(to === "plot" ? "convertir en gráfico" : "cambiar tipo de celda");
+    if (c.type === "plot") c.source = specToCommand(c.plot!, this.sheet.settings);
+    c.type = to;
     delete c.isolated;
-    this.runs.forget(c.id);
+    delete c.plot;
+    if (spec) {
+      c.plot = spec;
+      c.source = specToCommand(spec, this.sheet.settings);
+    }
+    // A cell that stays runnable keeps its output (same command); it goes stale if the text changed.
+    if (!isRunnableCell(c)) this.runs.forget(c.id);
     this.touch();
     requestFocus(c.id);
+  }
+
+  /** Text ⇄ cálculo (kept for callers that only know these two). */
+  toggleType(c: Cell): void {
+    if (c.type === "math" || c.type === "markdown") this.convertCell(c, c.type === "math" ? "markdown" : "math");
   }
 
   /** Deletes the cell and offers "Deshacer" in the toast. */
@@ -123,16 +165,20 @@ export class SheetSession {
 
   duplicateCell(i: number): void {
     const c = this.sheet.cells[i];
-    const id = this.insertCell(i + 1, c.type as CellType, c.source, "duplicar celda");
-    const copy = this.sheet.cells.find((x) => x.id === id);
-    if (copy && c.isolated) copy.isolated = true;
-    if (copy && c.extra) copy.extra = structuredClone($state.snapshot(c.extra));
+    this.history.record("duplicar celda");
+    const copy: Cell = { ...newCell("math"), type: c.type, source: c.source };
+    if (c.isolated) copy.isolated = true;
+    if (c.plot) copy.plot = cloneSpec(c.plot);
+    if (c.extra) copy.extra = structuredClone($state.snapshot(c.extra));
+    this.sheet.cells.splice(i + 1, 0, copy);
+    this.touch();
+    requestFocus(copy.id);
   }
 
   /** Ctrl/Shift/Alt+Enter in cell `i`: run it, then stay, go to the next cell or insert one below. */
   run(i: number, mode: RunMode): void {
     const c = this.sheet.cells[i];
-    if (c.type === "math") this.runs.runCell(c.id);
+    if (isRunnableCell(c)) this.runs.runCell(c.id);
     if (mode === "below") this.insertCell(i + 1, "math");
     else if (mode === "next") this.focusNext(i);
   }
@@ -164,7 +210,11 @@ export class SheetSession {
 
   #restore(to: SheetSnapshot, from: SheetSnapshot): void {
     this.sheet.title = to.title;
-    this.sheet.cells = to.cells.map((c) => ({ ...c }));
+    this.sheet.cells = to.cells.map((c) => {
+      const copy = { ...c };
+      if (c.plot) copy.plot = cloneSpec(c.plot);
+      return copy;
+    });
     const was = new Map(from.cells.map((c) => [c.id, !!c.isolated]));
     for (const c of to.cells) if (was.has(c.id) && was.get(c.id) !== !!c.isolated) this.runs.markStaleFrom(c.id);
     const ids = new Set(to.cells.map((c) => c.id));
