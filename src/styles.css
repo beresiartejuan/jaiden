@@ -24,16 +24,16 @@
   --fg: #e8e9f0;
   --fg-2: #b6b8c6;
   --muted: #868aa0;
-  --jaiden-purple: #9a62e6;
-  --accent: #9394f8;
-  --accent-strong: #7a7bf0;
+  --jaiden-purple: #a877ea; /* morado de la marca (#7B3CC8) aclarado para el fondo oscuro; fuente única del acento */
+  --accent: var(--jaiden-purple);
+  --accent-strong: #b88ff0;
   --accent-fg: #11121a;
-  --accent-soft: rgba(147, 148, 248, 0.14);
+  --accent-soft: rgba(168, 119, 234, 0.16);
   --danger: #f27b8a;
   --danger-soft: rgba(242, 123, 138, 0.1);
   --success: #6fd3a5;
   --warning: #f1cb7e;
-  --selection: rgba(147, 148, 248, 0.28);
+  --selection: rgba(168, 119, 234, 0.3);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.55);
   --scrim: rgba(6, 7, 10, 0.62);
@@ -46,7 +46,7 @@
   --syn-op: #98a0bd;
   --syn-cmt: #5f6479;
   --syn-const: #f1cb7e;
-  --syn-head: #b9baff;
+  --syn-head: #d5bcf8;
 }
 
 :root[data-theme="light"] {
@@ -62,15 +62,15 @@
   --fg-2: #454759;
   --muted: #676a80;
   --jaiden-purple: #7b3cc8;
-  --accent: #5a5bd8;
-  --accent-strong: #4647c4;
+  --accent: var(--jaiden-purple);
+  --accent-strong: #6a2fb3;
   --accent-fg: #ffffff;
-  --accent-soft: rgba(90, 91, 216, 0.1);
+  --accent-soft: rgba(123, 60, 200, 0.1);
   --danger: #d23c52;
   --danger-soft: rgba(210, 60, 82, 0.07);
   --success: #1f9d6b;
   --warning: #a6700a;
-  --selection: rgba(90, 91, 216, 0.2);
+  --selection: rgba(123, 60, 200, 0.2);
   --shadow: 0 1px 2px rgba(30, 30, 60, 0.06), 0 8px 24px rgba(30, 30, 60, 0.06);
   --shadow-lg: 0 24px 64px rgba(30, 30, 60, 0.22);
   --scrim: rgba(30, 32, 50, 0.35);
@@ -83,7 +83,7 @@
   --syn-op: #6a7090;
   --syn-cmt: #9a9eb3;
   --syn-const: #a6700a;
-  --syn-head: #3a3bb0;
+  --syn-head: #5a2a9c;
 }
 
 * { box-sizing: border-box; }

@@ -153,8 +153,8 @@ export function formatTick(v: number): string {
 
 /** Color stops of the height gradient (low -> high), taken from the app's accent palette. */
 export const GRADIENT: Record<"dark" | "light", string[]> = {
-  dark: ["#3a3bb0", "#7a7bf0", "#56B4E9", "#E69F00"],
-  light: ["#2f30a8", "#5a5bd8", "#2a8fc9", "#d98a00"],
+  dark: ["#3b2380", "#a877ea", "#56B4E9", "#E69F00"],
+  light: ["#3d1f7a", "#7b3cc8", "#2a8fc9", "#d98a00"],
 };
 
 function hex(c: string): [number, number, number] {

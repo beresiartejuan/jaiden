@@ -2,6 +2,13 @@
 
 Todos los cambios relevantes para quien usa Jaiden. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/). La versión con enlaces está en las [Novedades](https://beresiartejuan.github.io/jaiden/novedades) de la documentación.
 
+## [Sin publicar]
+
+### Cambiado
+
+- Logo oficial del cuervo integrado en la aplicación, la web y los iconos.
+- El color de acento de la aplicación y de la web pasa del índigo al morado de la marca (`#7B3CC8` en el tema claro, `#A877EA` en el oscuro), con contraste de texto de 4,5:1 o más; los gráficos 3D y la paleta de series acompañan.
+
 ## [0.8.0] - 2026-12-15
 
 ### Añadido

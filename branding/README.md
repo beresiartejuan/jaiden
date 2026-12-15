@@ -10,4 +10,4 @@ Colores de la marca: fondo `#0A0A0A`, cuervo `#171719` (muy sutil sobre el fondo
 | `jaiden-mark.svg` | Marca sin fondo para la interfaz: el cuervo usa `currentColor` y el morado `var(--jaiden-purple, #7B3CC8)`. Se carga en `src/lib/components/Mark.svelte`. |
 | `jaiden-mark-light.svg` / `jaiden-mark-dark.svg` | Marca con colores fijos para fondos claros / oscuros, donde no se puede usar `currentColor` (README, logo de la web). |
 
-En la aplicación, `--jaiden-purple` vale `#7B3CC8` en el tema claro y `#9A62E6` en el oscuro (más contraste). Los derivados llevan los metadatos eliminados y las coordenadas redondeadas a una décima.
+En la aplicación, `--jaiden-purple` vale `#7B3CC8` en el tema claro y `#A877EA` en el oscuro (más contraste) y es la fuente única del color de acento (`--accent`). Los derivados llevan los metadatos eliminados y las coordenadas redondeadas a una décima.

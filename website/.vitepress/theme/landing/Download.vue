@@ -177,7 +177,7 @@ a.dl:hover { border-color: var(--jd-c2); transform: translateY(-1px); }
 .cmd code { flex: 1; min-width: 0; padding: 14px 16px; overflow-x: auto; white-space: nowrap; font-family: var(--vp-font-family-mono); font-size: 13.5px; color: #e8e9f0 !important; background: none !important; }
 .pr { color: #6fd3a5; user-select: none; margin-right: 6px; }
 .copy { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; font-size: 13px; font-weight: 600; color: #b9baff; border-left: 1px solid rgba(255,255,255,.08); transition: background .2s; }
-.copy:hover { background: rgba(147,148,248,.14); }
+.copy:hover { background: rgba(168,119,234,.16); }
 .foot { margin: 18px 0 0; font-size: 13px; line-height: 1.7; color: var(--vp-c-text-2); }
 .foot a { color: var(--vp-c-brand-1); }
 @media (max-width: 560px) { .body { padding: 18px 14px; } .dl { width: 100%; } .copy span { display: none; } }

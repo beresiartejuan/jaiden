@@ -36,7 +36,7 @@ export interface PlotTheme {
   mono: string;
 }
 
-export const PALETTE = ["#E69F00", "#56B4E9", "#009E73", "#D55E00", "#CC79A7", "#F0E442", "#8C8CF0"];
+export const PALETTE = ["#E69F00", "#56B4E9", "#009E73", "#D55E00", "#CC79A7", "#F0E442", "#9B6BE3"];
 
 const FALLBACK_MONO = `"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace`;
 

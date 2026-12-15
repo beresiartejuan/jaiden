@@ -17,8 +17,8 @@ let disposed = false
 const isDark = () => document.documentElement.classList.contains('dark')
 const palette = () =>
   isDark()
-    ? { low: '#6366f1', mid: '#c084fc', high: '#67e8f9', additive: true }
-    : { low: '#4338ca', mid: '#7c3aed', high: '#0891b2', additive: false }
+    ? { low: '#7b3cc8', mid: '#c9a8f4', high: '#67e8f9', additive: true }
+    : { low: '#5a2a9c', mid: '#7b3cc8', high: '#0891b2', additive: false }
 
 function webglOk() {
   try {
