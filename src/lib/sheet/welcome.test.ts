@@ -14,6 +14,7 @@ vi.mock("../api", () => ({
 import { createLocalEngine as createEngine } from "../engine/local";
 import { DEFAULT_SETTINGS } from "../types";
 import { parseSheet, serializeSheet } from "./model";
+import { parsePlotCommand, runParams } from "./plotSpec";
 import { TUTORIAL_URL, WELCOME_SOURCES, welcomeSheet } from "./welcome";
 
 const engine = createEngine();
@@ -32,7 +33,9 @@ describe("welcome sheet", () => {
     const kinds: string[] = [];
     for (const [type, source] of WELCOME_SOURCES) {
       if (type === "markdown") continue;
-      const out = await engine.runCell(source, { ...DEFAULT_SETTINGS });
+      // A plot cell runs with its constants bound (k = 1, its default).
+      const opts = type === "plot" ? { params: runParams(parsePlotCommand(source)!) } : undefined;
+      const out = await engine.runCell(source, { ...DEFAULT_SETTINGS }, opts);
       expect(out.items.length, source).toBeGreaterThan(0);
       for (const item of out.items) {
         expect(item.kind, `${source} -> ${JSON.stringify(item)}`).not.toBe("error");
@@ -65,8 +68,8 @@ describe("welcome sheet", () => {
   it("has a plot cell built from its command", () => {
     const plots = welcomeSheet().cells.filter((c) => c.type === "plot");
     expect(plots).toHaveLength(1);
-    expect(plots[0].plot!.functions.map((f) => f.expr)).toEqual(["f(x)", "sin(x)"]);
-    expect(plots[0].source).toBe("plot(f(x), sin(x), x, -2, 2)");
+    expect(plots[0].plot!.functions.map((f) => f.expr)).toEqual(["f(x)", "k*sin(x)"]);
+    expect(plots[0].source).toBe("plot(f(x), k*sin(x), x, -2, 2)");
   });
 
   it("applies the app's sheet defaults", () => {

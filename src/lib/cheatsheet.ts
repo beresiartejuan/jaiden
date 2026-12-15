@@ -103,7 +103,7 @@ export const CHEATSHEET: CheatSection[] = [
       { fn: "plot3d", example: "plot3d(x^2 + y^2, x, -2, 2, y, -2, 2)", desc: "Superficie 3D z = f(x, y) con rangos en x e y." },
       { fn: "plot3d", example: "plot3d(x*y, x, y)", desc: "Superficie 3D en forma corta: usa el rango por defecto." },
     ],
-    note: "Sin escribir comandos: añade una celda «Gráfico» con + Gráfico entre celdas (2D o 3D, funciones, colores y rangos en un formulario).",
+    note: "Sin escribir comandos: añade una celda «Gráfico» con + Gráfico entre celdas (2D o 3D, funciones, colores y rangos en un formulario). Allí, una letra sin valor como a en a*sin(x) es una constante con deslizador.",
   },
 ];
 

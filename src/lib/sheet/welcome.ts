@@ -46,9 +46,9 @@ export const WELCOME_SOURCES: readonly (readonly ["markdown" | "math" | "plot", 
   ["math", "plot(f(x), diff(f(x), x), x, -3, 3)"],
   [
     "markdown",
-    "## 5. Celdas de gráfico\n\nCon **+ Gráfico** dibujas sin escribir `plot`: eliges 2D o 3D, escribes las funciones y el rango, y el gráfico se actualiza solo. Puede usar lo que definen las celdas de arriba, como `f`. Pulsa **Editar** para ver sus controles.",
+    "## 5. Celdas de gráfico\n\nCon **+ Gráfico** dibujas sin escribir `plot`: eliges 2D o 3D, escribes las funciones y el rango, y el gráfico se actualiza solo. Puede usar lo que definen las celdas de arriba, como `f`. Una letra que la hoja no define, como `k`, es una **constante**: muévela con su deslizador y el gráfico cambia al momento (▶ la anima). Pulsa **Editar** para ver todos sus controles.",
   ],
-  ["plot", "plot(f(x), sin(x), x, -2, 2)"],
+  ["plot", "plot(f(x), k*sin(x), x, -2, 2)"],
   [
     "markdown",
     "## 6. Superficies 3D\n\n`plot3d(expr, x, xmín, xmáx, y, ymín, ymáx)` dibuja z = f(x, y). Arrastra para girarla.",
