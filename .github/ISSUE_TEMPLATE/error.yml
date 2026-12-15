@@ -1,0 +1,76 @@
+name: Informar un error
+description: Algo no funciona como debería.
+labels: ["tipo:error", "estado:triaje"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. Cuantos más datos des, más rápido se podrá corregir.
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Jaiden
+      description: Por ejemplo, 0.8.1. Si no la sabes, mira el nombre del paquete instalado (`dpkg -s jaiden`, `rpm -q jaiden`) o del archivo que descargaste.
+      placeholder: "0.8.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: instalacion
+    attributes:
+      label: Cómo lo instalaste
+      options:
+        - .deb
+        - .rpm
+        - AppImage
+        - Compilado desde el código
+        - Otro
+    validations:
+      required: true
+  - type: input
+    id: sistema
+    attributes:
+      label: Sistema operativo y distribución
+      placeholder: "Ubuntu 24.04, GNOME/Wayland"
+    validations:
+      required: true
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: Qué pasó
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué esperabas que pasara
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: |
+        1. Abrir una hoja nueva
+        2. Escribir ...
+        3. Pulsar Ctrl+Enter
+    validations:
+      required: true
+  - type: textarea
+    id: hoja
+    attributes:
+      label: Ejemplo de hoja
+      description: Pega las celdas que fallan o adjunta el archivo `.jaiden` (arrástralo al cuadro de texto).
+      render: text
+  - type: textarea
+    id: registros
+    attributes:
+      label: Registros o mensajes de error
+      description: Si lanzaste Jaiden desde una terminal, pega aquí su salida.
+      render: shell
+  - type: checkboxes
+    id: duplicado
+    attributes:
+      label: Antes de enviar
+      options:
+        - label: Busqué si ya existía un issue sobre esto.
+          required: true

@@ -1,0 +1,16 @@
+name: Problema en la documentación
+description: Un error, una omisión o algo confuso en la documentación.
+labels: ["tipo:docs"]
+body:
+  - type: input
+    id: pagina
+    attributes:
+      label: Dirección de la página
+      placeholder: "https://beresiartejuan.github.io/jaiden/guia/primeros-pasos"
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué está mal o qué falta
+      description: Si puedes, sugiere cómo debería decir.
+    validations:
+      required: true

@@ -5,9 +5,22 @@
   </picture>
 </p>
 
-# Jaiden
+<h1 align="center">Jaiden</h1>
 
-Un cuaderno de matemáticas de escritorio, ligero y rápido: una especie de «Mathematica lite» construida sobre [Nerdamer](https://nerdamer.com).
+<p align="center">Un cuaderno de matemáticas de escritorio, ligero y rápido: una especie de «Mathematica lite» construida sobre <a href="https://nerdamer.com">Nerdamer</a>.</p>
+
+<p align="center">
+  <a href="https://github.com/beresiartejuan/jaiden/releases/latest"><img src="https://img.shields.io/github/v/release/beresiartejuan/jaiden?label=release&color=7B3CC8" alt="Última release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--or--later-7B3CC8" alt="Licencia GPL-3.0-or-later"></a>
+  <a href="https://github.com/beresiartejuan/jaiden/releases"><img src="https://img.shields.io/github/downloads/beresiartejuan/jaiden/total?color=7B3CC8" alt="Descargas"></a>
+  <!-- CI badge -->
+</p>
+
+<p align="center">
+  <img src="docs/assets/hoja-grafico.png" alt="Una hoja de Jaiden con una celda de gráfico en tema oscuro" width="800">
+</p>
+
+> **English:** Jaiden is a lightweight desktop math notebook (Tauri 2 + Svelte 5 + Rust, symbolic engine: Nerdamer) with exact LaTeX results, 2D/3D plots, numeric integration and an optional AI assistant. Linux packages (.deb, .rpm, AppImage, Arch) on the [releases page](https://github.com/beresiartejuan/jaiden/releases/latest). The UI and docs are in Spanish. GPL-3.0-or-later.
 
 **Documentación:** <https://beresiartejuan.github.io/jaiden/> · [Primeros pasos](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos) · [Novedades](https://beresiartejuan.github.io/jaiden/novedades) · [Registro de cambios](CHANGELOG.md)
 
@@ -24,7 +37,7 @@ Un cuaderno de matemáticas de escritorio, ligero y rápido: una especie de «Ma
 - **Chuleta de funciones** con ejemplos, tema claro/oscuro y unidad imaginaria configurable.
 - **Límite de memoria** de la aplicación (Linux, cgroups de systemd).
 
-## Instalación
+## Descargar
 
 Descarga el paquete de tu distribución desde la [última release](https://github.com/beresiartejuan/jaiden/releases/latest) (Linux, x86_64 y aarch64):
 
@@ -109,8 +122,19 @@ src/             Frontend (Svelte + TS): engine/, sheet/, components/, ui/, api.
 src-tauri/       Backend Rust: expr/, plot.rs, integrate.rs, files.rs, pdf.rs, memory.rs
 docs/            Notas de arquitectura
 website/         Sitio de documentación (VitePress, proyecto independiente)
-.github/         Workflow que publica la documentación en GitHub Pages
+.github/         Workflows, plantillas de issues y de pull requests
 ```
+
+## Hoja de ruta
+
+Camino hacia la 1.0 (consulta los [hitos](https://github.com/beresiartejuan/jaiden/milestones)):
+
+- **0.9 (beta):** integración continua, pruebas de extremo a extremo y repositorio APT.
+- **1.0:** Windows y macOS, actualizaciones automáticas dentro de la aplicación.
+
+## Contribuir
+
+Las contribuciones son bienvenidas: lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [Código de conducta](CODE_OF_CONDUCT.md). Para dudas de uso, mira [SUPPORT.md](SUPPORT.md); para vulnerabilidades, [SECURITY.md](SECURITY.md).
 
 ## Licencia
 

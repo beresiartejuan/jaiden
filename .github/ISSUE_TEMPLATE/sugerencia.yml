@@ -1,0 +1,42 @@
+name: Proponer una mejora
+description: Una idea para que Jaiden sea mejor.
+labels: ["tipo:mejora", "estado:triaje"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué problema quieres resolver
+      description: Cuenta qué intentabas hacer y qué te lo impide.
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Qué propones
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas que consideraste
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - Cálculo
+        - Gráficos
+        - Asistente de IA
+        - Hojas y archivos
+        - Interfaz
+        - Documentación
+        - Otro
+    validations:
+      required: true
+  - type: checkboxes
+    id: duplicado
+    attributes:
+      label: Antes de enviar
+      options:
+        - label: Busqué si ya existía una propuesta parecida.
+          required: true

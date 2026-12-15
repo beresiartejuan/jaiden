@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Pregunta o duda de uso
+    url: https://github.com/beresiartejuan/jaiden/discussions
+    about: Para preguntas, ideas sueltas y ayuda con el uso, usa las Discusiones.
+  - name: Documentación
+    url: https://beresiartejuan.github.io/jaiden/
+    about: Guía, tutorial y referencia de funciones.
+  - name: Vulnerabilidad de seguridad
+    url: https://github.com/beresiartejuan/jaiden/security/policy
+    about: No abras un issue público; sigue la política de seguridad para informar en privado.
