@@ -17,7 +17,7 @@ import { DEFAULT_SETTINGS, type Cell, type PlotSpec } from "../types";
 import { toasts } from "../ui/state.svelte";
 import { exportMarkdown, importMarkdown } from "./markdown";
 import { makeSheet, newCell, newPlotCell, parseSheet, serializeSheet } from "./model";
-import { parsePlotCommand } from "./plotSpec";
+import { parsePlotCommand, withParam } from "./plotSpec";
 import { SheetSession } from "./session.svelte";
 
 const spec = (cmd: string): PlotSpec => parsePlotCommand(cmd)!;
@@ -38,14 +38,16 @@ describe("running", () => {
   it("uses the functions and variables of the cells above, in sheet order", async () => {
     const s = setup([newCell("math", "f(x) = a*x^2\na = 2"), plotCell("plot(f(x), x, 0, (L))"), newCell("math", "L = 3")]);
     await settle(s);
-    // L is defined below the plot cell: not visible yet when "Ejecutar todo" reaches it.
+    // L is defined below the plot cell: not visible yet when "Ejecutar todo" reaches it, so it is
+    // an adjustable constant (default value 1).
     const p = s.sheet.cells[1];
-    expect(s.runs.outputs[p.id].items[0]).toMatchObject({ kind: "error", message: "La variable 'L' no tiene valor numérico" });
+    expect(s.runs.outputs[p.id].items[0]).toMatchObject({ kind: "plot", xMax: 1, params: ["L"] });
     s.moveCell(2, -1);
     s.moveCell(1, -1);
     await s.runs.runAll();
     const item = s.runs.outputs[p.id].items[0];
     expect(item).toMatchObject({ kind: "plot", xMin: 0, xMax: 3 });
+    expect(item).not.toHaveProperty("params");
     if (item.kind === "plot") expect(item.series[0].expr).toMatch(/2\*x\^2/);
   });
 
@@ -251,5 +253,75 @@ describe("Markdown", () => {
     await settle(s);
     const md = exportMarkdown(s.snapshot(), $state.snapshot(s.runs.outputs) as never, { plotImage: () => "img.png" });
     expect(md).toContain("![Gráfico de sin(x)](img.png)");
+  });
+});
+
+describe("adjustable constants", () => {
+  it("runs with the form's values, keeps the sheet's definitions and lists the constants", async () => {
+    const c = plotCell("plot(a*sin(b*x), x)");
+    c.plot = withParam(c.plot!, "a", { value: 2 });
+    const s = setup([newCell("math", "b = 3"), c]);
+    await settle(s);
+    const item = s.runs.outputs[c.id].items[0];
+    expect(item).toMatchObject({ kind: "plot", params: ["a"], vars: { a: 2 } });
+    if (item.kind === "plot") expect(item.series[0].expr).toBe("a*sin(3*x)");
+    // The definition goes away: b becomes a constant too (default value).
+    s.editSource(s.sheet.cells[0], "c = 1");
+    await s.runs.runAll();
+    expect(s.runs.outputs[c.id].items[0]).toMatchObject({ params: ["a", "b"], vars: { a: 2, b: 1 } });
+  });
+
+  it("a slider change is one undo step and does not change the command", () => {
+    vi.useFakeTimers();
+    try {
+      const s = setup([plotCell("plot(a*x, x)")]);
+      const c = s.sheet.cells[0];
+      // What PlotCell does when a slider is released (and again for a keyboard nudge right after).
+      s.editPlot(c, withParam($state.snapshot(c.plot!) as PlotSpec, "a", { value: 2.5 }), { text: "param:a" });
+      s.editPlot(c, withParam($state.snapshot(c.plot!) as PlotSpec, "a", { value: 2.6 }), { text: "param:a" });
+      expect(c.source).toBe("plot(a*x, x)");
+      expect(s.runs.isStale(c)).toBe(false);
+      expect(s.sheet.cells[0].plot!.params).toEqual([{ name: "a", value: 2.6 }]);
+      expect(s.undo()).toBe(true);
+      expect(s.sheet.cells[0].plot!.params).toBeUndefined();
+      expect(s.undo()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("Convertir en cálculo replaces the constants by their values; back to a plot they are constants again", async () => {
+    const c = plotCell("plot(a*sin(x), x, 0, (L))");
+    c.plot = withParam(withParam(c.plot!, "a", { value: -2 }), "L", { value: 4, max: 10 });
+    const s = setup([newCell("math", "k = 1"), c]);
+    await settle(s);
+    s.convertCell(c, "math");
+    expect(c.type).toBe("math");
+    expect(c.source).toBe("plot((-2)*sin(x), x, 0, 4)");
+    expect(c.plot).toBeUndefined();
+    await settle(s);
+    expect(s.runs.outputs[c.id].items[0]).toMatchObject({ kind: "plot", xMax: 4, vars: {} });
+    expect(s.runs.outputs[c.id].items[0]).not.toHaveProperty("params");
+    expect(s.runs.isStale(c)).toBe(false);
+    // Nothing was defined for the cells below.
+    expect((await s.engine.runCell("a", DEFAULT_SETTINGS)).items[0]).toMatchObject({ text: "a" });
+    // A math cell with free symbols becomes a plot cell whose symbols are constants.
+    s.editSource(c, "plot(m*x + q, x)");
+    s.convertCell(c, "plot");
+    await s.runs.runCell(c.id);
+    expect(s.runs.outputs[c.id].items[0]).toMatchObject({ kind: "plot", params: ["m", "q"] });
+  });
+
+  it("saves the settings in the file and in Markdown, and reads them back", () => {
+    const c = plotCell("plot(a*x, x)");
+    c.plot = withParam(c.plot!, "a", { value: 2, step: 0.5 });
+    const text = serializeSheet(makeSheet("G", [c]), false, "Jaiden 0.8.0");
+    expect(JSON.parse(text).cells[0].plot.params).toEqual([{ name: "a", value: 2, step: 0.5 }]);
+    const back = parseSheet(text);
+    expect(back.cells[0].plot!.params).toEqual([{ name: "a", value: 2, step: 0.5 }]);
+    expect(serializeSheet(back, false, "Jaiden 0.8.0")).toBe(text);
+    const md = exportMarkdown(makeSheet("G", [c]));
+    expect(md).toContain('"params": [');
+    expect(importMarkdown(md).cells[0].plot!.params).toEqual([{ name: "a", value: 2, step: 0.5 }]);
   });
 });

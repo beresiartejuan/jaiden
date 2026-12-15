@@ -6,7 +6,7 @@ import { flashCell, requestFocus, scrollToCell, showToast, ui } from "../ui/stat
 import { EditHistory } from "./editHistory.svelte";
 import { changedCellId, type SheetSnapshot } from "./history";
 import { newCell, newSheet } from "./model";
-import { cloneSpec, defaultSpec, parsePlotCommand, specToCommand } from "./plotSpec";
+import { cloneSpec, defaultSpec, paramValues, parsePlotCommand, specToCommand, substituteSpec } from "./plotSpec";
 import { SheetRuns } from "./runs.svelte";
 
 export type RunMode = "stay" | "next" | "below";
@@ -120,13 +120,20 @@ export class SheetSession {
 
   /**
    * Converts a cell: text ⇄ cálculo keep the text; a plot cell becomes the equivalent plot(...)
-   * command; a math cell with a single plot/plot3d command becomes a plot cell.
+   * command, with its adjustable constants replaced by their current values (so it runs on its own
+   * and draws the same, without defining those names for the cells below); a math cell with a
+   * single plot/plot3d command becomes a plot cell.
    */
   convertCell(c: Cell, to: CellType): void {
     if (!this.canConvert(c, to)) return;
     const spec = to === "plot" ? parsePlotCommand(c.source) : null;
     this.history.record(to === "plot" ? "convertir en gráfico" : "cambiar tipo de celda");
-    if (c.type === "plot") c.source = specToCommand(c.plot!, this.sheet.settings);
+    let rerun = false;
+    if (c.type === "plot") {
+      const values = this.#paramValuesOf(c);
+      rerun = Object.keys(values).length > 0 && this.runs.ran[c.id] === c.source;
+      c.source = specToCommand(substituteSpec(c.plot!, values), this.sheet.settings);
+    }
     c.type = to;
     delete c.isolated;
     delete c.plot;
@@ -136,8 +143,18 @@ export class SheetSession {
     }
     // A cell that stays runnable keeps its output (same command); it goes stale if the text changed.
     if (!isRunnableCell(c)) this.runs.forget(c.id);
+    // Constants replaced by their values: same picture, new text; redraw so the legend shows it.
+    // A new plot cell draws at once (its free symbols become constants with sliders).
+    if (rerun || spec) this.runs.runCell(c.id);
     this.touch();
     requestFocus(c.id);
+  }
+
+  /** Current values of the adjustable constants of plot cell `c` (the ones its last run found). */
+  #paramValuesOf(c: Cell): Record<string, number> {
+    const item = this.runs.outputs[c.id]?.items.find((it) => it.kind === "plot" || it.kind === "plot3d");
+    const names = item && (item.kind === "plot" || item.kind === "plot3d") ? (item.params ?? []) : [];
+    return c.plot ? paramValues(c.plot, names) : {};
   }
 
   /** Text ⇄ cálculo (kept for callers that only know these two). */

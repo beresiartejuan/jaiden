@@ -3,6 +3,7 @@
 import { isCancelled } from "../engine";
 import { isRunnableCell, type Cell, type CellOutput, type MathEngine, type Settings } from "../types";
 import { errMsg, showToast } from "../ui/state.svelte";
+import { runParams } from "./plotSpec";
 
 /** A computation running longer than this offers a "Detener" button in its cell. */
 export const SLOW_MS = 5000;
@@ -78,7 +79,9 @@ export class SheetRuns {
         if (this.#executingId === cell.id) this.slowId = cell.id;
       }, SLOW_MS);
       try {
-        out = await this.engine.runCell(src, $state.snapshot(this.sheet().settings), { isolated: !!cell.isolated });
+        // A plot cell binds its adjustable constants (free symbols) to the form's slider values.
+        const opts = cell.type === "plot" && cell.plot ? { params: runParams($state.snapshot(cell.plot)) } : { isolated: !!cell.isolated };
+        out = await this.engine.runCell(src, $state.snapshot(this.sheet().settings), opts);
       } catch (e) {
         if (isCancelled(e)) return; // stop() already wrote the output
         out = { items: [{ kind: "error", line: 0, message: errMsg(e) }], durationMs: 0 };

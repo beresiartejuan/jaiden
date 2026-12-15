@@ -7,8 +7,19 @@ import {
   describeSpec,
   evalConst,
   hasErrors,
+  PARAM_DEFAULTS,
+  describeParams,
+  paramConfig,
+  paramValues,
   parsePlotCommand,
+  rangeParams,
+  roundToStep,
   rowsForEngineError,
+  runParams,
+  stepDecimals,
+  substituteParams,
+  substituteSpec,
+  withParam,
   sameSpec,
   specFromJson,
   specToCommand,
@@ -305,5 +316,82 @@ describe("helpers", () => {
     expect(sameSpec(a, b)).toBe(true);
     b.functions[0].color = "#000000";
     expect(sameSpec(a, b)).toBe(false);
+  });
+});
+
+describe("adjustable constants", () => {
+  const base = spec2(["a*sin(b*x)"], { min: "-(L)", max: "2*L" });
+
+  it("fills unset fields with the defaults and widens the range to show the value", () => {
+    expect(paramConfig(base, "a")).toEqual({ name: "a", ...PARAM_DEFAULTS });
+    const s = { ...base, params: [{ name: "a", value: 8 }, { name: "b", min: 3, max: 1, value: -7, step: -1 }] };
+    expect(paramConfig(s, "a")).toEqual({ name: "a", value: 8, min: -5, max: 8, step: 0.1 });
+    // A broken range or step falls back to the defaults (then widened to the value).
+    expect(paramConfig(s, "b")).toEqual({ name: "b", value: -7, min: -7, max: 5, step: 0.1 });
+  });
+
+  it("withParam stores only non-default fields and keeps value and range consistent", () => {
+    let s = withParam(base, "a", { value: 2 });
+    expect(s.params).toEqual([{ name: "a", value: 2 }]);
+    expect(base.params).toBeUndefined(); // not mutated
+    s = withParam(s, "a", { value: 12 });
+    expect(s.params).toEqual([{ name: "a", value: 12, max: 12 }]);
+    s = withParam(s, "a", { max: 4 }); // a bound past the value moves the value inside
+    expect(paramConfig(s, "a")).toMatchObject({ value: 4, max: 4 });
+    expect(withParam(s, "a", { min: 9 })).toEqual(s); // min ≥ max is not stored
+    s = withParam(s, "b", { step: 0.5 });
+    expect(s.params!.map((p) => p.name)).toEqual(["a", "b"]);
+    expect(withParam(s, "b", { step: 0.1 }).params![1]).toEqual({ name: "b" });
+  });
+
+  it("run options, values, range constants and captions", () => {
+    const s = withParam(withParam(base, "a", { value: 2 }), "zz", { value: 7 });
+    expect(runParams(s)).toEqual({ values: { a: 2, zz: 7 }, fallback: 1 });
+    expect(paramValues(s, ["a", "b"])).toEqual({ a: 2, b: 1 });
+    expect([...rangeParams(s, ["a", "b", "L"])]).toEqual(["L"]);
+    expect(describeParams(withParam(s, "b", { value: 0.30000000000000004 }), ["a", "b"])).toBe("a = 2, b = 0.3");
+  });
+
+  it("rounds slider values to the step", () => {
+    expect(stepDecimals(0.1)).toBe(1);
+    expect(stepDecimals(0.25)).toBe(2);
+    expect(stepDecimals(5)).toBe(0);
+    expect(roundToStep(0.1 + 0.2, 0.1)).toBe(0.3);
+    expect(roundToStep(2.345, 1)).toBe(2);
+  });
+
+  it("substitutes values as whole tokens", () => {
+    const v = { a: 2, b: -0.5, L: 3 };
+    expect(substituteParams("a*sin(b*x) + ab + a(x) + 2a + 1e5 + L^2", v)).toBe("2*sin((-0.5)*x) + ab + a(x) + 2*2 + 1e5 + 3^2");
+    expect(substituteParams("sin(x)", v)).toBe("sin(x)");
+    const s = substituteSpec(withParam(base, "a", { value: 2 }), { a: 2, b: 1, L: 3 });
+    expect(s.functions[0].expr).toBe("2*sin(1*x)");
+    expect(s.x).toEqual({ var: "x", min: "-(3)", max: "2*3" });
+    expect(s.params).toBeUndefined();
+    expect(specToCommand(s, D)).toBe("plot(2*sin(1*x), x, -(3), 2*3)");
+  });
+
+  it("JSON: canonical, non-default fields only, names still written somewhere", () => {
+    let s = withParam(base, "b", { step: 0.5, value: 2 });
+    s = withParam(s, "a", { value: 1 }); // all defaults: not written
+    s = withParam(s, "gone", { value: 3 }); // not in any function or range: dropped
+    s = withParam(s, "L", { min: 0, max: 10, value: 4 });
+    const json = specToJson(s);
+    expect(json.params).toEqual([{ name: "b", value: 2, step: 0.5 }, { name: "L", value: 4, min: 0, max: 10 }]);
+    expect(Object.keys((json.params as object[])[1])).toEqual(["name", "value", "min", "max"]);
+    const back = specFromJson(JSON.parse(JSON.stringify(json)))!;
+    expect(back.params).toEqual([{ name: "b", value: 2, step: 0.5 }, { name: "L", value: 4, min: 0, max: 10 }]);
+    expect(specToJson(back)).toEqual(json);
+    expect(specToJson(base)).not.toHaveProperty("params");
+  });
+
+  it("JSON: bad entries are ignored", () => {
+    const s = specFromJson({
+      mode: "2d",
+      functions: [{ expr: "a*x" }],
+      params: [{ name: "a", value: "2", min: 0 }, { name: "1x" }, "b", { name: "a", value: 5 }, { value: 3 }],
+    })!;
+    expect(s.params).toEqual([{ name: "a", min: 0 }]);
+    expect(specFromJson({ mode: "2d", functions: [{ expr: "x" }], params: {} })!.params).toBeUndefined();
   });
 });
