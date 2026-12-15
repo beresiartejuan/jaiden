@@ -123,6 +123,7 @@
       recovery: files.recovery.length > 0,
       textTarget: isTextTarget(e.target),
       editorHistory: editorHistoryDepths(e.target) ?? undefined,
+      structuralPending: history.structuralPending,
     });
     if (!hit) return;
     e.preventDefault();
@@ -163,6 +164,11 @@
     window.addEventListener("blur", saveSnapshot);
     document.addEventListener("visibilitychange", onhide);
     window.addEventListener("keydown", onkey, true);
+    // Clicking into a cell editor after a structural step hands undo back to that editor.
+    const onpointer = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest(".cm-editor, .cm-static")) history.settle();
+    };
+    window.addEventListener("pointerdown", onpointer, true);
     return () => {
       try {
         window.matchMedia("(prefers-color-scheme: dark)").removeEventListener("change", onScheme);
@@ -176,6 +182,7 @@
       unlistenClose();
       unlistenMem();
       window.removeEventListener("keydown", onkey, true);
+      window.removeEventListener("pointerdown", onpointer, true);
     };
   });
 </script>

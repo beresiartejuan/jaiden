@@ -86,6 +86,17 @@ describe("undo inside a cell editor", () => {
     expect(run(key("Z", { shiftKey: true }), inEditor(4, 0))).toEqual({ action: "redo" });
     expect(run(key("y"), inEditor(4, 0))).toEqual({ action: "redo" });
   });
+  it("a pending structural step wins over the editor's history, in both directions", () => {
+    const pending = (undo: number, redo: number) => ({ ...inEditor(undo, redo), structuralPending: true });
+    expect(run(key("z"), pending(3, 0))).toEqual({ action: "undo" });
+    expect(run(key("Z", { shiftKey: true }), pending(0, 2))).toEqual({ action: "redo" });
+    expect(run(key("y"), pending(0, 2))).toEqual({ action: "redo" });
+    expect(run(key("z"), { ...inEditor(3, 0), structuralPending: false })).toBeNull();
+  });
+  it("a pending structural step does not override plain inputs or blocked states", () => {
+    expect(run(key("z"), { textTarget: true, structuralPending: true })).toBeNull();
+    expect(run(key("z"), { ...inEditor(3, 0), structuralPending: true, modal: true })).toBeNull();
+  });
   it("plain inputs keep their native undo; blocked states never fall through", () => {
     expect(run(key("z"), { textTarget: true })).toBeNull();
     expect(run(key("z"), { ...inEditor(0, 0), modal: true })).toBeNull();

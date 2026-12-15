@@ -93,7 +93,9 @@ export class SheetRuns {
     if (g !== this.#gen) return;
     this.outputs[cell.id] = out;
     this.ran[cell.id] = src;
-    this.counters[cell.id] = ++this.#execCount;
+    // An empty cell computes nothing: it takes no number (a new sheet's first real run is [1]).
+    if (src.trim()) this.counters[cell.id] = ++this.#execCount;
+    else delete this.counters[cell.id];
   }
 
   runCell(id: string): Promise<void> {

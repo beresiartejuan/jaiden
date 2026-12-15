@@ -6,6 +6,13 @@ description: Qué cambió en cada versión de Jaiden, de la más reciente a la m
 
 Aquí tienes los cambios de cada versión de Jaiden, escritos desde el punto de vista de quien lo usa. La más reciente va primero. La lista completa de cambios técnicos está en el [historial del repositorio](https://github.com/beresiartejuan/jaiden/commits/main).
 
+## Sin publicar
+
+Corregido:
+
+- **Ctrl+Z tras una acción sobre una celda**: justo después de eliminar, insertar, mover, duplicar o convertir una celda (o cambiar su aislamiento), Ctrl+Z deshace esa acción aunque el cursor haya quedado en otra celda en la que escribiste antes; antes deshacía el texto de esa celda. Igual con rehacer. En cuanto escribes, Ctrl+Z vuelve a deshacer tu texto.
+- **Números de ejecución**: ahora empiezan en [1]. Las celdas vacías ya no gastan un número al abrir o crear una hoja (no muestran ninguno).
+
 ## 0.8.1
 
 - **Logo oficial** del cuervo en la aplicación, la web y los iconos.

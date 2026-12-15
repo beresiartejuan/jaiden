@@ -29,6 +29,18 @@ describe("SheetSession", () => {
     expect(s.runs.counters[a.id]).toBe(1);
   });
 
+  it("deleting a cell leaves a structural step pending until the user types; echoes of the editor do not count", () => {
+    const s = setup();
+    s.deleteCell(0);
+    expect(s.history.structuralPending).toBe(true);
+    s.editSource(s.sheet.cells[0], s.sheet.cells[0].source); // echo of a programmatic change
+    expect(s.history.structuralPending).toBe(true);
+    s.undo();
+    expect(s.history.structuralPending).toBe(true);
+    s.editSource(s.sheet.cells[0], "z = 1");
+    expect(s.history.structuralPending).toBe(false);
+  });
+
   it("every edit marks the sheet dirty and bumps rev", () => {
     const s = setup();
     const rev = s.rev;

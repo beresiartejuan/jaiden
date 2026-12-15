@@ -188,6 +188,31 @@ describe("SheetRuns", () => {
     expect(runs.ran).toEqual({});
     expect(runs.counters).toEqual({});
   });
+
+  it("empty cells take no execution number; Ejecutar todo still counts them in its progress", async () => {
+    const { runs, finish } = setup([cell("a", ""), cell("b", "1+1"), cell("c", "  "), cell("d", "2")]);
+    const p = runs.runAll();
+    await vi.waitFor(() => expect(runs.progress).toEqual({ done: 1, total: 4 })); // the empty first cell counts
+    await finish();
+    await finish();
+    await p;
+    expect(runs.counters).toEqual({ b: 1, d: 2 });
+    expect(runs.outputs.a).toEqual({ items: [], durationMs: 0 });
+    expect(runs.isStale(cell("a", ""))).toBe(false);
+    expect(runs.progress).toBeNull();
+  });
+
+  it("emptying a numbered cell and rerunning removes its number", async () => {
+    const c = cell("a", "1");
+    const { runs, finish } = setup([c]);
+    const p = runs.runCell("a");
+    await finish();
+    await p;
+    expect(runs.counters.a).toBe(1);
+    c.source = "";
+    await runs.runCell("a");
+    expect(runs.counters).toEqual({});
+  });
 });
 
 afterEach(() => vi.useRealTimers());

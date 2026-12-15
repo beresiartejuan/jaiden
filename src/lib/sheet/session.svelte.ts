@@ -61,6 +61,8 @@ export class SheetSession {
   }
 
   editSource(cell: Cell, source: string): void {
+    // The editor echoes programmatic changes (undo, load); only a real edit counts as typing.
+    if (cell.source === source) return;
     this.history.beginEdit(cell.id, "editar celda");
     cell.source = source;
     this.touch();

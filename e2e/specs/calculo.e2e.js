@@ -16,8 +16,8 @@ describe("Celdas de cálculo", () => {
     const results = await h.resultTexts(cell);
     expect(results.at(-1)).toMatch(/=2·x$/);
     expect(await h.errorMessages(cell)).toEqual([]);
-    // Orden de ejecución (la carga de la hoja ya numeró la celda vacía: ver informe).
-    await expect(cell.$(".count")).toHaveText(/^\[\d+\]$/);
+    // Orden de ejecución: la celda vacía de la hoja nueva no consume número, así que la primera ejecución es [1].
+    await expect(cell.$(".count")).toHaveText("[1]");
   });
 
   it("muestra la aproximación decimal de un resultado exacto", async () => {
@@ -71,14 +71,19 @@ describe("Celdas de cálculo", () => {
     await expect($('button[aria-label="Deshacer"]')).toHaveAttribute("title", "Deshacer: eliminar celda (Ctrl+Z)");
 
     // El foco queda en el editor de la celda siguiente, que tiene su propio historial (se escribió
-    // en ella): ahí Ctrl+Z deshace el texto. Escape lleva el foco a la celda y Ctrl+Z va a la hoja.
-    // (El caso del editor sin historial se prueba en archivo.e2e.js, con celdas cargadas.)
-    await browser.keys("Escape");
+    // en ella): aun así, el primer Ctrl+Z tras eliminar deshace la eliminación, no su texto.
     await browser.keys(["Control", "z"]);
     await browser.waitUntil(async () => (await h.cells()).length === n, { timeoutMsg: "Ctrl+Z no restauró la celda" });
     const restored = (await h.cells())[1];
     expect(await restored.getAttribute("data-cell-id")).toBe(id);
     expect(await h.cellSource(restored)).toBe("sqrt(2)");
     expect(await h.cellSource((await h.cells())[2])).toBe("defint(x)"); // la vecina no cambió
+
+    // Al escribir, el historial del editor vuelve a mandar: Ctrl+Z deshace lo escrito, no la hoja.
+    await h.typeMath(restored, "1");
+    expect(await h.cellSource(restored)).not.toBe("sqrt(2)");
+    await browser.keys(["Control", "z"]);
+    await browser.waitUntil(async () => (await h.cellSource(restored)) === "sqrt(2)", { timeoutMsg: "Ctrl+Z no deshizo el texto escrito" });
+    expect((await h.cells()).length).toBe(n); // la celda sigue ahí
   });
 });

@@ -20,6 +20,11 @@ export interface ShortcutContext {
    * through to the sheet undo. Absent for plain inputs, whose native undo always wins.
    */
   editorHistory?: { undo: number; redo: number };
+  /**
+   * A sheet-level structural step (delete, insert, move…) was just made, undone or redone and the
+   * user has not typed since: Ctrl+Z / Ctrl+Y act on the sheet even if the editor has history.
+   */
+  structuralPending?: boolean;
 }
 
 export interface KeyLike {
@@ -44,12 +49,12 @@ export function resolveShortcut(e: KeyLike, ctx: ShortcutContext): { action: Sho
   if (k === "a" && shift) return { action: !ctx.blocked && !ctx.modal ? "ai" : null };
   if (k === "z" || (k === "y" && !shift)) {
     // Inside an input the native undo wins; inside a cell editor its own history wins while it
-    // has steps in that direction; otherwise it acts on the sheet.
+    // has steps in that direction (unless a structural step is pending); otherwise it acts on the sheet.
     if (ctx.blocked || ctx.modal || ctx.recovery) return null;
     const redo = k === "y" || shift;
     if (ctx.textTarget) {
       const h = ctx.editorHistory;
-      if (!h || (redo ? h.redo : h.undo) > 0) return null;
+      if (!h || (!ctx.structuralPending && (redo ? h.redo : h.undo) > 0)) return null;
     }
     return { action: redo ? "redo" : "undo" };
   }

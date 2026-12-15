@@ -2,6 +2,13 @@
 
 Todos los cambios relevantes para quien usa Jaiden. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/). La versión con enlaces está en las [Novedades](https://beresiartejuan.github.io/jaiden/novedades) de la documentación.
 
+## [Sin publicar]
+
+### Corregido
+
+- Ctrl+Z justo después de eliminar, insertar, mover, duplicar o convertir una celda (o cambiar su aislamiento) deshace esa acción aunque el foco haya quedado en otra celda donde habías escrito antes; antes deshacía el texto de esa celda. Lo mismo vale para rehacer (Ctrl+Shift+Z o Ctrl+Y) tras deshacer. En cuanto escribes, vuelve a deshacerse el texto como siempre.
+- Los números de ejecución de las celdas empiezan en [1]: las celdas vacías ya no consumen número al abrir o crear una hoja (ahora no muestran ninguno).
+
 ## [0.8.1] - 2026-12-15
 
 ### Cambiado

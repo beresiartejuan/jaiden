@@ -19,6 +19,12 @@ export class EditHistory {
   /** Title as of the last committed state (the title input updates the sheet before `beginEdit`). */
   #shadowTitle: string;
   #timer: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * A structural step was just recorded, undone or redone and nothing has been typed since: the
+   * next Ctrl+Z / Ctrl+Y acts on the sheet even from a cell editor that has its own history (see
+   * resolveShortcut). Cleared by the next text edit or by `settle()`.
+   */
+  #structural = false;
   /** Bumped on every change, so the getters below are reactive (the history is a plain object). */
   #version = $state(0);
 
@@ -45,6 +51,10 @@ export class EditHistory {
     void this.#version;
     return this.#history.redoLabel;
   }
+  get structuralPending(): boolean {
+    void this.#version;
+    return this.#structural;
+  }
   /** Id of the step undo would revert (see SheetHistory.topId). */
   get topId(): number | null {
     return this.#history.topId;
@@ -65,8 +75,16 @@ export class EditHistory {
     this.#version++;
   }
 
+  /** The user took over (clicked into an editor): the editor's own undo applies again. */
+  settle(): void {
+    if (!this.#structural) return;
+    this.#structural = false;
+    this.#version++;
+  }
+
   /** Call BEFORE applying a text edit (cell `key` or "title"). Consecutive edits of one target are one step. */
   beginEdit(key: string, label: string): void {
+    this.#structural = false;
     if (this.#pending && this.#pending.key !== key) this.flush();
     if (!this.#pending) {
       this.#history.dropRedo();
@@ -81,6 +99,7 @@ export class EditHistory {
   record(label: string): number {
     this.flush();
     const id = this.#history.push(label, this.#current());
+    this.#structural = true;
     this.#version++;
     return id;
   }
@@ -100,6 +119,7 @@ export class EditHistory {
     const step = go(from);
     if (!step) return null;
     this.#shadowTitle = step.state.title;
+    this.#structural = true;
     this.#version++;
     return { ...step, from };
   }
@@ -108,6 +128,7 @@ export class EditHistory {
   reset(title: string): void {
     clearTimeout(this.#timer);
     this.#pending = null;
+    this.#structural = false;
     this.#history.clear();
     this.#shadowTitle = title;
     this.#version++;

@@ -126,4 +126,39 @@ describe("EditHistory", () => {
     vi.advanceTimersByTime(EDIT_PAUSE_MS); // the old timer does not commit anything
     expect(h.canUndo).toBe(false);
   });
+
+  describe("structuralPending", () => {
+    it("is set by a structural record, undo and redo, and cleared by the next text edit", () => {
+      const { sheet, h } = setup();
+      expect(h.structuralPending).toBe(false);
+      h.record("eliminar celda");
+      sheet.cells.pop();
+      expect(h.structuralPending).toBe(true);
+      h.undo();
+      expect(h.structuralPending).toBe(true);
+      h.redo();
+      expect(h.structuralPending).toBe(true);
+      h.beginEdit("a", "editar celda");
+      expect(h.structuralPending).toBe(false);
+      h.record("duplicar celda");
+      expect(h.structuralPending).toBe(true);
+    });
+    it("typing makes a text step, not a structural one; undoing it keeps the sheet in charge", () => {
+      const { sheet, h } = setup();
+      h.beginEdit("a", "editar celda");
+      sheet.cells[0].source = "9";
+      expect(h.structuralPending).toBe(false);
+      h.undo();
+      expect(h.structuralPending).toBe(true);
+    });
+    it("settle() and reset() clear it", () => {
+      const { h } = setup();
+      h.record("mover celda");
+      h.settle();
+      expect(h.structuralPending).toBe(false);
+      h.record("mover celda");
+      h.reset("Hoja");
+      expect(h.structuralPending).toBe(false);
+    });
+  });
 });
