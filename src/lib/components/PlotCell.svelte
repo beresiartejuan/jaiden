@@ -156,6 +156,9 @@
     } else if (e.key === "Enter" && e.altKey) {
       e.preventDefault();
       onrun("below");
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      onrun("stay");
     } else if (e.key === "Escape") {
       onescape();
     }
