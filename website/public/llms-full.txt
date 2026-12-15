@@ -8,8 +8,25 @@ Fuente: https://beresiartejuan.github.io/jaiden/documentacion/
 
 Esta es toda la documentación de Jaiden, en un mismo sitio, dividida en cinco partes: **Empezar**, **Usar Jaiden**, **Asistente de IA**, **Referencia** y **Desarrollo**. Elige una tarjeta o usa la barra lateral para moverte entre ellas.
 
+### Empieza aquí
+
+Si es tu primera vez, sigue este camino:
+
+1. [Introducción](https://beresiartejuan.github.io/jaiden/guia/introduccion): qué es Jaiden y para qué sirve.
+2. [Descargar](https://beresiartejuan.github.io/jaiden/guia/descargar): consigue el paquete para tu sistema.
+3. [Primeros pasos](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos): tu primera hoja, celda por celda.
+4. [Celdas](https://beresiartejuan.github.io/jaiden/guia/celdas) y [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis): cómo se escribe y se ejecuta.
+5. [Álgebra](https://beresiartejuan.github.io/jaiden/guia/algebra), [Cálculo](https://beresiartejuan.github.io/jaiden/guia/calculo), [Matrices y complejos](https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos) y [Gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos): los temas matemáticos.
+6. [Errores comunes](https://beresiartejuan.github.io/jaiden/guia/errores-comunes): qué hacer cuando algo no sale.
+
+Cuando ya la uses a diario: [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion), [Pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio), [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes) y los [atajos de teclado](https://beresiartejuan.github.io/jaiden/referencia/atajos).
+
 **¿Nunca usaste Nerdamer? Empieza por la sintaxis**
 [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis#que-es-nerdamer) explica desde cero el motor de álgebra que hay detrás de Jaiden. No necesitas saber programar: los ejemplos se pueden pegar tal cual en una celda de cálculo.
+
+### ¿Qué hay de nuevo?
+
+Consulta las [Novedades](https://beresiartejuan.github.io/jaiden/novedades) para ver los cambios de cada versión.
 
 ---
 
@@ -50,7 +67,7 @@ No inventa un lenguaje nuevo. Lo que escribes en una celda de cálculo son expre
 
 | Área | Qué incluye |
 | --- | --- |
-| Cálculo simbólico | Derivadas, integrales, límites, sumatorias, series de Taylor, ecuaciones y sistemas, factorización, matrices, transformada de Laplace, estadística básica. Ver [funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones) o la chuleta de funciones en **Ayuda**. |
+| Cálculo simbólico | Derivadas, integrales, límites, sumatorias, series de Taylor, ecuaciones y sistemas, factorización, matrices, transformada de Laplace, estadística básica. Ver [funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones) o la chuleta de funciones en **Más → Chuleta de funciones**. |
 | Gráficos | Varias curvas por gráfico, zoom y desplazamiento con re-muestreo en vivo, corte de líneas en discontinuidades, superficies 3D que giras con el ratón (`plot3d`), exportación a PNG. Ver [gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos). |
 | Integración numérica | `nintegrate` con límites finitos o infinitos y estimación del error. |
 | Hojas | Formato `.jaiden`, abrir y guardar, importar y exportar Markdown, exportar a PDF, y una pantalla de inicio con hojas recientes, fijadas y grupos. Ver [hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion) y [pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio). |
@@ -63,7 +80,7 @@ Jaiden es joven y deliberadamente pequeño. No es un reemplazo completo de Mathe
 
 ### Siguiente paso
 
-[Instala Jaiden](https://beresiartejuan.github.io/jaiden/guia/instalacion) y sigue con los [primeros pasos](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos).
+[Descarga Jaiden](https://beresiartejuan.github.io/jaiden/guia/descargar) y sigue con los [primeros pasos](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos).
 
 **¿Nunca usaste Nerdamer? Empieza aquí**
 La sección [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis#que-es-nerdamer) explica desde cero el motor que hay detrás de Jaiden, con ejemplos que puedes probar en una celda. Después, [Álgebra](https://beresiartejuan.github.io/jaiden/guia/algebra) y [Cálculo](https://beresiartejuan.github.io/jaiden/guia/calculo) amplían con más funciones.
@@ -74,7 +91,7 @@ La sección [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis#que
 
 Fuente: https://beresiartejuan.github.io/jaiden/guia/primeros-pasos
 
-Al abrir Jaiden aparece una hoja de bienvenida. Es la mejor manera de entender cómo funciona: recorrámosla celda por celda. Puedes reproducirla tú mismo en una hoja nueva (**Ctrl+N**).
+En esta página aprenderás lo básico de Jaiden recorriendo, celda por celda, la hoja de bienvenida que aparece la primera vez que abres la aplicación. Puedes volver a abrirla cuando quieras desde **Más → Hoja de bienvenida**, o reproducirla tú mismo en una hoja nueva (Ctrl+N).
 
 ### 1. Texto y matemáticas
 
@@ -153,7 +170,7 @@ Calcula la integral gaussiana con límites infinitos. El resultado se muestra co
 
 ### 7. Guarda tu hoja
 
-Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compartirla como texto, **Exportar Markdown** en la barra superior; para un documento, **Ctrl+P** exporta a PDF. Todo está en [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion). La hoja guardada aparece después en la [pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio) (Ctrl+Shift+H), entre tus recientes.
+Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compartirla como texto, **Archivo → Exportar Markdown…**; para un documento, Ctrl+P exporta a PDF. Todo está en [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion). La hoja guardada aparece después en la [pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio) (Ctrl+Shift+H), entre tus recientes.
 
 ### Atajos que conviene saber desde el principio
 
@@ -165,9 +182,13 @@ Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compart
 | Ctrl+Shift+Enter | Ejecuta toda la hoja |
 
 **¿Te falta una función?**
-Abre **Ayuda → Chuleta de funciones** en la barra superior. Tiene una tabla con ejemplos que puedes buscar; pulsa un ejemplo para copiarlo.
+Abre **Más → Chuleta de funciones** en la barra superior. Tiene una tabla con ejemplos que puedes buscar; pulsa un ejemplo para copiarlo.
 
 La lista completa está en [Atajos de teclado](https://beresiartejuan.github.io/jaiden/referencia/atajos).
+
+### Siguiente paso
+
+Sigue con [Celdas](https://beresiartejuan.github.io/jaiden/guia/celdas) y [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis). Si algo no sale como esperabas, mira [Errores comunes](https://beresiartejuan.github.io/jaiden/guia/errores-comunes).
 
 ---
 
@@ -175,14 +196,14 @@ La lista completa está en [Atajos de teclado](https://beresiartejuan.github.io/
 
 Fuente: https://beresiartejuan.github.io/jaiden/guia/celdas
 
-Una hoja de Jaiden es una lista de **celdas**. Hay dos tipos.
+Una hoja de Jaiden es una lista de **celdas**. En esta página verás los dos tipos, cómo se ejecutan, cómo comparten estado y qué puedes hacer con cada una.
 
 | Tipo | Para qué sirve | Se ejecuta |
 | --- | --- | --- |
 | **Cálculo** (`math`) | Expresiones, definiciones, gráficos e integrales numéricas | Sí |
 | **Texto** (`markdown`) | Títulos, explicaciones y fórmulas en LaTeX | No: se renderiza |
 
-Para agregar una celda, pasa el cursor entre dos celdas: aparecen los botones **+ Cálculo** y **+ Texto**. Con el botón de intercambio de la barra de cada celda conviertes una de cálculo en texto y viceversa (al convertir se descarta el resultado calculado).
+Para agregar una celda, pasa el cursor entre dos celdas: aparecen los botones **+ Cálculo** y **+ Texto**. Para pasar una celda de cálculo a texto (o al revés), abre su menú ⋯ y elige **Convertir en texto** o **Convertir en cálculo**; al convertir se descarta el resultado calculado.
 
 ### Celdas de cálculo
 
@@ -216,13 +237,13 @@ Algunos detalles importantes:
 
 #### Celdas aisladas
 
-Si quieres probar algo sin tocar el resto de la hoja, marca la celda como **aislada** (botón «Aislar celda» en la barra de la celda). Una celda aislada corre en un contexto **totalmente en blanco**:
+Si quieres probar algo sin tocar el resto de la hoja, marca la celda como **aislada** (menú ⋯ de la celda → **Aislar celda**; para revertirlo, **Dejar de aislar**). Una celda aislada corre en un contexto **totalmente en blanco**:
 
 - No ve las variables ni funciones de las demás celdas (solo las constantes y funciones de Nerdamer).
 - Lo que define dentro no sale: las celdas siguientes no lo ven y ejecutarla nunca cambia sus resultados.
 - Sus propias líneas sí se ven entre sí: `a = 2` y luego `a^2` da 4, aunque `a` valga otra cosa en otra celda.
 
-Las celdas aisladas llevan una insignia «Aislada». Se guardan en el archivo y el asistente sabe cuáles son.
+Las celdas aisladas llevan una insignia «Aislada» y un borde discontinuo. Se guardan en el archivo y el asistente sabe cuáles son.
 
 ### Celdas de texto (Markdown)
 
@@ -249,10 +270,10 @@ El código dentro de bloques o de comillas invertidas no se interpreta como mate
 
 ### Operaciones sobre celdas
 
-La barra que aparece al pasar el cursor por una celda permite:
+Al pasar el cursor por una celda aparece una barra pequeña con **Subir**, **Bajar** y el menú ⋯ (**Acciones de la celda**). El menú ofrece:
 
-- **Subir** / **Bajar** la celda.
-- **Convertir** entre cálculo y texto.
+- **Convertir en texto** / **Convertir en cálculo**.
+- **Aislar celda** / **Dejar de aislar** (solo celdas de cálculo).
 - **Duplicar**.
 - **Eliminar**.
 
@@ -274,13 +295,19 @@ En macOS, Ctrl se reemplaza por ⌘ en los atajos de archivo y de ejecución. La
 **Ejecución automática**
 Si activas **Ejecución automática** en los [ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes), una celda con cambios se ejecuta sola al perder el foco.
 
+### Siguiente paso
+
+- Qué escribir en una celda de cálculo: [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis).
+- Todos los atajos: [Atajos de teclado](https://beresiartejuan.github.io/jaiden/referencia/atajos).
+- Guardar y exportar la hoja: [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion).
+
 ---
 
 ## Sintaxis
 
 Fuente: https://beresiartejuan.github.io/jaiden/guia/sintaxis
 
-En una celda de cálculo, **cada línea no vacía es una instrucción**. No es un lenguaje nuevo: son expresiones de [Nerdamer](https://nerdamer.com) más unos pocos atajos (asignar, `plot`, `plot3d` y `nintegrate`).
+En esta página aprenderás qué escribir en una celda de cálculo. **Cada línea no vacía es una instrucción**. No es un lenguaje nuevo: son expresiones de [Nerdamer](https://nerdamer.com) más unos pocos atajos (asignar, `plot`, `plot3d` y `nintegrate`).
 
 | Línea | Efecto |
 | --- | --- |
@@ -295,7 +322,7 @@ En una celda de cálculo, **cada línea no vacía es una instrucción**. No es u
 Las líneas se ejecutan de arriba abajo. Si una falla, se muestra el error con su número de línea y se continúa con la siguiente.
 
 **Chuleta de funciones**
-Cuando no recuerdes la sintaxis, abre **Ayuda → Chuleta de funciones** en la barra superior. Es una tabla con ejemplos que puedes buscar por nombre o por lo que quieres hacer ("derivada", "matriz", "log"). Pulsa un ejemplo para copiarlo y pégalo en una celda de cálculo.
+Cuando no recuerdes la sintaxis, abre **Más → Chuleta de funciones** en la barra superior. Es una tabla con ejemplos que puedes buscar por nombre o por lo que quieres hacer ("derivada", "matriz", "log"). Pulsa un ejemplo para copiarlo y pégalo en una celda de cálculo.
 
 ### Qué es Nerdamer
 [Nerdamer](https://nerdamer.com) es una **biblioteca de JavaScript** para álgebra simbólica. Dicho de forma sencilla: es una calculadora que trabaja con letras y símbolos, no solo con números. Puede derivar, integrar, factorizar, resolver ecuaciones o multiplicar matrices.
@@ -1416,7 +1443,23 @@ Revisa en este orden: los paréntesis, los nombres de las variables (¿tienes al
 
 Fuente: https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion
 
-Una **hoja** es el documento completo: título, celdas y algunos ajustes. Se guarda como un archivo `.jaiden`.
+Una **hoja** es el documento completo: título, celdas y algunos ajustes. Se guarda como un archivo `.jaiden`. En esta página verás cómo abrir, guardar y exportar hojas, y qué hace cada control de la barra superior.
+
+### La barra superior
+De izquierda a derecha:
+
+| Control | Qué hace |
+| --- | --- |
+| **Inicio** (icono de casa) | Abre la [pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio). |
+| **Título** y punto | El título de la hoja se edita ahí mismo; el punto indica **cambios sin guardar**. |
+| **Archivo** | Menú con **Nueva hoja**, **Abrir…**, tus hojas **recientes** (las 6 últimas, con **Limpiar lista de recientes**), **Guardar**, **Guardar como…**, **Exportar PDF…** y **Exportar Markdown…**. Cada entrada muestra su atajo. |
+| **Guardar** | Atajo directo a guardar. |
+| **Deshacer** / **Rehacer** | Revierten o repiten cambios de la hoja. En ventanas de menos de 720 px pasan al menú **Más**. |
+| **Ejecutar todo** | Reinicia el estado y ejecuta todas las celdas de cálculo. Mientras corre se convierte en **Detener** y muestra cuántas celdas van (por ejemplo `3/8`). |
+| **Asistente** | Abre o cierra el [Asistente de IA](https://beresiartejuan.github.io/jaiden/guia/asistente). |
+| **Más** (⋯) | **Ajustes…**, **Tema claro / Tema oscuro**, **Chuleta de funciones** y **Hoja de bienvenida**. |
+
+En ventanas estrechas, los nombres de **Archivo** y **Ejecutar todo** se ocultan y solo quedan los iconos. Mientras exportas o abres una hoja, un indicador de carga (por ejemplo «Exportando PDF…») avisa de que Jaiden está trabajando.
 
 ### Abrir y guardar
 
@@ -1431,7 +1474,7 @@ Una **hoja** es el documento completo: título, celdas y algunos ajustes. Se gua
 
 Para volver a tus hojas recientes, fijadas o agrupadas, usa la [pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio) (Ctrl+Shift+H).
 
-- El **título** de la hoja se edita en la barra superior; un punto junto a él indica que hay **cambios sin guardar**. El título también aparece en la ventana.
+- El **título** de la hoja se edita en la [barra superior](#barra-superior); el punto junto a él indica que hay **cambios sin guardar**. El título también aparece en la ventana.
 - Si la hoja tiene cambios y intentas abrir otra, crear una nueva o cerrar la ventana, Jaiden pregunta antes de descartar. Al cerrar ofrece *Guardar*, *No guardar* o *Cancelar*.
 - **Guardar** sobre una hoja que nunca se guardó equivale a *Guardar como*. La extensión `.jaiden` se agrega sola.
 - Una hoja importada desde Markdown no se puede sobrescribir como `.md`: al guardar se te pide un nombre `.jaiden`.
@@ -1452,7 +1495,7 @@ Desactivarla no cambia las hojas ya comprimidas: solo afecta a los guardados sig
 Jaiden no abre archivos de más de 20 MB, y al descomprimir una hoja acepta como máximo 50 MB de contenido. Una hoja normal está muy lejos de esos números.
 
 ### Exportar a Markdown
-Botón **Exportar Markdown** de la barra superior. Genera un archivo `.md` con:
+Menú **Archivo → Exportar Markdown…** de la barra superior. Genera un archivo `.md` con:
 
 - Las celdas de **texto** tal cual.
 - Cada celda de **cálculo** como un bloque de código <code>```nerdamer</code>, seguido de sus resultados entre las marcas `<!-- output -->` y `<!-- /output -->`, con las fórmulas en `$$...$$`.
@@ -1500,7 +1543,7 @@ Así puedes escribir una hoja entera en tu editor favorito y abrirla en Jaiden. 
 
 ### Exportar a PDF
 
-**Ctrl+P** o el botón **Exportar PDF**. Primero eliges dónde guardarlo (la extensión `.pdf` se agrega sola).
+Ctrl+P o **Archivo → Exportar PDF…**. Primero eliges dónde guardarlo (la extensión `.pdf` se agrega sola).
 
 Durante la exportación la hoja se imprime con estilos de impresión, y sus gráficos se reemplazan por imágenes de alta resolución para que salgan nítidos. El PDF **sigue el tema** de la aplicación:
 
@@ -1517,6 +1560,11 @@ El comportamiento depende del sistema:
 **Rutas**
 En Linux, la ruta de exportación debe ser absoluta; el diálogo de guardado ya lo garantiza.
 
+### Ver también
+
+- [Atajos de teclado](https://beresiartejuan.github.io/jaiden/referencia/atajos) y [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes) (tema, compresión).
+- [Formato .jaiden](https://beresiartejuan.github.io/jaiden/referencia/formato-jaiden), si quieres leer o generar hojas con otras herramientas.
+
 ---
 
 ## Pantalla de inicio
@@ -1527,13 +1575,15 @@ La **pantalla de inicio** (Inicio) reúne tus hojas en un solo sitio: las **fija
 
 ### Cuándo aparece y cómo volver a la hoja
 
+**Inicio** es la pantalla desde la que encuentras tus hojas: recientes, fijadas y grupos. Aquí verás cómo usarla.
+
 Inicio aparece al abrir Jaiden cuando no hay nada que recuperar ni ningún archivo que abrir desde fuera. La primera vez que abres la aplicación verás la [hoja de bienvenida](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos) en su lugar.
 
-Para ir a Inicio, pulsa el botón **Inicio** (el icono de casa) de la barra superior o usa Ctrl+Shift+H. Pulsarlo otra vez vuelve a la hoja.
+Para ir a Inicio, pulsa **Inicio** (el icono de casa, a la izquierda de la barra superior) o usa Ctrl+Shift+H. Pulsarlo otra vez vuelve a la hoja.
 
 - **Ir a Inicio nunca descarta nada.** La hoja sigue en memoria con sus cambios sin guardar. Para volver, usa el botón **Volver a «título»** de la cabecera (lleva un punto • si hay cambios sin guardar) o Ctrl+Shift+H.
 - El botón de volver solo aparece cuando hay una hoja que conservar: una con cambios sin guardar, una abierta desde un archivo o la hoja de bienvenida.
-- Mientras estás en Inicio, la hoja queda oculta: **Guardar**, **Exportar** y **Deshacer** no están disponibles. Sí funcionan **Nueva hoja** (Ctrl+N) y **Abrir** (Ctrl+O).
+- Mientras estás en Inicio, la hoja queda oculta y la barra superior muestra la marca Jaiden en lugar de los controles de la hoja: **Guardar**, **Exportar**, **Deshacer** y **Ejecutar todo** no están disponibles. Sí funcionan **Nueva hoja** (Ctrl+N) y **Abrir** (Ctrl+O), tanto en la cabecera de Inicio como en el menú **Archivo**.
 
 ### Fijadas y recientes
 
@@ -1685,7 +1735,7 @@ Si el proveedor responde que el modelo no admite herramientas, Jaiden repite esa
 
 ### Abrir el panel
 
-- Pulsa el botón **Asistente** (el icono de destello) de la barra superior. Mientras el panel está abierto, el botón aparece pulsado.
+- Pulsa **Asistente** (el icono de destello) en la barra superior. Mientras el panel está abierto, el botón aparece pulsado.
 - O usa el atajo Ctrl+Shift+A (en macOS, ⌘+Shift+A). El mismo atajo lo cierra. No funciona mientras hay un diálogo abierto o una operación en curso.
 
 El panel se puede cerrar con su botón ×. Para cambiar su ancho, arrastra su borde izquierdo (entre 300 y 700 píxeles); Jaiden recuerda el ancho. En ventanas estrechas (menos de 900 píxeles) el panel cubre la hoja en lugar de empujarla.
@@ -1781,7 +1831,7 @@ Muchos modelos gratuitos de OpenRouter tienen un id que termina en `:free`. Son 
 
 Fuente: https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion
 
-El [asistente](https://beresiartejuan.github.io/jaiden/guia/asistente) no trae modelo propio: habla con un servicio de IA que tú eliges y configuras. Ese servicio puede estar en la nube (OpenRouter, OpenAI, Anthropic, Mistral…) o en tu equipo (Ollama, LM Studio). Todo se configura desde **Ajustes**, en la sección **Asistente de IA**. Para abrirla, pulsa el engranaje de la barra superior o el de la cabecera del panel del asistente.
+El [asistente](https://beresiartejuan.github.io/jaiden/guia/asistente) no trae modelo propio: habla con un servicio de IA que tú eliges y configuras. Ese servicio puede estar en la nube (OpenRouter, OpenAI, Anthropic, Mistral…) o en tu equipo (Ollama, LM Studio). Todo se configura desde **Ajustes**, en la sección **Asistente de IA**. Para abrirla, abre **Más → Ajustes…** en la barra superior o pulsa el engranaje de la cabecera del panel del asistente.
 
 ### Perfiles
 
@@ -1972,7 +2022,7 @@ Si el sistema no tiene un llavero disponible (por ejemplo, en Linux sin GNOME Ke
 
 Fuente: https://beresiartejuan.github.io/jaiden/guia/ajustes
 
-Se abren con el botón de engranaje de la barra superior. Hay dos grupos: los ajustes **de la hoja** (se guardan dentro del archivo `.jaiden`) y los de la **aplicación** (valen para todo Jaiden, no van en la hoja y se guardan en `config.json`).
+Esta página explica cada opción de configuración de Jaiden. Se abren desde el menú **Más** (el botón ⋯ de la barra superior) → **Ajustes…**. Hay dos grupos: los ajustes **de la hoja** (se guardan dentro del archivo `.jaiden`) y los de la **aplicación** (valen para todo Jaiden, no van en la hoja y se guardan en `config.json`).
 
 El botón **Restablecer** del diálogo devuelve los ajustes de la hoja a los valores de fábrica. No toca los de la aplicación ni el límite de memoria.
 
@@ -2050,7 +2100,7 @@ Estos ajustes valen para toda la aplicación. Se guardan en `config.json` (ver [
 | Claro | Interfaz clara. |
 | Sistema | Sigue la apariencia de tu sistema operativo y cambia con ella. |
 
-El tema es de la aplicación. Antes se guardaba dentro de cada hoja; ahora una hoja `.jaiden` que aún lo trae lo lee pero lo **ignora**. El botón de sol/luna de la barra superior también cambia el tema.
+El tema es de la aplicación. Antes se guardaba dentro de cada hoja; ahora una hoja `.jaiden` que aún lo trae lo lee pero lo **ignora**. También puedes alternar entre claro y oscuro desde **Más → Tema claro / Tema oscuro**, en la barra superior.
 
 #### Comprimir las hojas
 Activado por defecto. Las hojas `.jaiden` se guardan en **gzip**, así que pesan mucho menos (por ejemplo, de 22 KB a unos 2 KB). Se abren igual, y las hojas antiguas en JSON plano siguen funcionando.
@@ -2115,13 +2165,18 @@ No hace falta editarlos a mano, pero puedes hacerlo si sabes lo que haces.
 - Un campo inválido vuelve solo a su valor por defecto; el resto de la configuración se respeta.
 - Si vienes de una versión anterior, el archivo se reescribe automáticamente con el formato nuevo y la versión antigua queda en `config.json.bak`.
 
+### Ver también
+
+- [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion): dónde está cada control de la barra superior.
+- [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion): perfiles y llaves del Asistente.
+
 ---
 
 ## Atajos de teclado
 
 Fuente: https://beresiartejuan.github.io/jaiden/referencia/atajos
 
-En macOS, Ctrl equivale a ⌘.
+Esta página reúne todos los atajos de Jaiden. En macOS, Ctrl equivale a ⌘.
 
 ### Archivo y hoja
 
@@ -2175,7 +2230,7 @@ En macOS, Ctrl equivale a ⌘.
 
 ### Barra superior
 
-Los botones tienen sus atajos en la descripción emergente. **Exportar Markdown** y **Ajustes** no tienen atajo de teclado.
+Al pasar el cursor por un botón de la barra superior, su descripción emergente muestra el atajo. **Exportar Markdown…**, **Ajustes…**, **Chuleta de funciones** y **Hoja de bienvenida** no tienen atajo de teclado. En ventanas de menos de 720 px, **Deshacer** y **Rehacer** pasan al menú **Más**.
 
 ---
 
@@ -2474,3 +2529,70 @@ Si usas en `plot`, `plot3d` o `nintegrate` una función que este evaluador no co
 
 **Números complejos y matrices**
 Una expresión con la unidad imaginaria o una matriz no es escalar-real, y `plot`, `plot3d` y `nintegrate` la rechazan con un mensaje.
+
+---
+
+## Novedades
+
+Fuente: https://beresiartejuan.github.io/jaiden/novedades
+
+Aquí tienes los cambios de cada versión de Jaiden, escritos desde el punto de vista de quien lo usa. La más reciente va primero. La lista completa de cambios técnicos está en el [historial del repositorio](https://github.com/beresiartejuan/jaiden/commits/main).
+
+### 0.7.1
+
+Mejoras internas de código y documentación; sin cambios de comportamiento. La documentación se revisó entera para que coincida con la interfaz de la 0.7.0 y se añadió esta página.
+
+### 0.7.0
+
+Rediseño de la interfaz.
+
+- **Barra superior agrupada**: Inicio, título de la hoja con un punto de cambios sin guardar, menú **Archivo** (nueva, abrir, las 6 hojas recientes, guardar, guardar como y exportar a PDF o Markdown), **Guardar**, **Deshacer** y **Rehacer**, **Ejecutar todo**, **Asistente** y el menú **Más** (ajustes, tema, chuleta de funciones y hoja de bienvenida). Ver [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#barra-superior).
+- **Menús accesibles** con teclado y nombres que se ocultan en ventanas estrechas; por debajo de 720 px, Deshacer y Rehacer pasan a **Más**.
+- **Celdas con menos ruido visual**: al pasar el cursor aparecen **Subir**, **Bajar** y un menú ⋯ con **Convertir**, **Aislar celda**, **Duplicar** y **Eliminar**.
+- **Celdas aisladas**: una celda de cálculo puede correr en un contexto en blanco, sin ver ni modificar las variables de las demás. Se marcan con la insignia «Aislada». Ver [Celdas](https://beresiartejuan.github.io/jaiden/guia/celdas#celdas-aisladas).
+- **Indicadores de carga** al abrir, guardar y exportar («Exportando PDF…»).
+- El **Asistente**, los **ajustes**, la **pantalla de inicio** y los diálogos comparten el mismo estilo visual.
+- Al arrancar, la barra muestra la marca Jaiden en lugar de los controles de una hoja vacía.
+- El menú **Ayuda** desaparece como botón aparte: la **Chuleta de funciones** y la **Hoja de bienvenida** están ahora en **Más**.
+
+### 0.6.0
+
+- **Asistente con herramientas**: puede insertar, editar, borrar y ejecutar celdas, evaluar expresiones y consultar páginas web, con **permisos** que decides tú (permitir, preguntar o bloquear cada herramienta). Ver [Asistente de IA](https://beresiartejuan.github.io/jaiden/guia/asistente).
+- **Pantalla de inicio**: hojas recientes con vista previa, hojas fijadas y grupos para reunir hojas de distintas carpetas. Ver [Pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio).
+- **Chuleta de funciones** con ejemplos verificados y buscador.
+- **PDF en modo oscuro**: el PDF sigue el tema de la aplicación.
+
+### 0.5.0
+
+- **Formato `.jaiden` 2**: especificación estable, hojas más pequeñas y asociación de archivos para abrirlas con doble clic en Linux. Ver [Formato .jaiden](https://beresiartejuan.github.io/jaiden/referencia/formato-jaiden).
+- «Aprende Nerdamer» pasa a formar parte de la guía de uso.
+- La web tiene un único acceso a la documentación, con índice y barra lateral unificada.
+
+### 0.3.0
+
+(No hubo versión 0.4.0.)
+
+- **El cálculo ya no congela la ventana**: corre en segundo plano y puedes **detenerlo** en cualquier momento.
+- **Errores en español** y notas cuando un resultado no se pudo evaluar del todo.
+- Ajuste **Nombres protegidos**, para evitar que un nombre de función de Nerdamer o una letra suelta se confundan con tus variables.
+- **Autoguardado y recuperación** de hojas, **deshacer y rehacer** en la hoja, **archivos recientes** y **hoja de bienvenida**.
+- Más fluidez en hojas largas y gráficos 3D.
+- Ajustes de la aplicación estables, hojas comprimidas con gzip y llaves del asistente en archivo local como opción.
+
+### 0.2.0
+
+- **Gráficos 3D** con `plot3d`: superficies `z = f(x, y)` que puedes girar.
+- **Asistente de IA**: un chat lateral que lee tu hoja, compatible con servicios tipo OpenAI y Anthropic. Ver [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion).
+- **Zoom vertical** en los gráficos.
+- Diálogo de tres opciones (guardar, no guardar, cancelar) al crear o abrir una hoja con cambios.
+- Nueva portada de la web con descargas.
+
+### 0.1.0
+
+Primera versión pública.
+
+- Cuaderno de escritorio con celdas de cálculo y de texto sobre **Nerdamer**.
+- **Gráficos 2D** y **integración numérica** calculados en Rust.
+- Hojas `.jaiden`, exportación a **Markdown** y **PDF**.
+- Paquetes para Linux (`.deb`, `.rpm`, AppImage y Arch).
+- Licencia GPL-3.0-or-later.
