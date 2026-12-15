@@ -48,3 +48,11 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+# Desarrollo: sin información de depuración en las dependencias (target/debug ocupa mucho menos);
+# el código propio conserva solo números de línea para los backtraces.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
