@@ -26,7 +26,7 @@ const year = new Date().getFullYear()
         <div class="brand"><img :src="logo" alt="" width="26" height="26" /><strong>Jaiden</strong>
           <p>Un cuaderno de matemáticas ligero, de escritorio.</p></div>
         <nav aria-label="Documentación"><h4>Documentación</h4>
-          <a href="/jaiden/documentacion/">Ver toda la documentación</a><a href="/jaiden/guia/primeros-pasos">Primeros pasos</a><a href="/jaiden/guia/sintaxis">Sintaxis</a></nav>
+          <a href="/jaiden/documentacion/">Ver toda la documentación</a><a href="/jaiden/guia/primeros-pasos">Primeros pasos</a><a href="/jaiden/guia/sintaxis">Sintaxis</a><a href="/jaiden/novedades">Novedades</a></nav>
         <nav aria-label="Proyecto"><h4>Proyecto</h4>
           <a href="https://github.com/beresiartejuan/jaiden" target="_blank" rel="noopener">GitHub</a>
           <a href="https://github.com/beresiartejuan/jaiden/releases" target="_blank" rel="noopener">Versiones</a>

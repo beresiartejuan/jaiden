@@ -33,6 +33,7 @@ const SOURCES = [
   'referencia/atajos.md',
   'referencia/formato-jaiden.md',
   'referencia/funciones.md',
+  'novedades.md',
 ]
 
 const CONTAINER_LABEL = { tip: 'Consejo', info: 'Nota', warning: 'Atención', danger: 'Atención', details: 'Detalle' }
