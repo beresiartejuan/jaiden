@@ -38,7 +38,12 @@ fn clip(line: &str) -> String {
 fn source_text(v: &Value) -> Option<String> {
     match v {
         Value::String(s) => Some(s.clone()),
-        Value::Array(a) => Some(a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")),
+        Value::Array(a) => Some(
+            a.iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join("\n"),
+        ),
         _ => None,
     }
 }
@@ -48,9 +53,15 @@ fn snippet_from_cells(cells: &[Value]) -> Vec<String> {
     let mut out = Vec::new();
     'cells: for c in cells {
         let is_md = c.get("type").and_then(Value::as_str) == Some("markdown");
-        let Some(src) = c.get("source").and_then(source_text) else { continue };
+        let Some(src) = c.get("source").and_then(source_text) else {
+            continue;
+        };
         for line in src.lines() {
-            let l = if is_md { line.trim_start().trim_start_matches('#').trim_start() } else { line };
+            let l = if is_md {
+                line.trim_start().trim_start_matches('#').trim_start()
+            } else {
+                line
+            };
             if l.trim().is_empty() {
                 continue;
             }
@@ -69,8 +80,17 @@ fn from_jaiden(text: &str, p: &mut SheetPreview) -> Result<(), String> {
     if obj.get("format").and_then(Value::as_str) != Some("jaiden") {
         return Err("No es una hoja de Jaiden".into());
     }
-    p.title = obj.get("title").and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty()).map(clip);
-    let cells = obj.get("cells").and_then(Value::as_array).cloned().unwrap_or_default();
+    p.title = obj
+        .get("title")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .map(clip);
+    let cells = obj
+        .get("cells")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     p.cell_count = cells.len();
     p.snippet = snippet_from_cells(&cells);
     Ok(())
@@ -90,7 +110,9 @@ fn from_markdown(text: &str, p: &mut SheetPreview) {
 
 pub fn preview(path: &str) -> SheetPreview {
     let mut p = SheetPreview::default();
-    let Ok(meta) = std::fs::metadata(path) else { return p };
+    let Ok(meta) = std::fs::metadata(path) else {
+        return p;
+    };
     if !meta.is_file() {
         return p;
     }
@@ -105,7 +127,8 @@ pub fn preview(path: &str) -> SheetPreview {
         return p;
     }
     let mut bytes = Vec::new();
-    let read = std::fs::File::open(path).and_then(|f| f.take(MAX_PREVIEW_BYTES + 1).read_to_end(&mut bytes));
+    let read = std::fs::File::open(path)
+        .and_then(|f| f.take(MAX_PREVIEW_BYTES + 1).read_to_end(&mut bytes));
     if read.is_err() {
         p.error = Some("No se pudo leer el archivo".into());
         return p;
@@ -179,10 +202,16 @@ mod tests {
         let d = tmpdir("plain");
         let p = d.join("a.jaiden");
         fs::write(&p, format!("\u{feff}{V2}")).unwrap();
-        assert_eq!(preview(p.to_str().unwrap()).title.as_deref(), Some("Cálculo"));
+        assert_eq!(
+            preview(p.to_str().unwrap()).title.as_deref(),
+            Some("Cálculo")
+        );
         fs::write(&p, V1).unwrap();
         let r = preview(p.to_str().unwrap());
-        assert_eq!((r.title.as_deref(), r.cell_count, r.snippet.clone()), (Some("Vieja"), 1, vec!["1+1".to_string()]));
+        assert_eq!(
+            (r.title.as_deref(), r.cell_count, r.snippet.clone()),
+            (Some("Vieja"), 1, vec!["1+1".to_string()])
+        );
         fs::remove_dir_all(&d).unwrap();
     }
 
@@ -215,10 +244,16 @@ mod tests {
 
         let missing = preview(d.join("nada.jaiden").to_str().unwrap());
         assert!(!missing.exists && missing.error.is_none());
-        assert!(!preview(d.to_str().unwrap()).exists, "una carpeta no es una hoja");
+        assert!(
+            !preview(d.to_str().unwrap()).exists,
+            "una carpeta no es una hoja"
+        );
 
         let big = d.join("big.jaiden");
-        fs::File::create(&big).unwrap().set_len(MAX_PREVIEW_BYTES + 1).unwrap();
+        fs::File::create(&big)
+            .unwrap()
+            .set_len(MAX_PREVIEW_BYTES + 1)
+            .unwrap();
         let r = preview(big.to_str().unwrap());
         assert!(r.exists && r.error.as_deref().unwrap().contains("grande"));
         fs::remove_dir_all(&d).unwrap();
@@ -227,7 +262,9 @@ mod tests {
     #[test]
     fn long_lines_are_clipped() {
         let src = "x".repeat(300);
-        let json = format!(r#"{{"format":"jaiden","version":2,"cells":[{{"type":"math","source":"{src}"}}]}}"#);
+        let json = format!(
+            r#"{{"format":"jaiden","version":2,"cells":[{{"type":"math","source":"{src}"}}]}}"#
+        );
         let mut p = SheetPreview::default();
         from_jaiden(&json, &mut p).unwrap();
         assert_eq!(p.snippet[0].chars().count(), MAX_LINE_CHARS + 1);

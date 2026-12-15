@@ -66,21 +66,34 @@ pub fn check_url(url: &Url) -> Result<(), String> {
         None => Err("La URL no tiene host.".into()),
         Some(url::Host::Domain(d)) => {
             let d = d.trim_end_matches('.').to_ascii_lowercase();
-            if d == "localhost" || d.ends_with(".localhost") || d.ends_with(".local") || d.ends_with(".internal") || !d.contains('.') {
+            if d == "localhost"
+                || d.ends_with(".localhost")
+                || d.ends_with(".local")
+                || d.ends_with(".internal")
+                || !d.contains('.')
+            {
                 Err("No se permite acceder a hosts locales o internos.".into())
             } else {
                 Ok(())
             }
         }
-        Some(url::Host::Ipv4(ip)) if blocked_v4(ip) => Err("No se permite acceder a direcciones locales o privadas.".into()),
-        Some(url::Host::Ipv6(ip)) if blocked_v6(ip) => Err("No se permite acceder a direcciones locales o privadas.".into()),
+        Some(url::Host::Ipv4(ip)) if blocked_v4(ip) => {
+            Err("No se permite acceder a direcciones locales o privadas.".into())
+        }
+        Some(url::Host::Ipv6(ip)) if blocked_v6(ip) => {
+            Err("No se permite acceder a direcciones locales o privadas.".into())
+        }
         Some(_) => Ok(()),
     }
 }
 
 /// Resuelve el host y devuelve las direcciones, fallando si alguna es privada.
 async fn resolve_checked(url: &Url, allow_private: bool) -> Result<Vec<SocketAddr>, String> {
-    let host = url.host_str().ok_or("La URL no tiene host.")?.trim_matches(['[', ']']).to_string();
+    let host = url
+        .host_str()
+        .ok_or("La URL no tiene host.")?
+        .trim_matches(['[', ']'])
+        .to_string();
     let port = url.port_or_known_default().ok_or("Puerto desconocido.")?;
     let addrs: Vec<SocketAddr> = match host.parse::<IpAddr>() {
         Ok(ip) => vec![SocketAddr::new(ip, port)],
@@ -114,7 +127,11 @@ async fn fetch_inner(raw_url: &str, allow_private: bool) -> Result<String, Strin
             return Err("Solo se admiten URLs http:// o https://.".into());
         }
         let addrs = resolve_checked(&url, allow_private).await?;
-        let host = url.host_str().unwrap_or_default().trim_matches(['[', ']']).to_string();
+        let host = url
+            .host_str()
+            .unwrap_or_default()
+            .trim_matches(['[', ']'])
+            .to_string();
         let client = reqwest::Client::builder()
             .redirect(Policy::none())
             .timeout(TOTAL_TIMEOUT)
@@ -125,10 +142,19 @@ async fn fetch_inner(raw_url: &str, allow_private: bool) -> Result<String, Strin
             .map_err(|e| e.to_string())?;
         let resp = client
             .get(url.clone())
-            .header("accept", "text/html,text/plain,application/json;q=0.9,*/*;q=0.5")
+            .header(
+                "accept",
+                "text/html,text/plain,application/json;q=0.9,*/*;q=0.5",
+            )
             .send()
             .await
-            .map_err(|e| if e.is_timeout() { "Se agotó el tiempo de espera.".to_string() } else { "No se pudo conectar con el sitio.".to_string() })?;
+            .map_err(|e| {
+                if e.is_timeout() {
+                    "Se agotó el tiempo de espera.".to_string()
+                } else {
+                    "No se pudo conectar con el sitio.".to_string()
+                }
+            })?;
         let status = resp.status();
         if status.is_redirection() {
             let loc = resp
@@ -136,7 +162,9 @@ async fn fetch_inner(raw_url: &str, allow_private: bool) -> Result<String, Strin
                 .get("location")
                 .and_then(|v| v.to_str().ok())
                 .ok_or("Redirección sin destino.")?;
-            url = url.join(loc).map_err(|_| "Redirección a una URL no válida.".to_string())?;
+            url = url
+                .join(loc)
+                .map_err(|_| "Redirección a una URL no válida.".to_string())?;
             continue;
         }
         if !status.is_success() {
@@ -154,7 +182,10 @@ async fn fetch_inner(raw_url: &str, allow_private: bool) -> Result<String, Strin
             || ctype.contains("xml")
             || ctype.contains("javascript");
         if !textual {
-            return Err(format!("Tipo de contenido no admitido ({}).", ctype.split(';').next().unwrap_or("")));
+            return Err(format!(
+                "Tipo de contenido no admitido ({}).",
+                ctype.split(';').next().unwrap_or("")
+            ));
         }
         let mut body: Vec<u8> = Vec::new();
         let mut stream = resp.bytes_stream();
@@ -167,11 +198,12 @@ async fn fetch_inner(raw_url: &str, allow_private: bool) -> Result<String, Strin
             }
         }
         let text = String::from_utf8_lossy(&body).into_owned();
-        let readable = if ctype.contains("html") || (ctype.is_empty() && text.trim_start().starts_with('<')) {
-            html_to_text(&text)
-        } else {
-            text
-        };
+        let readable =
+            if ctype.contains("html") || (ctype.is_empty() && text.trim_start().starts_with('<')) {
+                html_to_text(&text)
+            } else {
+                text
+            };
         return Ok(truncate_chars(&readable, MAX_OUTPUT_CHARS));
     }
     Err("Demasiadas redirecciones (máximo 3).".into())
@@ -197,12 +229,23 @@ pub fn html_to_text(html: &str) -> String {
                 i = lower[i..].find("-->").map_or(html.len(), |p| i + p + 3);
                 continue;
             }
-            let Some(end) = html[i..].find('>') else { break };
+            let Some(end) = html[i..].find('>') else {
+                break;
+            };
             let tag = &lower[i + 1..i + end];
-            let name: String = tag.trim_start_matches('/').chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+            let name: String = tag
+                .trim_start_matches('/')
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric())
+                .collect();
             let closing = tag.starts_with('/');
             i += end + 1;
-            if !closing && matches!(name.as_str(), "script" | "style" | "noscript" | "head" | "svg" | "template") {
+            if !closing
+                && matches!(
+                    name.as_str(),
+                    "script" | "style" | "noscript" | "head" | "svg" | "template"
+                )
+            {
                 let close = format!("</{name}");
                 i = lower[i..].find(&close).map_or(html.len(), |p| {
                     let at = i + p;
@@ -212,7 +255,26 @@ pub fn html_to_text(html: &str) -> String {
             }
             if matches!(
                 name.as_str(),
-                "p" | "div" | "br" | "li" | "tr" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "section" | "article" | "ul" | "ol" | "table" | "pre" | "blockquote" | "header" | "footer" | "hr"
+                "p" | "div"
+                    | "br"
+                    | "li"
+                    | "tr"
+                    | "h1"
+                    | "h2"
+                    | "h3"
+                    | "h4"
+                    | "h5"
+                    | "h6"
+                    | "section"
+                    | "article"
+                    | "ul"
+                    | "ol"
+                    | "table"
+                    | "pre"
+                    | "blockquote"
+                    | "header"
+                    | "footer"
+                    | "hr"
             ) {
                 out.push('\n');
             }
@@ -326,7 +388,11 @@ mod tests {
         ] {
             assert!(check_url(&u(s)).is_err(), "{s} debería rechazarse");
         }
-        for s in ["http://8.8.8.8/", "https://1.1.1.1/", "http://[2606:4700:4700::1111]/"] {
+        for s in [
+            "http://8.8.8.8/",
+            "https://1.1.1.1/",
+            "http://[2606:4700:4700::1111]/",
+        ] {
             assert!(check_url(&u(s)).is_ok(), "{s} debería admitirse");
         }
     }
@@ -359,7 +425,10 @@ mod tests {
     }
 
     fn http(status: &str, headers: &str, body: &str) -> String {
-        format!("HTTP/1.1 {status}\r\n{headers}content-length: {}\r\nconnection: close\r\n\r\n{body}", body.len())
+        format!(
+            "HTTP/1.1 {status}\r\n{headers}content-length: {}\r\nconnection: close\r\n\r\n{body}",
+            body.len()
+        )
     }
 
     #[tokio::test]
@@ -369,9 +438,14 @@ mod tests {
         let page = "<html><head><title>x</title><style>p{}</style></head><body><h1>Hola</h1><script>alert(1)</script><p>Uno &amp; dos</p><p>Tres</p></body></html>";
         tokio::spawn(serve(
             l,
-            vec![http("302 Found", "location: /b\r\n", ""), http("200 OK", "content-type: text/html\r\n", page)],
+            vec![
+                http("302 Found", "location: /b\r\n", ""),
+                http("200 OK", "content-type: text/html\r\n", page),
+            ],
         ));
-        let t = fetch_text(&format!("http://127.0.0.1:{port}/a"), true).await.unwrap();
+        let t = fetch_text(&format!("http://127.0.0.1:{port}/a"), true)
+            .await
+            .unwrap();
         assert_eq!(t, "Hola\nUno & dos\nTres");
     }
 
@@ -381,15 +455,27 @@ mod tests {
         let port = l.local_addr().unwrap().port();
         let loopy = http("302 Found", "location: /a\r\n", "");
         tokio::spawn(serve(l, vec![loopy.clone(); 4]));
-        let e = fetch_text(&format!("http://127.0.0.1:{port}/a"), true).await.unwrap_err();
+        let e = fetch_text(&format!("http://127.0.0.1:{port}/a"), true)
+            .await
+            .unwrap_err();
         assert!(e.contains("redirecciones"), "{e}");
 
         let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = l.local_addr().unwrap().port();
-        tokio::spawn(serve(l, vec![http("200 OK", "content-type: image/png\r\n", "xx"), http("404 Not Found", "", "no")]));
-        let e = fetch_text(&format!("http://127.0.0.1:{port}/"), true).await.unwrap_err();
+        tokio::spawn(serve(
+            l,
+            vec![
+                http("200 OK", "content-type: image/png\r\n", "xx"),
+                http("404 Not Found", "", "no"),
+            ],
+        ));
+        let e = fetch_text(&format!("http://127.0.0.1:{port}/"), true)
+            .await
+            .unwrap_err();
         assert!(e.contains("no admitido"), "{e}");
-        let e = fetch_text(&format!("http://127.0.0.1:{port}/"), true).await.unwrap_err();
+        let e = fetch_text(&format!("http://127.0.0.1:{port}/"), true)
+            .await
+            .unwrap_err();
         assert!(e.contains("404"), "{e}");
     }
 
@@ -408,14 +494,21 @@ mod tests {
         let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = l.local_addr().unwrap().port();
         let big = "a".repeat(30_000);
-        tokio::spawn(serve(l, vec![http("200 OK", "content-type: text/plain\r\n", &big)]));
-        let t = fetch_text(&format!("http://127.0.0.1:{port}/"), true).await.unwrap();
+        tokio::spawn(serve(
+            l,
+            vec![http("200 OK", "content-type: text/plain\r\n", &big)],
+        ));
+        let t = fetch_text(&format!("http://127.0.0.1:{port}/"), true)
+            .await
+            .unwrap();
         assert!(t.chars().count() < 20_100 && t.ends_with("[…contenido truncado]"));
     }
 
     #[test]
     fn html_stripping() {
-        let t = html_to_text("<!-- c --><div>a&nbsp;b &lt;c&gt; &#65;&#x42;</div><ul><li>x</li><li>y</li></ul><NOSCRIPT>no</NOSCRIPT>fin");
+        let t = html_to_text(
+            "<!-- c --><div>a&nbsp;b &lt;c&gt; &#65;&#x42;</div><ul><li>x</li><li>y</li></ul><NOSCRIPT>no</NOSCRIPT>fin",
+        );
         assert_eq!(t, "a b <c> AB\nx\ny\nfin");
     }
 }

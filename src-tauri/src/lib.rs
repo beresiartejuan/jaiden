@@ -1,12 +1,11 @@
-
 mod ai;
 mod config;
 mod expr;
 mod files;
+mod integrate;
 mod memory;
 mod pdf;
 mod pdf_background;
-mod integrate;
 mod plot;
 mod preview;
 mod recovery;

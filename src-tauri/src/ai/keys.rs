@@ -25,7 +25,9 @@ pub fn env_key() -> Option<String> {
 }
 
 fn pick_env(raw: Option<&str>) -> Option<String> {
-    raw.map(str::trim).filter(|k| !k.is_empty()).map(str::to_string)
+    raw.map(str::trim)
+        .filter(|k| !k.is_empty())
+        .map(str::to_string)
 }
 
 type KeyMap = BTreeMap<String, String>;
@@ -34,11 +36,16 @@ type KeyMap = BTreeMap<String, String>;
 /// (conserva sus permisos) para no perder claves al reescribir.
 fn file_read(dir: &Path) -> KeyMap {
     let path = dir.join(FILE_NAME);
-    let Ok(text) = std::fs::read_to_string(&path) else { return KeyMap::new() };
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return KeyMap::new();
+    };
     match serde_json::from_str::<KeyMap>(&text) {
         Ok(m) => m,
         Err(_) => {
-            let _ = std::fs::rename(&path, dir.join(format!("{FILE_NAME}.corrupt-{}", crate::files::unix_secs())));
+            let _ = std::fs::rename(
+                &path,
+                dir.join(format!("{FILE_NAME}.corrupt-{}", crate::files::unix_secs())),
+            );
             crate::config::push_warning(
                 "El archivo de claves (keys.json) estaba dañado; se apartó y tendrás que volver a introducir las claves.".into(),
             );
@@ -48,7 +55,8 @@ fn file_read(dir: &Path) -> KeyMap {
 }
 
 fn file_write(dir: &Path, map: &KeyMap) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("No se pudo crear '{}': {e}", dir.display()))?;
+    std::fs::create_dir_all(dir)
+        .map_err(|e| format!("No se pudo crear '{}': {e}", dir.display()))?;
     let json = serde_json::to_string_pretty(map).map_err(|e| e.to_string())?;
     crate::files::write_private(&dir.join(FILE_NAME).to_string_lossy(), json.as_bytes())
 }
@@ -93,12 +101,18 @@ impl KeyStore {
     /// Sin llavero real (tests).
     #[cfg(test)]
     pub fn memory_only() -> Self {
-        Self { force_memory: true, ..Self::default() }
+        Self {
+            force_memory: true,
+            ..Self::default()
+        }
     }
 
     /// Indica dónde está `keys.json` y si el usuario activó el archivo local.
     pub fn configure(&self, dir: PathBuf, file_enabled: bool) {
-        *self.file.lock().unwrap() = FileCfg { dir: Some(dir), enabled: file_enabled };
+        *self.file.lock().unwrap() = FileCfg {
+            dir: Some(dir),
+            enabled: file_enabled,
+        };
     }
 
     fn file_dir(&self) -> Option<PathBuf> {
@@ -127,7 +141,13 @@ impl KeyStore {
     /// Activa o desactiva el archivo local, moviendo las claves de un almacén al otro.
     /// (El llamador persiste la preferencia en `config.json`.)
     pub fn set_file_mode(&self, enabled: bool) -> Result<(), String> {
-        let dir = self.file.lock().unwrap().dir.clone().ok_or("Directorio de configuración no disponible.")?;
+        let dir = self
+            .file
+            .lock()
+            .unwrap()
+            .dir
+            .clone()
+            .ok_or("Directorio de configuración no disponible.")?;
         if enabled {
             let mut map = file_read(&dir);
             for (id, k) in self.mem.lock().unwrap().iter() {
@@ -159,12 +179,16 @@ impl KeyStore {
         if self.force_memory || !keyring_available() {
             return None;
         }
-        keyring::Entry::new(SERVICE, &user(id)).ok()?.get_password().ok()
+        keyring::Entry::new(SERVICE, &user(id))
+            .ok()?
+            .get_password()
+            .ok()
     }
 
     /// Clave guardada o, para el perfil activo sin clave propia, `JAIDEN_AI_KEY`.
     pub fn resolve(&self, id: &str, is_active: bool) -> Option<String> {
-        self.get(id).or_else(|| if is_active { env_key() } else { None })
+        self.get(id)
+            .or_else(|| if is_active { env_key() } else { None })
     }
 
     pub fn has(&self, id: &str) -> bool {
@@ -193,7 +217,10 @@ impl KeyStore {
             }
             self.fallback.store(true, Ordering::Relaxed);
         }
-        self.mem.lock().unwrap().insert(id.to_string(), key.to_string());
+        self.mem
+            .lock()
+            .unwrap()
+            .insert(id.to_string(), key.to_string());
         Ok(())
     }
 
@@ -228,7 +255,10 @@ mod tests {
 
     #[test]
     fn redaction() {
-        assert_eq!(redact("bad key sk-abc123 here sk-abc123", Some("sk-abc123")), "bad key *** here ***");
+        assert_eq!(
+            redact("bad key sk-abc123 here sk-abc123", Some("sk-abc123")),
+            "bad key *** here ***"
+        );
         assert_eq!(redact("nada", None), "nada");
         assert_eq!(redact("nada", Some("")), "nada");
     }
@@ -283,7 +313,14 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            assert_eq!(std::fs::metadata(d.join(FILE_NAME)).unwrap().permissions().mode() & 0o777, 0o600);
+            assert_eq!(
+                std::fs::metadata(d.join(FILE_NAME))
+                    .unwrap()
+                    .permissions()
+                    .mode()
+                    & 0o777,
+                0o600
+            );
         }
         // Una instancia nueva (otro arranque) la ve.
         let s2 = KeyStore::memory_only();
@@ -301,13 +338,20 @@ mod tests {
 
     #[test]
     fn corrupt_key_file_is_set_aside_not_overwritten() {
-        let _l = crate::config::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _l = crate::config::TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let d = tmpdir("corrupt");
         std::fs::write(d.join(FILE_NAME), "roto{").unwrap();
         let s = KeyStore::memory_only();
         s.configure(d.clone(), true);
         assert!(!s.has("a"));
-        assert!(std::fs::read_dir(&d).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().starts_with("keys.json.corrupt-")));
+        assert!(std::fs::read_dir(&d).unwrap().any(|e| {
+            e.unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with("keys.json.corrupt-")
+        }));
         s.set("a", Some("k")).unwrap();
         assert_eq!(s.get("a").as_deref(), Some("k"));
         crate::config::take_warnings();

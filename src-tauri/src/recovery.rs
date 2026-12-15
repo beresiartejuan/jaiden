@@ -34,7 +34,10 @@ pub struct Entry {
 
 /// Los ids de sesión se usan como nombre de archivo: solo `[A-Za-z0-9_-]`, 1..=64.
 pub fn valid_session_id(id: &str) -> bool {
-    (1..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    (1..=64).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 fn file_for(dir: &Path, id: &str) -> Result<PathBuf, String> {
@@ -47,7 +50,8 @@ fn file_for(dir: &Path, id: &str) -> Result<PathBuf, String> {
 /// Escribe (o reemplaza) la instantánea de una sesión. Crea la carpeta si falta.
 pub fn write(dir: &Path, e: &Entry) -> Result<(), String> {
     let file = file_for(dir, &e.session_id)?;
-    fs::create_dir_all(dir).map_err(|err| format!("No se pudo crear la carpeta de recuperación: {err}"))?;
+    fs::create_dir_all(dir)
+        .map_err(|err| format!("No se pudo crear la carpeta de recuperación: {err}"))?;
     let json = serde_json::to_string(e).map_err(|err| err.to_string())?;
     crate::files::write_bytes(&file.to_string_lossy(), &crate::files::gzip(&json)?)
 }
@@ -76,8 +80,15 @@ fn read_entry(file: &Path) -> Option<Entry> {
 /// Ignora (y borra) las dañadas, las de más de [`MAX_AGE_SECS`] y las que sobran del tope
 /// [`MAX_FILES`]. Ignora también la sesión `current` y las de procesos que siguen vivos
 /// (`is_alive(pid)`), que pertenecen a otra ventana o instancia en uso.
-pub fn list(dir: &Path, current: Option<&str>, now_secs: u64, is_alive: impl Fn(u32) -> bool) -> Vec<Entry> {
-    let Ok(rd) = fs::read_dir(dir) else { return Vec::new() };
+pub fn list(
+    dir: &Path,
+    current: Option<&str>,
+    now_secs: u64,
+    is_alive: impl Fn(u32) -> bool,
+) -> Vec<Entry> {
+    let Ok(rd) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
     let mut good: Vec<(Entry, PathBuf)> = Vec::new();
     for ent in rd.flatten() {
         let p = ent.path();
@@ -91,7 +102,11 @@ pub fn list(dir: &Path, current: Option<&str>, now_secs: u64, is_alive: impl Fn(
             }
         }
     }
-    good.sort_by(|a, b| b.0.saved_at.cmp(&a.0.saved_at).then_with(|| a.0.session_id.cmp(&b.0.session_id)));
+    good.sort_by(|a, b| {
+        b.0.saved_at
+            .cmp(&a.0.saved_at)
+            .then_with(|| a.0.session_id.cmp(&b.0.session_id))
+    });
     for (_, p) in good.iter().skip(MAX_FILES) {
         let _ = fs::remove_file(p);
     }
@@ -131,7 +146,11 @@ pub fn pid_alive(pid: u32) -> bool {
 
 fn recovery_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     use tauri::Manager;
-    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("recovery"))
+    Ok(app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("recovery"))
 }
 
 #[tauri::command]
@@ -142,7 +161,14 @@ pub async fn recovery_write(
     title: String,
     sheet: String,
 ) -> Result<(), String> {
-    let e = Entry { session_id, pid: std::process::id(), path, title, saved_at: crate::files::unix_secs(), sheet };
+    let e = Entry {
+        session_id,
+        pid: std::process::id(),
+        path,
+        title,
+        saved_at: crate::files::unix_secs(),
+        sheet,
+    };
     write(&recovery_dir(&app)?, &e)
 }
 
@@ -153,8 +179,16 @@ pub async fn recovery_delete(app: tauri::AppHandle, session_id: String) -> Resul
 
 /// Instantáneas de sesiones caídas (no la actual, no las de procesos vivos).
 #[tauri::command]
-pub async fn recovery_list(app: tauri::AppHandle, session_id: Option<String>) -> Result<Vec<Entry>, String> {
-    Ok(list(&recovery_dir(&app)?, session_id.as_deref(), crate::files::unix_secs(), pid_alive))
+pub async fn recovery_list(
+    app: tauri::AppHandle,
+    session_id: Option<String>,
+) -> Result<Vec<Entry>, String> {
+    Ok(list(
+        &recovery_dir(&app)?,
+        session_id.as_deref(),
+        crate::files::unix_secs(),
+        pid_alive,
+    ))
 }
 
 #[cfg(test)]
@@ -191,7 +225,10 @@ mod tests {
         assert_eq!(&fs::read(d.join("aaa.jaiden")).unwrap()[..2], &[0x1f, 0x8b]);
         assert_eq!(list(&d, None, NOW, DEAD), vec![e.clone()]);
         // Reescribir reemplaza.
-        let e2 = Entry { title: "otro".into(), ..e };
+        let e2 = Entry {
+            title: "otro".into(),
+            ..e
+        };
         write(&d, &e2).unwrap();
         assert_eq!(list(&d, None, NOW, DEAD), vec![e2]);
         delete(&d, "aaa").unwrap();
@@ -209,9 +246,19 @@ mod tests {
     fn skips_current_session_and_live_processes() {
         let d = tmpdir("live");
         write(&d, &entry("mine", NOW - 5)).unwrap();
-        write(&d, &Entry { pid: 4242, ..entry("other-window", NOW - 4) }).unwrap();
+        write(
+            &d,
+            &Entry {
+                pid: 4242,
+                ..entry("other-window", NOW - 4)
+            },
+        )
+        .unwrap();
         write(&d, &entry("crashed", NOW - 3)).unwrap();
-        let ids: Vec<_> = list(&d, Some("mine"), NOW, |p| p == 4242).into_iter().map(|e| e.session_id).collect();
+        let ids: Vec<_> = list(&d, Some("mine"), NOW, |p| p == 4242)
+            .into_iter()
+            .map(|e| e.session_id)
+            .collect();
         assert_eq!(ids, vec!["crashed"]);
         // Las vivas no se borran del disco.
         assert!(d.join("other-window.jaiden").exists() && d.join("mine.jaiden").exists());
@@ -224,14 +271,24 @@ mod tests {
         write(&d, &entry("fresh", NOW - 10)).unwrap();
         write(&d, &entry("old", NOW - MAX_AGE_SECS - 1)).unwrap();
         fs::write(d.join("garbage.jaiden"), b"no es gzip").unwrap();
-        fs::write(d.join("truncated.jaiden"), crate::files::gzip("{\"sessionId\":\"truncated\"").unwrap()).unwrap();
+        fs::write(
+            d.join("truncated.jaiden"),
+            crate::files::gzip("{\"sessionId\":\"truncated\"").unwrap(),
+        )
+        .unwrap();
         // Id interno distinto del nombre de archivo.
         fs::copy(d.join("fresh.jaiden"), d.join("renamed.jaiden")).unwrap();
         fs::write(d.join("nota.txt"), b"ajeno").unwrap();
-        let ids: Vec<_> = list(&d, None, NOW, DEAD).into_iter().map(|e| e.session_id).collect();
+        let ids: Vec<_> = list(&d, None, NOW, DEAD)
+            .into_iter()
+            .map(|e| e.session_id)
+            .collect();
         assert_eq!(ids, vec!["fresh"]);
         for gone in ["old", "garbage", "truncated", "renamed"] {
-            assert!(!d.join(format!("{gone}.jaiden")).exists(), "{gone} debía borrarse");
+            assert!(
+                !d.join(format!("{gone}.jaiden")).exists(),
+                "{gone} debía borrarse"
+            );
         }
         assert!(d.join("nota.txt").exists());
         fs::remove_dir_all(&d).unwrap();

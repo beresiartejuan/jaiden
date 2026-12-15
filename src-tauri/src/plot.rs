@@ -47,7 +47,11 @@ fn robust_span(ys: impl Iterator<Item = f64>) -> f64 {
     } else {
         // Casi constante o muy concentrada: usar el rango completo, o 1 como último recurso.
         let full = v[v.len() - 1] - v[0];
-        if full > 0.0 && full.is_finite() { full } else { 1.0 }
+        if full > 0.0 && full.is_finite() {
+            full
+        } else {
+            1.0
+        }
     }
 }
 
@@ -78,8 +82,16 @@ pub fn sample(
     let width = x_max - x_min;
     let mut pts: Vec<Pt> = (0..samples)
         .map(|i| {
-            let x = if i == samples - 1 { x_max } else { x_min + width * (i as f64 / (samples - 1) as f64) };
-            Pt { x, y: f(x), depth: 0 }
+            let x = if i == samples - 1 {
+                x_max
+            } else {
+                x_min + width * (i as f64 / (samples - 1) as f64)
+            };
+            Pt {
+                x,
+                y: f(x),
+                depth: 0,
+            }
         })
         .collect();
 
@@ -151,7 +163,11 @@ pub fn sample(
                 p.depth += 1;
                 out.push(p);
                 let mx = 0.5 * (p.x + q.x);
-                out.push(Pt { x: mx, y: f(mx), depth: p.depth });
+                out.push(Pt {
+                    x: mx,
+                    y: f(mx),
+                    depth: p.depth,
+                });
                 ci += 1;
             } else {
                 out.push(p);
@@ -233,7 +249,9 @@ mod tests {
         sample(e, "x", a, b, n, &HashMap::new()).unwrap()
     }
     fn breaks_near(r: &SampleResult, x0: f64, tol: f64) -> bool {
-        r.xs.iter().zip(&r.ys).any(|(x, y)| y.is_none() && (x - x0).abs() < tol)
+        r.xs.iter()
+            .zip(&r.ys)
+            .any(|(x, y)| y.is_none() && (x - x0).abs() < tol)
     }
 
     #[test]
@@ -250,7 +268,11 @@ mod tests {
     #[test]
     fn tan_breaks_at_half_pi() {
         let r = run("tan(x)", 0.0, 3.0, 200);
-        assert!(breaks_near(&r, PI / 2.0, 0.02), "{:?}", r.ys.iter().filter(|y| y.is_none()).count());
+        assert!(
+            breaks_near(&r, PI / 2.0, 0.02),
+            "{:?}",
+            r.ys.iter().filter(|y| y.is_none()).count()
+        );
         // Solo un corte.
         assert_eq!(r.ys.iter().filter(|y| y.is_none()).count(), 1);
     }
@@ -332,7 +354,11 @@ mod tests {
         assert!(sample("x", "x", 2.0, 1.0, 10, &v).is_err());
         assert!(sample("x", "x", f64::NAN, 1.0, 10, &v).is_err());
         assert!(sample("x", "x", 0.0, f64::INFINITY, 10, &v).is_err());
-        assert!(sample("y", "x", 0.0, 1.0, 10, &v).unwrap_err().contains("Símbolo desconocido"));
+        assert!(
+            sample("y", "x", 0.0, 1.0, 10, &v)
+                .unwrap_err()
+                .contains("Símbolo desconocido")
+        );
         assert!(sample("x", "x", 0.0, 1.0, 2, &v).is_ok());
     }
 
@@ -375,7 +401,10 @@ mod tests {
         for _ in 0..200 {
             n += run("sin(20*x)*tan(x)+1/x", -10.0, 10.0, 2000).xs.len();
         }
-        eprintln!("plot: 200 x 2000 muestras -> {:?} ({n} puntos)", t.elapsed());
+        eprintln!(
+            "plot: 200 x 2000 muestras -> {:?} ({n} puntos)",
+            t.elapsed()
+        );
     }
 
     #[test]

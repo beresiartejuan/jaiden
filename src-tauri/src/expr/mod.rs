@@ -56,7 +56,10 @@ impl Evaluator<'_> {
 
 impl Compiled {
     pub fn evaluator(&self) -> Evaluator<'_> {
-        Evaluator { prog: self, stack: vec![0.0; self.max_stack] }
+        Evaluator {
+            prog: self,
+            stack: vec![0.0; self.max_stack],
+        }
     }
 
     /// Evalúa con una pila provista por el llamador (se redimensiona si hace falta).
@@ -202,7 +205,11 @@ fn link(ast: &Ast, ctx: &Ctx) -> Result<Node, String> {
             }
         }
         Ast::Call(name, args, pos) => {
-            let looked = if name == "round" && args.len() == 2 { funcs::lookup("round2") } else { funcs::lookup(name) };
+            let looked = if name == "round" && args.len() == 2 {
+                funcs::lookup("round2")
+            } else {
+                funcs::lookup(name)
+            };
             let Some(f) = looked else {
                 return Err(format!("Función desconocida '{name}' en la posición {pos}"));
             };
@@ -307,11 +314,21 @@ pub fn compile(src: &str, var: &str, vars: &HashMap<String, f64>) -> Result<Comp
 }
 
 /// Como [`compile`], con una segunda variable muestreada (se evalúa con [`Compiled::eval2`]).
-pub fn compile2(src: &str, var: &str, var2: &str, vars: &HashMap<String, f64>) -> Result<Compiled, String> {
+pub fn compile2(
+    src: &str,
+    var: &str,
+    var2: &str,
+    vars: &HashMap<String, f64>,
+) -> Result<Compiled, String> {
     compile_with(src, var, Some(var2), vars)
 }
 
-fn compile_with(src: &str, var: &str, var2: Option<&str>, vars: &HashMap<String, f64>) -> Result<Compiled, String> {
+fn compile_with(
+    src: &str,
+    var: &str,
+    var2: Option<&str>,
+    vars: &HashMap<String, f64>,
+) -> Result<Compiled, String> {
     let ast = parser::parse(src)?;
     let node = link(&ast, &Ctx { var, var2, vars })?;
     let mut ops = Vec::new();
@@ -325,10 +342,16 @@ mod tests {
     use super::*;
 
     fn ev(src: &str) -> f64 {
-        compile(src, "x", &HashMap::new()).unwrap().evaluator().eval(0.0)
+        compile(src, "x", &HashMap::new())
+            .unwrap()
+            .evaluator()
+            .eval(0.0)
     }
     fn evx(src: &str, x: f64) -> f64 {
-        compile(src, "x", &HashMap::new()).unwrap().evaluator().eval(x)
+        compile(src, "x", &HashMap::new())
+            .unwrap()
+            .evaluator()
+            .eval(x)
     }
     fn err(src: &str) -> String {
         compile(src, "x", &HashMap::new()).unwrap_err()
@@ -457,7 +480,10 @@ mod tests {
         close(evx("x^-1*abs(x)", -2.0), -1.0);
         close(evx("(-1+x)^-1", 3.0), 0.5);
         close(evx("(1+x^2)^(1/2)", 2.0), 5f64.sqrt());
-        close(evx("2*x*sin(x)+x^2*cos(x)", 1.0), 2.0 * 1f64.sin() + 1f64.cos());
+        close(
+            evx("2*x*sin(x)+x^2*cos(x)", 1.0),
+            2.0 * 1f64.sin() + 1f64.cos(),
+        );
         close(evx("e^x*(-1+x)", 1.0), 0.0);
         close(evx("e^(-x^2)", 1.0), (-1f64).exp());
         close(evx("e^-x", 1.0), (-1f64).exp());
@@ -529,7 +555,12 @@ mod tests {
 
     #[test]
     fn eval_speed_smoke() {
-        let c = compile("sin(x)^2*e^(-x/10)+sqrt(x^2+1)/(1+x^2)", "x", &HashMap::new()).unwrap();
+        let c = compile(
+            "sin(x)^2*e^(-x/10)+sqrt(x^2+1)/(1+x^2)",
+            "x",
+            &HashMap::new(),
+        )
+        .unwrap();
         let mut ev = c.evaluator();
         let t = std::time::Instant::now();
         let mut acc = 0.0;

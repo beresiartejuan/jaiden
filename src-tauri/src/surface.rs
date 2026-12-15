@@ -173,7 +173,10 @@ mod tests {
             h ^= z.map_or(u64::MAX, f64::to_bits);
             h = h.wrapping_mul(0x0000_0100_0000_01b3);
         }
-        eprintln!("surface digest {h} nones {}", r.zs.iter().filter(|z| z.is_none()).count());
+        eprintln!(
+            "surface digest {h} nones {}",
+            r.zs.iter().filter(|z| z.is_none()).count()
+        );
         assert_eq!(h, EXPECTED_SURFACE_DIGEST);
     }
 

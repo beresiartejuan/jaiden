@@ -97,7 +97,12 @@ pub struct StoredConfig {
     pub permissions: Permissions,
 }
 
-const RESERVED_HEADERS: [&str; 4] = ["authorization", "x-api-key", "content-type", "anthropic-version"];
+const RESERVED_HEADERS: [&str; 4] = [
+    "authorization",
+    "x-api-key",
+    "content-type",
+    "anthropic-version",
+];
 
 /// Id aleatorio corto en hexadecimal (no criptográfico; solo identifica perfiles/peticiones).
 pub fn random_id() -> String {
@@ -112,7 +117,11 @@ pub fn random_id() -> String {
 }
 
 pub fn join_url(base: &str, path: &str) -> String {
-    format!("{}/{}", base.trim_end_matches('/'), path.trim_start_matches('/'))
+    format!(
+        "{}/{}",
+        base.trim_end_matches('/'),
+        path.trim_start_matches('/')
+    )
 }
 
 fn is_local_host(url: &Url) -> bool {
@@ -131,7 +140,9 @@ fn validate_header_name(name: &str) -> Result<(), String> {
     let hn = HeaderName::from_bytes(name.as_bytes())
         .map_err(|_| format!("Nombre de cabecera inválido: '{name}'."))?;
     if RESERVED_HEADERS.contains(&hn.as_str()) {
-        return Err(format!("La cabecera '{name}' está reservada y no se puede definir como extra."));
+        return Err(format!(
+            "La cabecera '{name}' está reservada y no se puede definir como extra."
+        ));
     }
     Ok(())
 }
@@ -285,11 +296,24 @@ mod tests {
     #[test]
     fn url_rules() {
         let mut p = sample();
-        for ok in ["http://localhost:11434/v1", "http://127.0.0.1:8080", "http://[::1]:1234/v1", "http://mi-pc.local/v1", "https://api.example.com"] {
+        for ok in [
+            "http://localhost:11434/v1",
+            "http://127.0.0.1:8080",
+            "http://[::1]:1234/v1",
+            "http://mi-pc.local/v1",
+            "https://api.example.com",
+        ] {
             p.base_url = ok.into();
             assert!(validate_profile(&p).is_ok(), "{ok}");
         }
-        for bad in ["http://example.com/v1", "http://10.0.0.5", "ftp://x.com", "no es url", "", "file:///etc"] {
+        for bad in [
+            "http://example.com/v1",
+            "http://10.0.0.5",
+            "ftp://x.com",
+            "no es url",
+            "",
+            "file:///etc",
+        ] {
             p.base_url = bad.into();
             assert!(validate_profile(&p).is_err(), "{bad}");
         }
@@ -300,10 +324,20 @@ mod tests {
     #[test]
     fn header_names() {
         let mut p = sample();
-        p.extra_headers.insert("HTTP-Referer".into(), "https://jaiden.app".into());
-        p.extra_headers.insert("X-OpenRouter-Title".into(), "Jaiden".into());
+        p.extra_headers
+            .insert("HTTP-Referer".into(), "https://jaiden.app".into());
+        p.extra_headers
+            .insert("X-OpenRouter-Title".into(), "Jaiden".into());
         assert!(validate_profile(&p).is_ok());
-        for bad in ["Authorization", "x-api-key", "Content-Type", "Anthropic-Version", "mala cabecera", "", "a:b"] {
+        for bad in [
+            "Authorization",
+            "x-api-key",
+            "Content-Type",
+            "Anthropic-Version",
+            "mala cabecera",
+            "",
+            "a:b",
+        ] {
             let mut p = sample();
             p.extra_headers.insert(bad.into(), "v".into());
             assert!(validate_profile(&p).is_err(), "{bad}");
@@ -337,7 +371,9 @@ mod tests {
 
     #[test]
     fn corrupt_ai_json_recovers_from_backup_or_defaults() {
-        let _l = crate::config::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _l = crate::config::TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let dir = std::env::temp_dir().join(format!("jaiden-ai-corrupt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut cfg = StoredConfig::default();
@@ -351,13 +387,26 @@ mod tests {
         let got = read_config(&dir);
         assert_eq!(got.profiles.len(), 1);
         assert_eq!(got.profiles[0].model, "x/y:free");
-        assert!(crate::config::take_warnings().iter().any(|w| w.contains("ai.json") && w.contains("restauró")));
-        assert!(std::fs::read_dir(&dir).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().starts_with("ai.json.corrupt-")));
+        assert!(
+            crate::config::take_warnings()
+                .iter()
+                .any(|w| w.contains("ai.json") && w.contains("restauró"))
+        );
+        assert!(std::fs::read_dir(&dir).unwrap().any(|e| {
+            e.unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with("ai.json.corrupt-")
+        }));
         // Sin copia buena → valores por defecto.
         let _ = std::fs::remove_file(dir.join("ai.json.bak"));
         std::fs::write(path_in(&dir), "nada").unwrap();
         assert!(read_config(&dir).profiles.is_empty());
-        assert!(crate::config::take_warnings().iter().any(|w| w.contains("por defecto")));
+        assert!(
+            crate::config::take_warnings()
+                .iter()
+                .any(|w| w.contains("por defecto"))
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -365,8 +414,14 @@ mod tests {
     fn serde_names_and_join() {
         let j = serde_json::to_string(&AuthStyle::XApiKey).unwrap();
         assert_eq!(j, "\"x-api-key\"");
-        assert_eq!(join_url("https://a.b/api/v1/", "/chat/completions"), "https://a.b/api/v1/chat/completions");
-        assert_eq!(join_url("https://a.b/api", "v1/messages"), "https://a.b/api/v1/messages");
+        assert_eq!(
+            join_url("https://a.b/api/v1/", "/chat/completions"),
+            "https://a.b/api/v1/chat/completions"
+        );
+        assert_eq!(
+            join_url("https://a.b/api", "v1/messages"),
+            "https://a.b/api/v1/messages"
+        );
     }
 
     #[test]
