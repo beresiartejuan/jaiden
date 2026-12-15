@@ -13,6 +13,10 @@
   const HEIGHT = 330;
   /** Vertical drag distance (px) that switches a plot from automatic to manual y. */
   const Y_DRAG_THRESHOLD = 3;
+  /** Resampling budget: samples per device-pixel column of the plot (over the 1.5× window requested). */
+  const SAMPLES_PER_COLUMN = 12;
+  /** Backend limit for one sampling request. */
+  const MAX_SAMPLES = 100_000;
 
   type Data = PlotData;
 
@@ -30,6 +34,13 @@
   let drag: { px: number; py: number; a: number; b: number; ya: number; yb: number } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let ver = 0;
+  /** A resample is in flight / another one was requested meanwhile (only the latest view matters). */
+  let inflight = false;
+  let again = false;
+  let loading = $state(false);
+  /** Some series oscillates beyond screen resolution (drawn as its envelope). */
+  let oscillates = $state(false);
+  let frame = 0;
   let mounted = false;
   let tr: PlotTransform = { x0: 0, x1: 1, y0: 0, y1: 1, pw: 1, ph: 1, padL: 54, padT: 14 };
 
@@ -52,7 +63,16 @@
   let visible = true;
   let dirty = false;
 
+  /** Coalesces redraws to one per animation frame (wheel and pointer events can come much faster). */
   function draw() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      drawNow();
+    });
+  }
+
+  function drawNow() {
     if (!canvas || w < 20) return;
     if (!visible) {
       dirty = true;
@@ -72,6 +92,7 @@
       { x0, x1, data, yAuto, yMin, yMax },
       { width: w, height: HEIGHT, dpr, theme: cssTheme(canvas), hover: drag ? null : hover },
     );
+    oscillates = !!tr.oscillates;
   }
 
   function scheduleResample() {
@@ -79,24 +100,49 @@
     timer = setTimeout(resample, 80);
   }
 
+  /**
+   * Samples the current view again (with a margin for panning). At most one request per plot is
+   * in flight: views requested meanwhile collapse into a single follow-up for the latest one.
+   * The old curve stays on screen until the new data arrives.
+   */
   async function resample() {
+    if (inflight) {
+      again = true;
+      return;
+    }
+    inflight = true;
+    loading = true;
     const my = ++ver;
     const it = item;
     const span = x1 - x0;
     const a = x0 - span * 0.25;
     const b = x1 + span * 0.25;
-    const n = Math.max(200, Math.round((it.series[0]?.xs.length ?? 1000) * 1.5));
+    // Bounded by the pixels on screen, not only by the original sampling (whose refined
+    // output can be several times the requested count).
+    const cols = Math.max(1, Math.round(tr.pw * (window.devicePixelRatio || 1)));
+    const want = Math.round((it.series[0]?.xs.length ?? 1000) * 1.5);
+    const n = Math.min(MAX_SAMPLES, Math.max(200, Math.min(want, SAMPLES_PER_COLUMN * cols)));
     try {
       const res = await Promise.all(
         it.series.map((s) =>
           sampleFunction({ expr: s.expr, var: it.variable, xMin: a, xMax: b, samples: n, vars: { ...it.vars } }),
         ),
       );
-      if (my !== ver) return;
-      data = res;
-      draw();
+      if (my === ver) {
+        data = res;
+        draw();
+      }
     } catch {
       /* se mantienen los datos anteriores */
+    } finally {
+      inflight = false;
+      if (again && mounted) {
+        again = false;
+        void resample();
+      } else {
+        again = false;
+        loading = false;
+      }
     }
   }
 
@@ -127,8 +173,9 @@
       scheduleResample();
     }
     if (zoomY) {
-      // Start from the range currently shown, so the anchor stays under the cursor.
-      [yMin, yMax] = zoomRange(tr.y0, tr.y1, fy, f);
+      // Start from the range currently shown, so the anchor stays under the cursor (several
+      // wheel events can arrive before the next frame redraws and updates `tr`).
+      [yMin, yMax] = yAuto ? zoomRange(tr.y0, tr.y1, fy, f) : zoomRange(yMin, yMax, fy, f);
       yAuto = false;
     }
     draw();
@@ -206,7 +253,7 @@
         roFrame = 0;
         if (pendingW === w) return;
         w = pendingW;
-        draw();
+        drawNow();
       });
     });
     ro.observe(wrap);
@@ -227,6 +274,8 @@
       getView: () => ({ x0, x1, data, yAuto, yMin, yMax }),
     });
     return () => {
+      mounted = false;
+      if (frame) cancelAnimationFrame(frame);
       unreg();
       ro.disconnect();
       io.disconnect();
@@ -263,6 +312,12 @@
     </div>
   </div>
   <div class="cv" bind:this={wrap}>
+    {#if oscillates || loading}
+      <div class="status no-print" class:delayed={!oscillates}>
+        {#if loading}<span class="spinner delayed" role="status" aria-label="Calculando"></span>{/if}
+        {#if oscillates}<span>Oscila más rápido de lo que se puede dibujar: se muestra la envolvente</span>{/if}
+      </div>
+    {/if}
     <canvas
       bind:this={canvas}
       data-plot-key={key}
@@ -290,6 +345,8 @@
   .tools button:hover { background: var(--surface-3); color: var(--fg); }
   .tools button.yauto { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1; margin-right: 4px; }
   .tools button.yauto.on { color: var(--accent-strong); background: var(--accent-soft); }
-  .cv { width: 100%; }
+  .cv { width: 100%; position: relative; }
+  .status { position: absolute; top: 18px; right: 24px; display: flex; align-items: center; gap: 7px; max-width: calc(100% - 90px); padding: 2px 8px; border-radius: 7px; background: color-mix(in srgb, var(--surface-2) 85%, transparent); font-size: 11.5px; color: var(--muted); pointer-events: none; }
+  .status .spinner { color: var(--accent); flex: none; }
   canvas { display: block; width: 100%; cursor: crosshair; touch-action: none; }
 </style>
