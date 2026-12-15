@@ -97,7 +97,7 @@ Si el proveedor responde que el modelo no admite herramientas, Jaiden repite esa
 
 ## Abrir el panel
 
-- Pulsa el botón **Asistente** (el icono de destello) de la barra superior. Mientras el panel está abierto, el botón aparece pulsado.
+- Pulsa **Asistente** (el icono de destello) en la barra superior. Mientras el panel está abierto, el botón aparece pulsado.
 - O usa el atajo <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> (en macOS, <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>). El mismo atajo lo cierra. No funciona mientras hay un diálogo abierto o una operación en curso.
 
 El panel se puede cerrar con su botón <kbd>×</kbd>. Para cambiar su ancho, arrastra su borde izquierdo (entre 300 y 700 píxeles); Jaiden recuerda el ancho. En ventanas estrechas (menos de 900 píxeles) el panel cubre la hoja en lugar de empujarla.

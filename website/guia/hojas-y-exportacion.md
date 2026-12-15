@@ -1,6 +1,23 @@
 # Hojas y exportación
 
-Una **hoja** es el documento completo: título, celdas y algunos ajustes. Se guarda como un archivo `.jaiden`.
+Una **hoja** es el documento completo: título, celdas y algunos ajustes. Se guarda como un archivo `.jaiden`. En esta página verás cómo abrir, guardar y exportar hojas, y qué hace cada control de la barra superior.
+
+## La barra superior {#barra-superior}
+
+De izquierda a derecha:
+
+| Control | Qué hace |
+| --- | --- |
+| **Inicio** (icono de casa) | Abre la [pantalla de inicio](/guia/inicio). |
+| **Título** y punto | El título de la hoja se edita ahí mismo; el punto indica **cambios sin guardar**. |
+| **Archivo** | Menú con **Nueva hoja**, **Abrir…**, tus hojas **recientes** (las 6 últimas, con **Limpiar lista de recientes**), **Guardar**, **Guardar como…**, **Exportar PDF…** y **Exportar Markdown…**. Cada entrada muestra su atajo. |
+| **Guardar** | Atajo directo a guardar. |
+| **Deshacer** / **Rehacer** | Revierten o repiten cambios de la hoja. En ventanas de menos de 720 px pasan al menú **Más**. |
+| **Ejecutar todo** | Reinicia el estado y ejecuta todas las celdas de cálculo. Mientras corre se convierte en **Detener** y muestra cuántas celdas van (por ejemplo `3/8`). |
+| **Asistente** | Abre o cierra el [Asistente de IA](/guia/asistente). |
+| **Más** (⋯) | **Ajustes…**, **Tema claro / Tema oscuro**, **Chuleta de funciones** y **Hoja de bienvenida**. |
+
+En ventanas estrechas, los nombres de **Archivo** y **Ejecutar todo** se ocultan y solo quedan los iconos. Mientras exportas o abres una hoja, un indicador de carga (por ejemplo «Exportando PDF…») avisa de que Jaiden está trabajando.
 
 ## Abrir y guardar
 
@@ -15,7 +32,7 @@ Una **hoja** es el documento completo: título, celdas y algunos ajustes. Se gua
 
 Para volver a tus hojas recientes, fijadas o agrupadas, usa la [pantalla de inicio](/guia/inicio) (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>).
 
-- El **título** de la hoja se edita en la barra superior; un punto junto a él indica que hay **cambios sin guardar**. El título también aparece en la ventana.
+- El **título** de la hoja se edita en la [barra superior](#barra-superior); el punto junto a él indica que hay **cambios sin guardar**. El título también aparece en la ventana.
 - Si la hoja tiene cambios y intentas abrir otra, crear una nueva o cerrar la ventana, Jaiden pregunta antes de descartar. Al cerrar ofrece *Guardar*, *No guardar* o *Cancelar*.
 - **Guardar** sobre una hoja que nunca se guardó equivale a *Guardar como*. La extensión `.jaiden` se agrega sola.
 - Una hoja importada desde Markdown no se puede sobrescribir como `.md`: al guardar se te pide un nombre `.jaiden`.
@@ -39,7 +56,7 @@ Jaiden no abre archivos de más de 20 MB, y al descomprimir una hoja acepta como
 
 ## Exportar a Markdown {#exportar-a-markdown}
 
-Botón **Exportar Markdown** de la barra superior. Genera un archivo `.md` con:
+Menú **Archivo → Exportar Markdown…** de la barra superior. Genera un archivo `.md` con:
 
 - Las celdas de **texto** tal cual.
 - Cada celda de **cálculo** como un bloque de código <code>```nerdamer</code>, seguido de sus resultados entre las marcas `<!-- output -->` y `<!-- /output -->`, con las fórmulas en `$$...$$`.
@@ -88,7 +105,7 @@ Así puedes escribir una hoja entera en tu editor favorito y abrirla en Jaiden. 
 
 ## Exportar a PDF
 
-**Ctrl+P** o el botón **Exportar PDF**. Primero eliges dónde guardarlo (la extensión `.pdf` se agrega sola).
+<kbd>Ctrl</kbd>+<kbd>P</kbd> o **Archivo → Exportar PDF…**. Primero eliges dónde guardarlo (la extensión `.pdf` se agrega sola).
 
 Durante la exportación la hoja se imprime con estilos de impresión, y sus gráficos se reemplazan por imágenes de alta resolución para que salgan nítidos. El PDF **sigue el tema** de la aplicación:
 
@@ -105,3 +122,8 @@ El comportamiento depende del sistema:
 ::: warning Rutas
 En Linux, la ruta de exportación debe ser absoluta; el diálogo de guardado ya lo garantiza.
 :::
+
+## Ver también
+
+- [Atajos de teclado](/referencia/atajos) y [Ajustes](/guia/ajustes) (tema, compresión).
+- [Formato .jaiden](/referencia/formato-jaiden), si quieres leer o generar hojas con otras herramientas.

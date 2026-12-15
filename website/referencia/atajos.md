@@ -1,6 +1,6 @@
 # Atajos de teclado
 
-En macOS, <kbd>Ctrl</kbd> equivale a <kbd>⌘</kbd>.
+Esta página reúne todos los atajos de Jaiden. En macOS, <kbd>Ctrl</kbd> equivale a <kbd>⌘</kbd>.
 
 ## Archivo y hoja
 
@@ -54,4 +54,4 @@ En macOS, <kbd>Ctrl</kbd> equivale a <kbd>⌘</kbd>.
 
 ## Barra superior
 
-Los botones tienen sus atajos en la descripción emergente. **Exportar Markdown** y **Ajustes** no tienen atajo de teclado.
+Al pasar el cursor por un botón de la barra superior, su descripción emergente muestra el atajo. **Exportar Markdown…**, **Ajustes…**, **Chuleta de funciones** y **Hoja de bienvenida** no tienen atajo de teclado. En ventanas de menos de 720 px, **Deshacer** y **Rehacer** pasan al menú **Más**.

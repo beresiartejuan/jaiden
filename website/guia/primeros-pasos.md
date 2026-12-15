@@ -1,6 +1,6 @@
 # Primeros pasos
 
-Al abrir Jaiden aparece una hoja de bienvenida. Es la mejor manera de entender cómo funciona: recorrámosla celda por celda. Puedes reproducirla tú mismo en una hoja nueva (**Ctrl+N**).
+En esta página aprenderás lo básico de Jaiden recorriendo, celda por celda, la hoja de bienvenida que aparece la primera vez que abres la aplicación. Puedes volver a abrirla cuando quieras desde **Más → Hoja de bienvenida**, o reproducirla tú mismo en una hoja nueva (<kbd>Ctrl</kbd>+<kbd>N</kbd>).
 
 ## 1. Texto y matemáticas
 
@@ -74,7 +74,7 @@ Calcula la integral gaussiana con límites infinitos. El resultado se muestra co
 
 ## 7. Guarda tu hoja
 
-Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compartirla como texto, **Exportar Markdown** en la barra superior; para un documento, **Ctrl+P** exporta a PDF. Todo está en [Hojas y exportación](/guia/hojas-y-exportacion). La hoja guardada aparece después en la [pantalla de inicio](/guia/inicio) (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>), entre tus recientes.
+Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compartirla como texto, **Archivo → Exportar Markdown…**; para un documento, <kbd>Ctrl</kbd>+<kbd>P</kbd> exporta a PDF. Todo está en [Hojas y exportación](/guia/hojas-y-exportacion). La hoja guardada aparece después en la [pantalla de inicio](/guia/inicio) (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>), entre tus recientes.
 
 ## Atajos que conviene saber desde el principio
 
@@ -86,7 +86,11 @@ Presiona **Ctrl+S**. Se guarda como un archivo `.jaiden`. Cuando quieras compart
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> | Ejecuta toda la hoja |
 
 ::: tip ¿Te falta una función?
-Abre **Ayuda → Chuleta de funciones** en la barra superior. Tiene una tabla con ejemplos que puedes buscar; pulsa un ejemplo para copiarlo.
+Abre **Más → Chuleta de funciones** en la barra superior. Tiene una tabla con ejemplos que puedes buscar; pulsa un ejemplo para copiarlo.
 :::
 
 La lista completa está en [Atajos de teclado](/referencia/atajos).
+
+## Siguiente paso
+
+Sigue con [Celdas](/guia/celdas) y [Sintaxis](/guia/sintaxis). Si algo no sale como esperabas, mira [Errores comunes](/guia/errores-comunes).

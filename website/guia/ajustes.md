@@ -1,6 +1,6 @@
 # Ajustes
 
-Se abren con el botón de engranaje de la barra superior. Hay dos grupos: los ajustes **de la hoja** (se guardan dentro del archivo `.jaiden`) y los de la **aplicación** (valen para todo Jaiden, no van en la hoja y se guardan en `config.json`).
+Esta página explica cada opción de configuración de Jaiden. Se abren desde el menú **Más** (el botón ⋯ de la barra superior) → **Ajustes…**. Hay dos grupos: los ajustes **de la hoja** (se guardan dentro del archivo `.jaiden`) y los de la **aplicación** (valen para todo Jaiden, no van en la hoja y se guardan en `config.json`).
 
 El botón **Restablecer** del diálogo devuelve los ajustes de la hoja a los valores de fábrica. No toca los de la aplicación ni el límite de memoria.
 
@@ -81,7 +81,7 @@ Estos ajustes valen para toda la aplicación. Se guardan en `config.json` (ver [
 | Claro | Interfaz clara. |
 | Sistema | Sigue la apariencia de tu sistema operativo y cambia con ella. |
 
-El tema es de la aplicación. Antes se guardaba dentro de cada hoja; ahora una hoja `.jaiden` que aún lo trae lo lee pero lo **ignora**. El botón de sol/luna de la barra superior también cambia el tema.
+El tema es de la aplicación. Antes se guardaba dentro de cada hoja; ahora una hoja `.jaiden` que aún lo trae lo lee pero lo **ignora**. También puedes alternar entre claro y oscuro desde **Más → Tema claro / Tema oscuro**, en la barra superior.
 
 ### Comprimir las hojas {#comprimir}
 
@@ -149,3 +149,8 @@ No hace falta editarlos a mano, pero puedes hacerlo si sabes lo que haces.
 - Verás un aviso una sola vez: «La configuración estaba dañada; se restauró la última copia buena.» o «…se restablecieron los valores por defecto.». El archivo apartado se conserva por si quieres revisarlo.
 - Un campo inválido vuelve solo a su valor por defecto; el resto de la configuración se respeta.
 - Si vienes de una versión anterior, el archivo se reescribe automáticamente con el formato nuevo y la versión antigua queda en `config.json.bak`.
+
+## Ver también
+
+- [Hojas y exportación](/guia/hojas-y-exportacion): dónde está cada control de la barra superior.
+- [Conectar un servicio de IA](/guia/asistente-configuracion): perfiles y llaves del Asistente.

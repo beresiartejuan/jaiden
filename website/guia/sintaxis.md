@@ -1,6 +1,6 @@
 # Sintaxis
 
-En una celda de cálculo, **cada línea no vacía es una instrucción**. No es un lenguaje nuevo: son expresiones de [Nerdamer](https://nerdamer.com) más unos pocos atajos (asignar, `plot`, `plot3d` y `nintegrate`).
+En esta página aprenderás qué escribir en una celda de cálculo. **Cada línea no vacía es una instrucción**. No es un lenguaje nuevo: son expresiones de [Nerdamer](https://nerdamer.com) más unos pocos atajos (asignar, `plot`, `plot3d` y `nintegrate`).
 
 | Línea | Efecto |
 | --- | --- |
@@ -15,7 +15,7 @@ En una celda de cálculo, **cada línea no vacía es una instrucción**. No es u
 Las líneas se ejecutan de arriba abajo. Si una falla, se muestra el error con su número de línea y se continúa con la siguiente.
 
 ::: tip Chuleta de funciones
-Cuando no recuerdes la sintaxis, abre **Ayuda → Chuleta de funciones** en la barra superior. Es una tabla con ejemplos que puedes buscar por nombre o por lo que quieres hacer ("derivada", "matriz", "log"). Pulsa un ejemplo para copiarlo y pégalo en una celda de cálculo.
+Cuando no recuerdes la sintaxis, abre **Más → Chuleta de funciones** en la barra superior. Es una tabla con ejemplos que puedes buscar por nombre o por lo que quieres hacer ("derivada", "matriz", "log"). Pulsa un ejemplo para copiarlo y pégalo en una celda de cálculo.
 :::
 
 ## Qué es Nerdamer {#que-es-nerdamer}
