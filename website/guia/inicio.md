@@ -4,13 +4,15 @@ La **pantalla de inicio** (Inicio) reúne tus hojas en un solo sitio: las **fija
 
 ## Cuándo aparece y cómo volver a la hoja
 
+**Inicio** es la pantalla desde la que encuentras tus hojas: recientes, fijadas y grupos. Aquí verás cómo usarla.
+
 Inicio aparece al abrir Jaiden cuando no hay nada que recuperar ni ningún archivo que abrir desde fuera. La primera vez que abres la aplicación verás la [hoja de bienvenida](/guia/primeros-pasos) en su lugar.
 
-Para ir a Inicio, pulsa el botón **Inicio** (el icono de casa) de la barra superior o usa <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>. Pulsarlo otra vez vuelve a la hoja.
+Para ir a Inicio, pulsa **Inicio** (el icono de casa, a la izquierda de la barra superior) o usa <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>. Pulsarlo otra vez vuelve a la hoja.
 
 - **Ir a Inicio nunca descarta nada.** La hoja sigue en memoria con sus cambios sin guardar. Para volver, usa el botón **Volver a «título»** de la cabecera (lleva un punto • si hay cambios sin guardar) o <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>.
 - El botón de volver solo aparece cuando hay una hoja que conservar: una con cambios sin guardar, una abierta desde un archivo o la hoja de bienvenida.
-- Mientras estás en Inicio, la hoja queda oculta: **Guardar**, **Exportar** y **Deshacer** no están disponibles. Sí funcionan **Nueva hoja** (<kbd>Ctrl</kbd>+<kbd>N</kbd>) y **Abrir** (<kbd>Ctrl</kbd>+<kbd>O</kbd>).
+- Mientras estás en Inicio, la hoja queda oculta y la barra superior muestra la marca Jaiden en lugar de los controles de la hoja: **Guardar**, **Exportar**, **Deshacer** y **Ejecutar todo** no están disponibles. Sí funcionan **Nueva hoja** (<kbd>Ctrl</kbd>+<kbd>N</kbd>) y **Abrir** (<kbd>Ctrl</kbd>+<kbd>O</kbd>), tanto en la cabecera de Inicio como en el menú **Archivo**.
 
 ## Fijadas y recientes
 

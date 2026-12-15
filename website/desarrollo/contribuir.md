@@ -4,7 +4,7 @@
 
 ## Preparar el entorno
 
-Sigue la guía de [instalación](/guia/instalacion) (Node 24, pnpm, Rust y las dependencias de Tauri) y luego:
+Sigue la guía de [compilación desde el código](/guia/instalacion) (Node 24, pnpm, Rust y las dependencias de Tauri) y luego:
 
 ```bash
 git clone https://github.com/beresiartejuan/jaiden.git

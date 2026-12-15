@@ -1,6 +1,6 @@
 # Conectar un servicio de IA
 
-El [asistente](/guia/asistente) no trae modelo propio: habla con un servicio de IA que tú eliges y configuras. Ese servicio puede estar en la nube (OpenRouter, OpenAI, Anthropic, Mistral…) o en tu equipo (Ollama, LM Studio). Todo se configura desde **Ajustes**, en la sección **Asistente de IA**. Para abrirla, pulsa el engranaje de la barra superior o el de la cabecera del panel del asistente.
+El [asistente](/guia/asistente) no trae modelo propio: habla con un servicio de IA que tú eliges y configuras. Ese servicio puede estar en la nube (OpenRouter, OpenAI, Anthropic, Mistral…) o en tu equipo (Ollama, LM Studio). Todo se configura desde **Ajustes**, en la sección **Asistente de IA**. Para abrirla, abre **Más → Ajustes…** en la barra superior o pulsa el engranaje de la cabecera del panel del asistente.
 
 ## Perfiles
 

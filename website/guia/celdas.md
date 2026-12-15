@@ -1,13 +1,13 @@
 # Celdas
 
-Una hoja de Jaiden es una lista de **celdas**. Hay dos tipos.
+Una hoja de Jaiden es una lista de **celdas**. En esta página verás los dos tipos, cómo se ejecutan, cómo comparten estado y qué puedes hacer con cada una.
 
 | Tipo | Para qué sirve | Se ejecuta |
 | --- | --- | --- |
 | **Cálculo** (`math`) | Expresiones, definiciones, gráficos e integrales numéricas | Sí |
 | **Texto** (`markdown`) | Títulos, explicaciones y fórmulas en LaTeX | No: se renderiza |
 
-Para agregar una celda, pasa el cursor entre dos celdas: aparecen los botones **+ Cálculo** y **+ Texto**. Con el botón de intercambio de la barra de cada celda conviertes una de cálculo en texto y viceversa (al convertir se descarta el resultado calculado).
+Para agregar una celda, pasa el cursor entre dos celdas: aparecen los botones **+ Cálculo** y **+ Texto**. Para pasar una celda de cálculo a texto (o al revés), abre su menú ⋯ y elige **Convertir en texto** o **Convertir en cálculo**; al convertir se descarta el resultado calculado.
 
 ## Celdas de cálculo
 
@@ -41,13 +41,13 @@ Algunos detalles importantes:
 
 ### Celdas aisladas
 
-Si quieres probar algo sin tocar el resto de la hoja, marca la celda como **aislada** (botón «Aislar celda» en la barra de la celda). Una celda aislada corre en un contexto **totalmente en blanco**:
+Si quieres probar algo sin tocar el resto de la hoja, marca la celda como **aislada** (menú ⋯ de la celda → **Aislar celda**; para revertirlo, **Dejar de aislar**). Una celda aislada corre en un contexto **totalmente en blanco**:
 
 - No ve las variables ni funciones de las demás celdas (solo las constantes y funciones de Nerdamer).
 - Lo que define dentro no sale: las celdas siguientes no lo ven y ejecutarla nunca cambia sus resultados.
 - Sus propias líneas sí se ven entre sí: `a = 2` y luego `a^2` da 4, aunque `a` valga otra cosa en otra celda.
 
-Las celdas aisladas llevan una insignia «Aislada». Se guardan en el archivo y el asistente sabe cuáles son.
+Las celdas aisladas llevan una insignia «Aislada» y un borde discontinuo. Se guardan en el archivo y el asistente sabe cuáles son.
 
 ## Celdas de texto (Markdown)
 
@@ -74,10 +74,10 @@ El código dentro de bloques o de comillas invertidas no se interpreta como mate
 
 ## Operaciones sobre celdas
 
-La barra que aparece al pasar el cursor por una celda permite:
+Al pasar el cursor por una celda aparece una barra pequeña con **Subir**, **Bajar** y el menú ⋯ (**Acciones de la celda**). El menú ofrece:
 
-- **Subir** / **Bajar** la celda.
-- **Convertir** entre cálculo y texto.
+- **Convertir en texto** / **Convertir en cálculo**.
+- **Aislar celda** / **Dejar de aislar** (solo celdas de cálculo).
 - **Duplicar**.
 - **Eliminar**.
 
@@ -99,3 +99,9 @@ En macOS, <kbd>Ctrl</kbd> se reemplaza por <kbd>⌘</kbd> en los atajos de archi
 ::: tip Ejecución automática
 Si activas **Ejecución automática** en los [ajustes](/guia/ajustes), una celda con cambios se ejecuta sola al perder el foco.
 :::
+
+## Siguiente paso
+
+- Qué escribir en una celda de cálculo: [Sintaxis](/guia/sintaxis).
+- Todos los atajos: [Atajos de teclado](/referencia/atajos).
+- Guardar y exportar la hoja: [Hojas y exportación](/guia/hojas-y-exportacion).

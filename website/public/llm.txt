@@ -7,20 +7,21 @@ Versión completa en texto plano para modelos: https://beresiartejuan.github.io/
 ## Documentación
 
 - [Documentación](https://beresiartejuan.github.io/jaiden/documentacion/): índice de toda la documentación, por secciones: empezar, usar Jaiden, asistente de IA, referencia y desarrollo.
+- [Novedades](https://beresiartejuan.github.io/jaiden/novedades): cambios de cada versión, de la 0.1.0 a la más reciente.
 
 ## Guía
 
 - [Introducción](https://beresiartejuan.github.io/jaiden/guia/introduccion): qué es Jaiden, para qué sirve y qué no es.
 - [Descargar](https://beresiartejuan.github.io/jaiden/guia/descargar): paquetes para Linux (x86_64 y ARM64).
 - [Primeros pasos](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos): recorrido de una hoja de bienvenida, celda por celda.
-- [Celdas](https://beresiartejuan.github.io/jaiden/guia/celdas): celdas de cálculo y de texto Markdown, y cómo ejecutarlas.
-- [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis): qué es Nerdamer (simbólico frente a numérico) y cada línea de una celda de cálculo: expresiones, variables, funciones, plot, plot3d y nintegrate. Incluye dónde está la chuleta de funciones (Ayuda → Chuleta de funciones).
+- [Celdas](https://beresiartejuan.github.io/jaiden/guia/celdas): celdas de cálculo y de texto Markdown, ejecución, estado compartido, celdas aisladas y el menú de acciones de la celda.
+- [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis): qué es Nerdamer (simbólico frente a numérico) y cada línea de una celda de cálculo: expresiones, variables, funciones, plot, plot3d y nintegrate. Incluye dónde está la chuleta de funciones (Más → Chuleta de funciones).
 - [Álgebra](https://beresiartejuan.github.io/jaiden/guia/algebra): expand, factor, simplify, solve, solveEquations y polinomios (roots, coeffs, partfrac).
 - [Cálculo](https://beresiartejuan.github.io/jaiden/guia/calculo): diff, integrate, defint, limit, sum, product, taylor y nintegrate (integrales numéricas).
 - [Matrices y complejos](https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos): matrix, determinant, invert, transpose, vectores, la unidad imaginaria i y la opción j.
 - [Gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos): plot y plot3d (superficies 3D con giro, malla y recorte de picos), zoom e interacción, y exportación a PNG.
 - [Errores comunes](https://beresiartejuan.github.io/jaiden/guia/errores-comunes): multiplicación implícita, potencias negativas, factorial, nombres reservados y mensajes de error.
-- [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion): archivos .jaiden (comprimidos con gzip por defecto y cómo recuperar su JSON), exportar a Markdown y a PDF (el PDF sigue el tema claro u oscuro).
+- [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion): la barra superior (menús Archivo y Más), archivos .jaiden (comprimidos con gzip por defecto y cómo recuperar su JSON), exportar a Markdown y a PDF (el PDF sigue el tema claro u oscuro).
 - [Pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio): hojas fijadas, recientes y grupos virtuales (los grupos no mueven archivos), búsqueda y hojas que no se encuentran.
 - [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes): ajustes de la hoja y de la aplicación (tema, compresión, config.json), unidad imaginaria y límite de memoria (1 GB por defecto en Linux).
 

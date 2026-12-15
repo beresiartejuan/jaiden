@@ -2,22 +2,24 @@
 
 Un cuaderno de matemáticas de escritorio, ligero y rápido: una especie de «Mathematica lite» construida sobre [Nerdamer](https://nerdamer.com).
 
-**Documentación:** <https://beresiartejuan.github.io/jaiden/>
+**Documentación:** <https://beresiartejuan.github.io/jaiden/> · [Primeros pasos](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos) · [Novedades](https://beresiartejuan.github.io/jaiden/novedades) · [Registro de cambios](CHANGELOG.md)
 
 ## Características
 
 - **Cálculo simbólico** con Nerdamer 2.1: derivadas, integrales, límites, sumatorias, ecuaciones, matrices y más, con resultados exactos en LaTeX y aproximación decimal.
-- **Celdas de cálculo y de texto** (Markdown con LaTeX), con estado compartido y autocompletado.
-- **Gráficos 2D** muestreados en Rust, con zoom, desplazamiento, corte en discontinuidades y exportación a PNG.
+- **Celdas de cálculo y de texto** (Markdown con LaTeX), con estado compartido y autocompletado. Una celda de cálculo puede **aislarse** para correr en un contexto en blanco.
+- **Gráficos 2D y 3D** (`plot`, `plot3d`) muestreados en Rust: zoom, desplazamiento, superficies que se giran y exportación a PNG.
 - **Integración numérica** (`nintegrate`) en Rust, con límites infinitos y estimación del error.
-- **Hojas `.jaiden`**: archivos JSON simples y legibles.
-- **Exportar a Markdown** (con los gráficos como PNG) y **a PDF**; importar Markdown.
-- **Unidad imaginaria configurable** (`i`, `j` u otra).
+- **Asistente de IA** lateral, con tu propio servicio (OpenAI, Anthropic, Ollama…): lee la hoja y, con **permisos** que tú decides, inserta, edita y ejecuta celdas.
+- **Pantalla de inicio** con hojas recientes, fijadas y grupos.
+- **Hojas `.jaiden`**: archivos JSON simples y legibles; autoguardado, recuperación y deshacer/rehacer.
+- **Exportar a Markdown** (con los gráficos como PNG) y **a PDF** (claro u oscuro); importar Markdown.
+- **Chuleta de funciones** con ejemplos, tema claro/oscuro y unidad imaginaria configurable.
 - **Límite de memoria** de la aplicación (Linux, cgroups de systemd).
 
-## Descargas / Instalación
+## Instalación
 
-Los paquetes para Linux se publican en la [última release](https://github.com/beresiartejuan/jaiden/releases/latest) (x86_64 y aarch64):
+Descarga el paquete de tu distribución desde la [última release](https://github.com/beresiartejuan/jaiden/releases/latest) (Linux, x86_64 y aarch64):
 
 | Formato | Distribuciones | Archivo |
 |---|---|---|
@@ -77,7 +79,7 @@ pnpm tauri dev      # modo desarrollo
 pnpm tauri build    # genera los paquetes (por defecto, todos los formatos configurados)
 ```
 
-Otros scripts: `pnpm test` (Vitest), `pnpm check` (svelte-check) y, en `src-tauri/`, `cargo test` y `cargo clippy`. Más detalle en la [guía de instalación](https://beresiartejuan.github.io/jaiden/guia/instalacion) y en [Contribuir](https://beresiartejuan.github.io/jaiden/desarrollo/contribuir).
+Otros scripts: `pnpm test` (Vitest), `pnpm check` (svelte-check) y, en `src-tauri/`, `cargo test` y `cargo clippy`. Más detalle en [Compilar desde el código](https://beresiartejuan.github.io/jaiden/guia/instalacion) y en [Contribuir](https://beresiartejuan.github.io/jaiden/desarrollo/contribuir).
 
 ## Un vistazo
 

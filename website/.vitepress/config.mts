@@ -13,6 +13,7 @@ const DOCS_SIDEBAR = [
       { text: 'Introducción', link: '/guia/introduccion' },
       { text: 'Descargar', link: '/guia/descargar' },
       { text: 'Primeros pasos', link: '/guia/primeros-pasos' },
+      { text: 'Novedades', link: '/novedades' },
     ],
   },
   {
@@ -87,7 +88,7 @@ export default defineConfig({
       {
         text: 'Documentación',
         link: '/documentacion/',
-        activeMatch: '^/(documentacion|guia|tutorial|referencia|desarrollo)/',
+        activeMatch: '^/(documentacion|guia|tutorial|referencia|desarrollo|novedades)',
       },
     ],
     sidebar: {
@@ -95,6 +96,7 @@ export default defineConfig({
       '/guia/': DOCS_SIDEBAR,
       '/referencia/': DOCS_SIDEBAR,
       '/desarrollo/': DOCS_SIDEBAR,
+      '/novedades': DOCS_SIDEBAR,
     },
     socialLinks: [{ icon: 'github', link: REPO }],
     editLink: {

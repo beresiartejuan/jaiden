@@ -1,6 +1,6 @@
 # Descargar
 
-Jaiden publica paquetes para Linux en la sección [Releases](https://github.com/beresiartejuan/jaiden/releases/latest) del repositorio, para **x86_64** y **ARM64** (aarch64). También puedes elegir el paquete con los botones de la [portada](/#descargar).
+Esta página te lleva de la descarga a la primera ejecución. Jaiden publica paquetes para Linux en la sección [Releases](https://github.com/beresiartejuan/jaiden/releases/latest) del repositorio, para **x86_64** y **ARM64** (aarch64). También puedes elegir el paquete con los botones de la [portada](/#descargar).
 
 ::: warning Requisito
 Los paquetes se compilan sobre Ubuntu 22.04, así que requieren **glibc ≥ 2.35**. Cualquier distribución de 2022 en adelante lo cumple.

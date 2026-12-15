@@ -1,0 +1,66 @@
+---
+description: Qué cambió en cada versión de Jaiden, de la más reciente a la más antigua.
+---
+
+# Novedades
+
+Aquí tienes los cambios de cada versión de Jaiden, escritos desde el punto de vista de quien lo usa. La más reciente va primero. La lista completa de cambios técnicos está en el [historial del repositorio](https://github.com/beresiartejuan/jaiden/commits/main).
+
+## 0.7.1
+
+Mejoras internas de código y documentación; sin cambios de comportamiento. La documentación se revisó entera para que coincida con la interfaz de la 0.7.0 y se añadió esta página.
+
+## 0.7.0
+
+Rediseño de la interfaz.
+
+- **Barra superior agrupada**: Inicio, título de la hoja con un punto de cambios sin guardar, menú **Archivo** (nueva, abrir, las 6 hojas recientes, guardar, guardar como y exportar a PDF o Markdown), **Guardar**, **Deshacer** y **Rehacer**, **Ejecutar todo**, **Asistente** y el menú **Más** (ajustes, tema, chuleta de funciones y hoja de bienvenida). Ver [Hojas y exportación](/guia/hojas-y-exportacion#barra-superior).
+- **Menús accesibles** con teclado y nombres que se ocultan en ventanas estrechas; por debajo de 720 px, Deshacer y Rehacer pasan a **Más**.
+- **Celdas con menos ruido visual**: al pasar el cursor aparecen **Subir**, **Bajar** y un menú ⋯ con **Convertir**, **Aislar celda**, **Duplicar** y **Eliminar**.
+- **Celdas aisladas**: una celda de cálculo puede correr en un contexto en blanco, sin ver ni modificar las variables de las demás. Se marcan con la insignia «Aislada». Ver [Celdas](/guia/celdas#celdas-aisladas).
+- **Indicadores de carga** al abrir, guardar y exportar («Exportando PDF…»).
+- El **Asistente**, los **ajustes**, la **pantalla de inicio** y los diálogos comparten el mismo estilo visual.
+- Al arrancar, la barra muestra la marca Jaiden en lugar de los controles de una hoja vacía.
+- El menú **Ayuda** desaparece como botón aparte: la **Chuleta de funciones** y la **Hoja de bienvenida** están ahora en **Más**.
+
+## 0.6.0
+
+- **Asistente con herramientas**: puede insertar, editar, borrar y ejecutar celdas, evaluar expresiones y consultar páginas web, con **permisos** que decides tú (permitir, preguntar o bloquear cada herramienta). Ver [Asistente de IA](/guia/asistente).
+- **Pantalla de inicio**: hojas recientes con vista previa, hojas fijadas y grupos para reunir hojas de distintas carpetas. Ver [Pantalla de inicio](/guia/inicio).
+- **Chuleta de funciones** con ejemplos verificados y buscador.
+- **PDF en modo oscuro**: el PDF sigue el tema de la aplicación.
+
+## 0.5.0
+
+- **Formato `.jaiden` 2**: especificación estable, hojas más pequeñas y asociación de archivos para abrirlas con doble clic en Linux. Ver [Formato .jaiden](/referencia/formato-jaiden).
+- «Aprende Nerdamer» pasa a formar parte de la guía de uso.
+- La web tiene un único acceso a la documentación, con índice y barra lateral unificada.
+
+## 0.3.0
+
+(No hubo versión 0.4.0.)
+
+- **El cálculo ya no congela la ventana**: corre en segundo plano y puedes **detenerlo** en cualquier momento.
+- **Errores en español** y notas cuando un resultado no se pudo evaluar del todo.
+- Ajuste **Nombres protegidos**, para evitar que un nombre de función de Nerdamer o una letra suelta se confundan con tus variables.
+- **Autoguardado y recuperación** de hojas, **deshacer y rehacer** en la hoja, **archivos recientes** y **hoja de bienvenida**.
+- Más fluidez en hojas largas y gráficos 3D.
+- Ajustes de la aplicación estables, hojas comprimidas con gzip y llaves del asistente en archivo local como opción.
+
+## 0.2.0
+
+- **Gráficos 3D** con `plot3d`: superficies `z = f(x, y)` que puedes girar.
+- **Asistente de IA**: un chat lateral que lee tu hoja, compatible con servicios tipo OpenAI y Anthropic. Ver [Conectar un servicio de IA](/guia/asistente-configuracion).
+- **Zoom vertical** en los gráficos.
+- Diálogo de tres opciones (guardar, no guardar, cancelar) al crear o abrir una hoja con cambios.
+- Nueva portada de la web con descargas.
+
+## 0.1.0
+
+Primera versión pública.
+
+- Cuaderno de escritorio con celdas de cálculo y de texto sobre **Nerdamer**.
+- **Gráficos 2D** y **integración numérica** calculados en Rust.
+- Hojas `.jaiden`, exportación a **Markdown** y **PDF**.
+- Paquetes para Linux (`.deb`, `.rpm`, AppImage y Arch).
+- Licencia GPL-3.0-or-later.
