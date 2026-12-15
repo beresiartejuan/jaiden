@@ -56,9 +56,4 @@
   .sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; background: var(--gc); padding: 0; box-shadow: 0 0 0 1px var(--border-strong); }
   .sw.sel { border-color: var(--surface); box-shadow: 0 0 0 2px var(--gc); }
   .sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .btn { border: 1px solid var(--border-strong); background: var(--surface-2); border-radius: 9px; padding: 7px 14px; font-weight: 550; font-size: 13.5px; color: var(--fg); }
-  .btn:hover:not(:disabled) { background: var(--surface-3); }
-  .btn:disabled { opacity: 0.5; }
-  .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-  .primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); }
 </style>

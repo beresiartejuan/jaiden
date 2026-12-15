@@ -351,10 +351,6 @@
   .seg { display: flex; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 9px; padding: 2px; }
   .seg button { border: 0; background: none; padding: 4px 14px; border-radius: 7px; font-size: 13px; color: var(--fg-2); }
   .seg button.on { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
-  .btn { border: 1px solid var(--border-strong); background: var(--surface-2); border-radius: 9px; padding: 7px 14px; font-weight: 550; font-size: 13.5px; transition: background var(--t); }
-  .btn:hover { background: var(--surface-3); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-  .btn.primary:hover { background: var(--accent-strong); }
   .grp.app { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--border-strong); }
   .scope { margin: 0 0 4px; color: var(--muted); font-size: 12.5px; }
   .num.bad { border-color: var(--danger, #e5484d); }
@@ -370,7 +366,6 @@
   .status small.err { color: var(--danger, #e5484d); }
   code { font-family: var(--font-mono); font-size: 12px; }
   .sw:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .names { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
   .names > small.err { color: var(--danger, #e5484d); font-size: 12.5px; }
   .add { display: flex; gap: 8px; }

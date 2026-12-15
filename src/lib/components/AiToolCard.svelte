@@ -31,7 +31,7 @@
 
 <div class="card" class:waiting class:bad={call.status === "error" || call.status === "denied"} data-status={call.status}>
   <button class="head" aria-expanded={open || waiting} disabled={waiting} onclick={() => (open = !open)}>
-    <span class="ic" class:spin={call.status === "running"}><Icon name={icon} size={14} /></span>
+    {#if call.status === "running"}<span class="spinner"></span>{:else}<span class="ic"><Icon name={icon} size={14} /></span>{/if}
     <span class="ttl">{title}{#if call.status === "running"}…{/if}</span>
     {#if !waiting}<span class="chev" class:open><Icon name="chevron" size={13} /></span>{/if}
   </button>
@@ -75,7 +75,7 @@
       {/if}
       <div class="btns">
         <button class="primary" onclick={() => onrespond(call.id, "allow")}>Permitir</button>
-        <button onclick={() => onrespond(call.id, "always")}>Permitir siempre en esta conversación</button>
+        <button title="Permitir esta acción sin preguntar durante el resto de esta conversación" onclick={() => onrespond(call.id, "always")}>Permitir siempre</button>
         <button class="deny" onclick={() => onrespond(call.id, "deny")}>Rechazar</button>
       </div>
     </div>
@@ -94,15 +94,15 @@
 
 <style>
   .card { margin: 8px 0; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-2); overflow: hidden; font-size: 12.5px; }
-  .card.waiting { border-color: var(--syn-const); }
+  .card.waiting { border-color: var(--warning); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 14%, transparent); }
   .card.bad { border-color: color-mix(in srgb, var(--danger) 45%, var(--border-strong)); }
   .head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; background: none; border: 0; color: var(--fg-2); text-align: left; font-size: 12.5px; font-weight: 550; }
   .head:not(:disabled):hover { background: var(--surface-3); color: var(--fg); }
   .head:disabled { cursor: default; }
   .ic { display: grid; color: var(--accent); flex: none; }
   .bad .ic { color: var(--danger); }
-  .waiting .ic { color: var(--syn-const); }
-  .ic.spin { animation: pulse 1.1s ease-in-out infinite; }
+  .waiting .ic { color: var(--warning); }
+  .head .spinner { width: 13px; height: 13px; color: var(--accent); }
   .ttl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chev { display: grid; color: var(--muted); transition: transform var(--t); }
   .chev.open { transform: rotate(90deg); }
@@ -126,5 +126,4 @@
   .btns .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   .btns .primary:hover { background: var(--accent-strong); color: var(--accent-fg); }
   .btns .deny { color: var(--danger); }
-  @keyframes pulse { 50% { opacity: 0.35; } }
 </style>

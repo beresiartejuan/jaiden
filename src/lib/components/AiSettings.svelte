@@ -297,7 +297,7 @@
       <label class="f"><span>Modelo</span>
         <div class="inline">
           <input type="text" class="mono" list="ai-models" bind:value={draft.model} spellcheck="false" autocomplete="off" placeholder="Elige uno con «Listar modelos» o escríbelo" />
-          <button type="button" class="btn" disabled={busy !== ""} onclick={listModels}>{busy === "models" ? "Listando…" : "Listar modelos"}</button>
+          <button type="button" class="btn" disabled={busy !== ""} onclick={listModels}>{#if busy === "models"}<span class="spinner"></span>Listando…{:else}Listar modelos{/if}</button>
         </div>
         <datalist id="ai-models">{#each models as m (m)}<option value={m}></option>{/each}</datalist>
         {#if models.length}<small>{models.length} modelos: escribe para filtrar la lista.</small>{/if}
@@ -342,7 +342,7 @@
             <div class="inline">
               <input type="password" class="mono" bind:value={keyInput} autocomplete="off" spellcheck="false" placeholder={draft.hasKey ? "Nueva llave" : "Pega tu llave"} aria-label="Llave de API" />
               {#if draft.id}
-                <button type="button" class="btn" disabled={!keyInput.trim() || busy !== ""} onclick={saveKey}>Guardar llave</button>
+                <button type="button" class="btn" disabled={!keyInput.trim() || busy !== ""} onclick={saveKey}>{#if busy === "key"}<span class="spinner"></span>{/if}Guardar llave</button>
               {/if}
               {#if replacingKey}<button type="button" class="btn sm" onclick={() => { replacingKey = false; keyInput = ""; }}>Cancelar</button>{/if}
             </div>
@@ -358,8 +358,8 @@
       {/if}
 
       <div class="actions">
-        <button type="submit" class="btn primary" disabled={busy !== ""}>{busy === "save" ? "Guardando…" : "Guardar perfil"}</button>
-        <button type="button" class="btn" disabled={busy !== ""} onclick={testConnection}>{busy === "test" ? "Probando…" : "Probar conexión"}</button>
+        <button type="submit" class="btn primary" disabled={busy !== ""}>{#if busy === "save"}<span class="spinner"></span>Guardando…{:else}Guardar perfil{/if}</button>
+        <button type="button" class="btn" disabled={busy !== ""} onclick={testConnection}>{#if busy === "test"}<span class="spinner"></span>Probando…{:else}Probar conexión{/if}</button>
         <button type="button" class="btn" onclick={close}>Cerrar</button>
         <span class="grow"></span>
         {#if draft.id}
@@ -439,13 +439,5 @@
   .conf { font-size: 12.5px; color: var(--fg-2); }
   .test { padding: 8px 10px; border-radius: 8px; font-size: 13px; background: var(--danger-soft); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); overflow-wrap: anywhere; }
   .test.ok { background: color-mix(in srgb, var(--success) 12%, transparent); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
-  .btn { border: 1px solid var(--border-strong); background: var(--surface-2); border-radius: 9px; padding: 6px 12px; font-weight: 550; font-size: 13px; white-space: nowrap; transition: background var(--t); }
   .form .btn { background: var(--surface); }
-  .btn:hover:not(:disabled) { background: var(--surface-3); }
-  .btn:disabled { opacity: 0.55; cursor: default; }
-  .btn.sm { padding: 3px 10px; font-size: 12.5px; }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-  .btn.primary:hover:not(:disabled) { background: var(--accent-strong); }
-  .btn.danger { color: var(--danger); }
-  .btn.danger:hover:not(:disabled) { background: var(--danger-soft); }
 </style>

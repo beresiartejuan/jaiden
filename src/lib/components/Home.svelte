@@ -257,7 +257,7 @@
     <section aria-labelledby="h-grp">
       <div class="sec-head">
         <h2 id="h-grp">Grupos</h2>
-        <button class="btn small" onclick={() => (dialog = { kind: "new", addPath: null })}><Icon name="plus" size={14} /><span>Nuevo grupo</span></button>
+        <button class="btn sm" onclick={() => (dialog = { kind: "new", addPath: null })}><Icon name="plus" size={14} /><span>Nuevo grupo</span></button>
       </div>
       {#if appConfig.groups.length === 0}
         <p class="hint">Los grupos te sirven para reunir hojas de distintas carpetas, por ejemplo por asignatura o proyecto. Los archivos no se mueven de su sitio. Usa «Añadir a grupo» en el menú de una hoja o arrástrala hasta un grupo.</p>
@@ -382,7 +382,7 @@
     <p class="confirm">¿Eliminar el grupo «{editing.name}»? Las hojas que contiene no se borran: seguirán en su carpeta.</p>
     {#snippet footer()}
       <button class="btn" onclick={() => (dialog = null)}>Cancelar</button>
-      <button class="btn danger-btn" data-autofocus onclick={() => { dialog = null; apply((l) => deleteGroup(l, id)); }}>Eliminar grupo</button>
+      <button class="btn danger solid" data-autofocus onclick={() => { dialog = null; apply((l) => deleteGroup(l, id)); }}>Eliminar grupo</button>
     {/snippet}
   </Modal>
 {/if}
@@ -398,16 +398,9 @@
   h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
   .titles p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--fg); font-size: 13.5px; font-weight: 580; transition: background var(--t), border-color var(--t); }
-  .btn:hover { background: var(--surface-3); }
-  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-  .btn.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
-  .btn.small { height: 30px; padding: 0 11px; font-size: 12.5px; }
+  .acts .btn { height: 36px; }
   .btn.back { max-width: min(320px, 100%); }
   .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .danger-btn { background: var(--danger); border-color: var(--danger); color: #fff; }
-  .danger-btn:hover { background: var(--danger); filter: brightness(1.08); }
   .search { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; color: var(--muted); margin-bottom: 26px; transition: border-color var(--t); }
   .search:focus-within { border-color: var(--accent); }
   .search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg); font-size: 14px; outline: none; }

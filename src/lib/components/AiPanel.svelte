@@ -184,23 +184,27 @@
   </header>
 
   {#if profile && ready}
-    <button class="perms" title={permTitle} aria-label="Permisos del asistente" onclick={onpermissions}>
-      <span class="plabel"><Icon name="shield" size={12} />{toolsOn ? "Permisos" : "Herramientas desactivadas"}</span>
-      {#if toolsOn}
-        <span class="picons">
-          {#each permItems as p (p.icon)}
-            <span class="pi {p.mode}"><Icon name={p.icon} size={13} /></span>
-          {/each}
-        </span>
-      {/if}
-    </button>
-    <div class="privacy" title="Las celdas, sus resultados y tus preguntas se envían al proveedor del perfil activo.">{privacyNote(profile.baseUrl)}</div>
+    <div class="strip">
+      <button class="perms" title={permTitle} aria-label="Permisos del asistente" onclick={onpermissions}>
+        <Icon name="shield" size={12} />
+        {#if toolsOn}
+          <span class="picons">
+            {#each permItems as p (p.icon)}
+              <span class="pi {p.mode}"><Icon name={p.icon} size={13} /></span>
+            {/each}
+          </span>
+        {:else}
+          <span>Sin herramientas</span>
+        {/if}
+      </button>
+      <span class="privacy" title="{privacyNote(profile.baseUrl)}. Las celdas, sus resultados y tus preguntas se envían al proveedor del perfil activo.">{privacyNote(profile.baseUrl)}</span>
+    </div>
   {/if}
 
   {#if !ready}
     <div class="empty">
       {#if reason === "loading"}
-        <p class="muted">Cargando…</p>
+        <span class="spinner lg delayed" role="status" aria-label="Cargando"></span>
       {:else}
         <span class="big"><Icon name="sparkle" size={26} /></span>
         <p>{emptyText}</p>
@@ -269,7 +273,7 @@
         onkeydown={onInputKey}
       ></textarea>
       {#if chat.streaming}
-        <button class="send stop" title="Detener" aria-label="Detener" onclick={stopChat}><Icon name="stop" size={16} /></button>
+        <button class="send stop" title="Detener la respuesta" aria-label="Detener la respuesta" onclick={stopChat}><Icon name="stop" size={16} /></button>
       {:else}
         <button class="send" title="Enviar (Enter)" aria-label="Enviar" disabled={!chat.draft.trim()} onclick={() => submit()}><Icon name="send" size={16} /></button>
       {/if}
@@ -292,23 +296,24 @@
   .hbtns button { background: none; border: 0; color: var(--fg-2); width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; }
   .hbtns button:hover:not(:disabled) { background: var(--surface-3); color: var(--fg); }
   .hbtns button:disabled { opacity: 0.35; cursor: default; }
-  .perms { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 4px 14px; border: 0; border-bottom: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 11.5px; flex: none; text-align: left; }
+  .strip { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 6px; border-bottom: 1px solid var(--border); background: var(--surface-2); flex: none; min-width: 0; }
+  .perms { display: inline-flex; align-items: center; gap: 7px; flex: none; padding: 3px 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); font-size: 11.5px; }
   .perms:hover { background: var(--surface-3); color: var(--fg); }
-  .plabel { display: inline-flex; align-items: center; gap: 5px; }
-  .picons { display: inline-flex; gap: 6px; }
+  .picons { display: inline-flex; gap: 5px; }
   .pi { display: grid; }
   .pi.allow { color: var(--success); }
-  .pi.ask { color: var(--syn-const); }
+  .pi.ask { color: var(--warning); }
   .pi.block { color: var(--muted); opacity: 0.45; }
   .notice { display: flex; gap: 8px; padding: 9px 11px; border-radius: 10px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); font-size: 12.5px; color: var(--fg-2); }
   .notice .eic { color: var(--accent); }
-  .privacy { padding: 5px 14px; font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--surface-2); flex: none; }
+  .privacy { flex: 1; min-width: 0; font-size: 11.5px; color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
   .empty p { margin: 0; color: var(--fg-2); font-size: 13.5px; max-width: 30ch; }
   .empty .muted { color: var(--muted); }
+  .empty .spinner { color: var(--accent); }
   .empty .small { font-size: 12px; }
   .big { color: var(--accent); }
-  .cta { background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 9px; padding: 8px 16px; font-weight: 600; font-size: 13.5px; }
+  .cta { background: var(--accent); color: var(--accent-fg); border: 0; border-radius: var(--r-md); padding: 8px 16px; font-weight: 600; font-size: 13.5px; }
   .cta:hover { background: var(--accent-strong); }
   .list { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
   .hello p { margin: 0 0 10px; color: var(--fg-2); font-size: 13px; }
@@ -332,7 +337,7 @@
   @keyframes slidein { from { opacity: 0; transform: translateX(14px); } }
 
   @media (max-width: 900px) {
-    .ai-panel { position: fixed; top: 52px; right: 0; bottom: 0; height: auto; width: min(420px, 100vw) !important; z-index: 60; box-shadow: var(--shadow-lg); }
+    .ai-panel { position: fixed; top: var(--bar-h); right: 0; bottom: 0; height: auto; width: min(420px, 100vw) !important; z-index: 60; box-shadow: var(--shadow-lg); }
     .resize { display: none; }
   }
   @media print { .ai-panel { display: none !important; } }

@@ -62,8 +62,4 @@
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .btn { border: 1px solid var(--border-strong); background: var(--surface-2); border-radius: 9px; padding: 6px 12px; font-weight: 550; font-size: 13px; transition: background var(--t); }
-  .btn:hover { background: var(--surface-3); }
-  .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-  .primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 </style>

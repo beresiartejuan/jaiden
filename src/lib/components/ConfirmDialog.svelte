@@ -37,8 +37,4 @@
 
 <style>
   p { margin: 4px 0 0; color: var(--fg-2); }
-  .btn { border: 1px solid var(--border-strong); background: var(--surface-2); border-radius: 9px; padding: 7px 14px; font-weight: 550; font-size: 13.5px; transition: background var(--t); }
-  .btn:hover { background: var(--surface-3); }
-  .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-  .primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 </style>

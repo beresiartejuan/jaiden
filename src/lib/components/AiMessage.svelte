@@ -71,8 +71,10 @@
   {#each toolCalls as c (c.id)}
     <AiToolCard call={c} {onrespond} {onreveal} />
   {/each}
-  {#if streaming && toolCalls.length === 0}<span class="caret" aria-hidden="true"></span>{/if}
-  {#if streaming && !content && !reasoning && toolCalls.length === 0}<span class="think">Pensando…</span>{/if}
+  {#if streaming && toolCalls.length === 0 && (content || reasoning)}<span class="caret" aria-hidden="true"></span>{/if}
+  {#if streaming && !content && !reasoning && toolCalls.length === 0}
+    <span class="think" role="status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Pensando…</span>
+  {/if}
 </div>
 
 <style>
@@ -106,6 +108,11 @@
   .pactions .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   .pactions .primary:hover:not(:disabled) { background: var(--accent-strong); color: var(--accent-fg); }
   .caret { display: inline-block; width: 7px; height: 14px; margin-left: 2px; vertical-align: text-bottom; background: var(--accent); border-radius: 2px; animation: blink 1s steps(2, start) infinite; }
-  .think { color: var(--muted); font-style: italic; margin-left: 6px; }
+  .think { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); margin-left: 6px; font-size: 13px; }
+  .dots { display: inline-flex; gap: 3px; }
+  .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: bounce 1.1s ease-in-out infinite; }
+  .dots i:nth-child(2) { animation-delay: 0.15s; }
+  .dots i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes bounce { 0%, 60%, 100% { opacity: 0.3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
   @keyframes blink { to { visibility: hidden; } }
 </style>

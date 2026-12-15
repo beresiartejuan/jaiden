@@ -69,7 +69,7 @@
 </Modal>
 
 <style>
-  .search { position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 4px 0 10px; }
+  .search { position: sticky; top: -14px; margin-top: -14px; z-index: 1; background: var(--surface); padding: 14px 0 10px; }
   .search input {
     width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 10px;
     border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--fg); font: inherit; font-size: 14px;

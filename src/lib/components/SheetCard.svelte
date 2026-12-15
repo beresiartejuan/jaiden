@@ -80,7 +80,7 @@
           {#each pv.snippet as l, i (i)}<span class="pline">{l}</span>{/each}
           {#if !pv.title && pv.snippet.length === 0}<span class="pline empty">Hoja vacía</span>{/if}
         {:else}
-          <span class="sk w70"></span><span class="sk w90"></span><span class="sk w50"></span>
+          <span class="sk skeleton w70"></span><span class="sk skeleton w90"></span><span class="sk skeleton w50"></span>
         {/if}
       </span>
     {/if}
@@ -112,7 +112,7 @@
   .ptitle { font-size: 12px; font-weight: 600; color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pline { font-family: var(--font-mono); font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pline.empty { font-family: var(--font-ui); font-style: italic; }
-  .sk { height: 8px; border-radius: 4px; background: var(--surface-3); margin: 3px 0; }
+  .sk { height: 8px; margin: 3px 0; }
   .w50 { width: 50%; } .w70 { width: 70%; } .w90 { width: 90%; }
   .gone, .err { margin: 8px 0 6px; padding: 7px 9px; min-height: 58px; box-sizing: border-box; font-size: 12.5px; border-radius: 8px; background: var(--danger-soft); color: var(--danger); }
   .err { color: var(--muted); background: var(--surface-2); }
