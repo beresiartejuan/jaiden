@@ -6,6 +6,7 @@
   import MarkdownBody from "./MarkdownBody.svelte";
   import Outputs from "./Outputs.svelte";
   import Icon from "./Icon.svelte";
+  import Menu from "./Menu.svelte";
 
   let {
     cell,
@@ -82,10 +83,24 @@
   <div class="toolbar">
     <button title="Subir" aria-label="Subir" disabled={first} onclick={() => onmove(-1)}><Icon name="up" size={15} /></button>
     <button title="Bajar" aria-label="Bajar" disabled={last} onclick={() => onmove(1)}><Icon name="down" size={15} /></button>
-    {#if known}<button title={cell.type === "math" ? "Convertir en texto" : "Convertir en cálculo"} aria-label="Cambiar tipo" onclick={ontoggle}><Icon name="swap" size={15} /></button>{/if}
-    {#if cell.type === "math"}<button title={cell.isolated ? "Dejar de aislar" : "Aislar celda"} aria-label={cell.isolated ? "Dejar de aislar" : "Aislar celda"} aria-pressed={!!cell.isolated} onclick={onisolate}><Icon name="isolate" size={15} /></button>{/if}
-    <button title="Duplicar" aria-label="Duplicar" onclick={ondup}><Icon name="copy" size={15} /></button>
-    <button class="del" title="Eliminar" aria-label="Eliminar" onclick={ondelete}><Icon name="trash" size={15} /></button>
+    <Menu label="Acciones de la celda" title="Más acciones" align="right">
+      {#snippet trigger()}<Icon name="dots" size={15} />{/snippet}
+      {#snippet children(close)}
+        {#if known}
+          <button class="menu-item" role="menuitem" onclick={() => { close(); ontoggle(); }}>
+            <Icon name="swap" size={16} /><span class="lbl">{cell.type === "math" ? "Convertir en texto" : "Convertir en cálculo"}</span>
+          </button>
+        {/if}
+        {#if cell.type === "math"}
+          <button class="menu-item" role="menuitem" title="Una celda aislada no ve ni modifica las variables de las demás" onclick={() => { close(); onisolate(); }}>
+            <Icon name="isolate" size={16} /><span class="lbl">{cell.isolated ? "Dejar de aislar" : "Aislar celda"}</span>
+          </button>
+        {/if}
+        <button class="menu-item" role="menuitem" onclick={() => { close(); ondup(); }}><Icon name="copy" size={16} /><span class="lbl">Duplicar</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-item danger" role="menuitem" onclick={() => { close(); ondelete(); }}><Icon name="trash" size={16} /><span class="lbl">Eliminar</span></button>
+      {/snippet}
+    </Menu>
   </div>
 
   <div class="layout">
@@ -132,7 +147,7 @@
             <button onclick={() => onstop?.()}><Icon name="stop" size={13} />Detener</button>
           </div>
         {/if}
-        {#if output}<Outputs {output} {stale} cellId={cell.id} />{/if}
+        {#if output && output.items.length > 0}<Outputs {output} {stale} cellId={cell.id} />{/if}
       {:else if !known}
         <div class="unsupported" role="note">
           <p>Celda de tipo «{cell.type}» no soportada por esta versión</p>
@@ -168,14 +183,17 @@
   .cell.selected { border-color: var(--border-strong); box-shadow: var(--shadow); }
   .cell.markdown.selected { background: var(--surface); }
   .layout { display: flex; align-items: stretch; }
-  .gutter { width: 58px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0 0 3px; color: var(--muted); }
+  .gutter { width: 50px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 11px 0 0 3px; color: var(--muted); }
+  @media (max-width: 640px) { .gutter { width: 40px; } }
   .count { font-size: 11.5px; letter-spacing: 0.02em; }
   .cell.unknown { border-style: dashed; }
   .unsupported { padding: 12px 16px; color: var(--muted); font-size: 13px; }
   .unsupported p { margin: 0 0 6px; font-style: italic; }
   .unsupported pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; opacity: 0.85; }
   .mono { font-family: var(--font-mono); }
-  .kind { opacity: 0.45; padding-top: 2px; display: grid; }
+  .kind { opacity: 0; padding-top: 2px; display: grid; transition: opacity var(--t); }
+  .cell:hover .kind, .cell.selected .kind { opacity: 0.45; }
+  .cell:hover :global(.dur), .cell.selected :global(.dur) { opacity: 0.8; }
   .run { background: var(--surface-3); border: 0; color: var(--fg-2); width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; transition: background var(--t), color var(--t), transform var(--t); }
   .run:hover { background: var(--accent); color: var(--accent-fg); transform: scale(1.06); }
   .run.attn { color: var(--accent); }
@@ -194,13 +212,13 @@
     opacity: 0; transform: translateY(-2px); pointer-events: none; transition: opacity var(--t), transform var(--t);
   }
   .cell:hover .toolbar, .cell:focus-within .toolbar, .cell.selected .toolbar { opacity: 1; transform: none; pointer-events: auto; }
-  .toolbar button { background: none; border: 0; color: var(--fg-2); padding: 5px; border-radius: 6px; display: grid; }
-  .toolbar button:hover:not(:disabled) { background: var(--surface-3); color: var(--fg); }
+  .toolbar :global(button) { background: none; border: 0; color: var(--fg-2); padding: 5px; border-radius: 6px; display: grid; }
+  .toolbar :global(button:hover:not(:disabled)), .toolbar :global(button.on) { background: var(--surface-3); color: var(--fg); }
   .toolbar button:disabled { opacity: 0.3; cursor: default; }
-  .toolbar .del:hover:not(:disabled) { color: var(--danger); }
   .bar { position: absolute; top: 0; left: 0; right: 0; height: 2px; z-index: 4; background: linear-gradient(90deg, transparent, var(--accent), transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: slide 1.1s linear infinite; }
   .running .content { animation: pulse 1.4s ease-in-out infinite; }
   .spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--accent); animation: rot 0.7s linear infinite; }
+  .run.stop { color: var(--accent); }
   @keyframes slide { from { background-position: -50% 0; } to { background-position: 150% 0; } }
   @keyframes rot { to { transform: rotate(360deg); } }
   @keyframes flash { 0%, 40% { background-color: var(--accent-soft); } }

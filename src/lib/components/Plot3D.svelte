@@ -31,6 +31,8 @@
   const uid = `p3d-${Math.random().toString(36).slice(2)}`;
   let wireframe = $state(false);
   let loadError = $state("");
+  /** The live scene is drawn (three.js loaded and the surface built). */
+  let ready = $state(false);
   /** True while this plot owns a renderer + canvas. */
   let live = $state(false);
   /** Bumped to force a fresh <canvas> (a disposed/lost context cannot be reused). */
@@ -87,6 +89,7 @@
   /** (Re)creates the three.js scene for the current item on a fresh canvas. three.js loads on first use. */
   async function build() {
     const my = ++building;
+    ready = false;
     stopScene();
     gen++;
     await tick();
@@ -99,6 +102,7 @@
       if (savedView) scene.setView(savedView);
       loadError = "";
       applySize();
+      ready = true;
     } catch (e) {
       loadError = `No se pudo iniciar el gráfico 3D (¿WebGL no disponible?): ${errMsg(e)}`;
     }
@@ -284,6 +288,7 @@
         <span class="activate">Haz clic para activar</span>
       </div>
     {/if}
+    {#if live && !ready && !loadError}<div class="loading delayed no-print" role="status"><span class="spinner"></span>Preparando el gráfico 3D…</div>{/if}
     {#if loadError}<div class="err">{loadError}</div>{/if}
   </div>
   <div class="hint">Arrastra para rotar · rueda para acercar · clic derecho para desplazar</div>
@@ -310,6 +315,8 @@
   .idle:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
   .activate { position: relative; font-size: 12.5px; color: var(--fg-2); background: var(--surface-3); padding: 3px 12px; border-radius: 999px; }
   .idle:hover .activate { color: var(--fg); }
+  .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 12.5px; color: var(--muted); pointer-events: none; }
+  .loading .spinner { color: var(--accent); }
   .err { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; color: var(--fg-2); font-size: 13px; }
   .hint { padding: 2px 6px 6px; font-size: 11.5px; color: var(--muted); }
 </style>

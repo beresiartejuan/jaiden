@@ -61,8 +61,8 @@
   .error { display: flex; gap: 8px; align-items: baseline; background: var(--danger-soft); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-left: 3px solid var(--danger); color: var(--danger); border-radius: 9px; padding: 8px 12px; font-size: 13.5px; }
   .ic { display: grid; align-self: center; }
   .ln { font-weight: 650; white-space: nowrap; }
-  .msg { color: var(--fg); font-family: var(--font-mono); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg { flex: 1; min-width: 0; color: var(--fg); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
   .note { display: flex; gap: 7px; align-items: flex-start; margin-top: -4px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
   .note .ic { padding-top: 1px; }
-  .dur { align-self: flex-end; font-size: 10.5px; color: var(--muted); opacity: 0.7; }
+  .dur { align-self: flex-end; margin-top: -6px; font-size: 10.5px; color: var(--muted); opacity: 0; transition: opacity var(--t); }
 </style>
