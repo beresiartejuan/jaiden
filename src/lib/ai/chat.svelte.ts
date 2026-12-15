@@ -65,7 +65,7 @@ let toolHost: ToolHost | null = null;
 const approvals = new Map<string, (d: Decision) => void>();
 let abortTurn: (() => void) | null = null;
 
-/** App.svelte registers the sheet the tools act on. */
+/** App.svelte registers the sheet the tools act on (app/aiHost). */
 export function setToolHost(host: ToolHost | null) {
   toolHost = host;
 }

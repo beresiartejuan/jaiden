@@ -61,7 +61,11 @@
   function offsetAt(pre: HTMLElement, x: number, y: number): number | null {
     let node: Node | null = null;
     let off = 0;
-    const d = document as any;
+    // caretPositionFromPoint is the standard; older WebKit only has caretRangeFromPoint.
+    const d = document as Document & {
+      caretPositionFromPoint?(x: number, y: number): { offsetNode: Node; offset: number } | null;
+      caretRangeFromPoint?(x: number, y: number): Range | null;
+    };
     if (d.caretPositionFromPoint) {
       const c = d.caretPositionFromPoint(x, y);
       if (c) [node, off] = [c.offsetNode, c.offset];

@@ -1,5 +1,5 @@
 // Tools the assistant can call, their permission gating and their execution against a `ToolHost`
-// (the sheet, implemented by App.svelte). Pure TypeScript: no Svelte, no Tauri, so it is tested
+// (the sheet, implemented by app/aiHost). Pure TypeScript: no Svelte, no Tauri, so it is tested
 // with an in-memory host over the local engine.
 import type { Cell, CellOutput, Settings } from "../types";
 import { formatCell, formatOutputItem, serializeSheet } from "./context";
@@ -165,7 +165,7 @@ export interface SheetView {
   focusedId: string | null;
 }
 
-/** The sheet as the tools see it. App.svelte implements it; every mutation goes through the undo history. */
+/** The sheet as the tools see it. app/aiHost implements it; every mutation goes through the undo history. */
 export interface ToolHost {
   view(): SheetView;
   /** Inserts at 0-based `index` and returns the new cell id. */

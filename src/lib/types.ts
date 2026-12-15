@@ -1,5 +1,5 @@
 // Shared types. This file is the frontend contract between engine/, sheet/,
-// components/ and App.svelte. Change only by agreement (see docs/ARCHITECTURE.md).
+// components/, app/ and App.svelte. Change only by agreement (see docs/ARCHITECTURE.md).
 
 export interface Settings {
   /** Show decimal approximation next to the exact result. */

@@ -9,7 +9,7 @@ export interface TestHost extends ToolHost {
   cells: Cell[];
   outputs: Record<string, CellOutput | undefined>;
   focusedId: string | null;
-  /** Labels of the undo steps taken, in order (what App.svelte's `record` would push). */
+  /** Labels of the undo steps taken, in order (what app/aiHost records). */
   steps: string[];
   fetched: string[];
   cancelled: number;

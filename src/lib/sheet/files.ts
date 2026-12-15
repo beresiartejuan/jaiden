@@ -20,12 +20,15 @@ export function titleFromPath(path: string): string {
   return base.trim() || DEFAULT_TITLE;
 }
 
-/** `onpicked` runs once the user chose a file (before reading it), e.g. to show a loader. */
-export async function openSheetDialog(onpicked?: () => void): Promise<{
+/** A sheet read from disk. A Markdown import has no .jaiden path to save back to. */
+export interface OpenedSheet {
   sheet: Sheet;
   path: string;
   kind: "jaiden" | "markdown";
-} | null> {
+}
+
+/** `onpicked` runs once the user chose a file (before reading it), e.g. to show a loader. */
+export async function openSheetDialog(onpicked?: () => void): Promise<OpenedSheet | null> {
   const selected = await open({
     title: "Abrir hoja",
     multiple: false,
@@ -37,11 +40,7 @@ export async function openSheetDialog(onpicked?: () => void): Promise<{
 }
 
 /** Reads and parses the sheet at `path` (.jaiden, or Markdown by extension). */
-export async function openSheetPath(path: string): Promise<{
-  sheet: Sheet;
-  path: string;
-  kind: "jaiden" | "markdown";
-}> {
+export async function openSheetPath(path: string): Promise<OpenedSheet> {
   const text = await readSheet(path);
   if (MARKDOWN_EXT_RE.test(path)) {
     return { sheet: importMarkdown(text, titleFromPath(path)), path, kind: "markdown" };
