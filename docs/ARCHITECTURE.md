@@ -25,6 +25,8 @@ jaiden/
 │       ├── home/                 # Pantalla de inicio: biblioteca y vistas previas
 │       ├── ui/                   # Estado de UI, editor, gráficos, Markdown, PDF
 │       └── components/           # Componentes Svelte
+├── e2e/                          # Pruebas E2E del binario real (paquete aparte; ver «Pruebas»)
+├── scripts/e2e.sh                # Compila y ejecuta las pruebas E2E (pnpm e2e)
 └── src-tauri/                    # Backend Rust
     └── src/                      # Ver «Backend (Rust)» más abajo
 ```
@@ -624,6 +626,31 @@ ai/
   cargan con los valores por defecto): leer la hoja (sí/no), insertar, modificar/borrar, ejecutar,
   evaluar e internet (`allow`/`ask`/`block`). Lo bloqueado no se envía al modelo; «Preguntar» muestra
   una tarjeta de aprobación en el chat. El perfil tiene además `useTools` (por defecto activado).
+
+## Pruebas
+
+- **Unitarias del frontend** (`pnpm test`, Vitest): `src/**/*.test.ts`, junto a cada módulo.
+- **Rust** (`cargo test` en `src-tauri/`): en el mismo archivo que el código.
+- **De extremo a extremo** (`pnpm e2e` → `scripts/e2e.sh`, solo Linux): `e2e/` es un paquete aparte
+  (WebdriverIO 9 + mocha, versiones exactas, su propio lockfile) que maneja el binario real
+  (`src-tauri/target/debug/jaiden`, compilado con `pnpm tauri build --debug --no-bundle`) a través de
+  `tauri-driver` y `WebKitWebDriver`.
+  - `e2e/wdio.conf.js`: por **cada archivo de pruebas** crea una carpeta temporal y arranca
+    `tauri-driver` con `XDG_CONFIG_HOME`/`XDG_DATA_HOME`/`XDG_CACHE_HOME`/`XDG_STATE_HOME`/`HOME`
+    dentro de ella (así `app_config_dir`/`app_data_dir`, la caché de WebKit y `memory.rs` usan esa
+    carpeta) y `DBUS_SESSION_BUS_ADDRESS` apuntando a un socket inexistente (sin llavero del SO: el
+    almacén de claves cae a memoria). Quita `JAIDEN_AI_KEY` del entorno.
+  - `e2e/scenarios.js`: `config.json` sembrado por archivo (`memoryLimitMb: null` para no relanzar
+    bajo `systemd-run`; `welcomeShown` decide Inicio o bienvenida) y argumentos de la app. Abrir y
+    guardar se prueban sin diálogos nativos: la hoja (`e2e/fixtures/ejemplo.jaiden`, copiada a la
+    carpeta temporal) se pasa como argumento (`get_launch_path`) y Ctrl+S guarda en esa ruta; la
+    prueba lee el archivo (gzip) desde Node.
+  - `e2e/specs/*.e2e.js`: Inicio, bienvenida, cálculo (resultado, decimal, error, celda aislada,
+    deshacer una eliminación), gráficos (píxeles del canvas con `getImageData`), abrir/guardar,
+    ajustes y tema. Sin `data-testid`: roles, `aria-label` y textos. No se prueban los diálogos
+    nativos (abrir/guardar como/exportar PDF) ni el asistente.
+  - CI: `.github/workflows/e2e.yml` (ubuntu-22.04, `webkit2gtk-driver` + Xvfb, `tauri-driver` en
+    caché). Fuera de `checks.yml`: no bloquea la release.
 
 ## Identidad gráfica
 

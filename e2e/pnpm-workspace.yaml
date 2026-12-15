@@ -1,0 +1,6 @@
+# Paquete independiente de la app (su propio lockfile). Los scripts de instalación de estos
+# paquetes descargan drivers de otros navegadores o comprueban esbuild: no hacen falta aquí.
+allowBuilds:
+  edgedriver: false
+  esbuild: false
+  geckodriver: false

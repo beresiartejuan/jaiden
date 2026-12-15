@@ -30,6 +30,7 @@ pnpm tauri dev
 | `pnpm check` | `svelte-check` sobre todo el proyecto |
 | `pnpm test` | Tests del frontend (Vitest) |
 | `cargo test` | Tests del backend (en `src-tauri/`) |
+| `pnpm e2e` | Pruebas E2E con la app real (solo Linux; requisitos en la guía completa) |
 | `cargo clippy --all-targets -- -D warnings` | Lints de Rust; cualquier aviso falla |
 | `cargo fmt` | Formato de Rust |
 

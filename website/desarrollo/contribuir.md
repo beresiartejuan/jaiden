@@ -25,6 +25,7 @@ Desde la raíz del repositorio:
 | `pnpm build` | Comprueba tipos (`tsc`) y compila el frontend con Vite |
 | `pnpm test` | Tests del frontend con Vitest |
 | `pnpm check` | `svelte-check` sobre todo el proyecto |
+| `pnpm e2e` | Pruebas de extremo a extremo con la app real (solo Linux; ver más abajo) |
 
 Para el backend, dentro de `src-tauri/`:
 
@@ -48,6 +49,60 @@ cargo fmt                                 # formato (rustfmt por defecto, sin co
   `characterisation_exact_surface` (`surface.rs`) y `characterisation_exact_bits` (`integrate.rs`)
   comparan el resultado con valores esperados, bit a bit (`f64::to_bits` o un hash de esos bits). Si
   uno falla, el resultado numérico ha cambiado: en una refactorización es un error.
+- **De extremo a extremo** (`pnpm e2e`, solo Linux): ver la sección siguiente.
+
+### Pruebas de extremo a extremo (E2E)
+
+Manejan el **binario real** de Jaiden (no el frontend en un navegador) con
+[WebdriverIO](https://webdriver.io), a través de
+[tauri-driver](https://v2.tauri.app/develop/tests/webdriver/) y `WebKitWebDriver`. Viven en `e2e/`,
+un paquete aparte con su propio `package.json` y lockfile, para no tocar las dependencias de la app.
+
+Requisitos (una sola vez):
+
+```bash
+cargo install tauri-driver --locked
+sudo apt install webkit2gtk-driver   # WebKitWebDriver (Debian/Ubuntu)
+sudo apt install xvfb                # solo si no hay pantalla (CI, SSH)
+```
+
+Ejecutarlas:
+
+```bash
+pnpm e2e                                     # compila (debug, sin empaquetar) y ejecuta todo
+pnpm e2e --no-build                          # reutiliza el binario ya compilado
+pnpm e2e --release                           # prueba el perfil release
+pnpm e2e -- --spec specs/calculo.e2e.js      # un solo archivo de pruebas
+```
+
+`scripts/e2e.sh` comprueba los requisitos, compila con `pnpm tauri build --debug --no-bundle`, crea
+una carpeta temporal y ejecuta la suite; si no hay `DISPLAY` usa `xvfb-run`. Si `WebKitWebDriver`
+no está en el `PATH`, indica su ruta con `WEBKIT_WEBDRIVER=/ruta/WebKitWebDriver`.
+`JAIDEN_E2E_KEEP=1` conserva la carpeta temporal para revisarla.
+
+**Aislamiento.** Cada archivo de pruebas arranca la app con su propio `tauri-driver` y su propia
+carpeta (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME` y `HOME`), con un
+`config.json` sembrado (`e2e/scenarios.js`): nunca se tocan tu configuración, tus hojas recientes
+ni tus instantáneas de recuperación. Sin bus de sesión D-Bus no se accede al llavero del sistema, y
+ninguna prueba usa el asistente ni la red. El `config.json` sembrado pone `memoryLimitMb: null`
+para que la app no se relance bajo `systemd-run`.
+
+**Qué cubren:** arranque en Inicio y primer arranque con la hoja de bienvenida (y `welcomeShown`);
+título de la ventana; celdas de cálculo con Ctrl+Enter (derivada, decimal aproximado, error en
+español, celda aislada); `plot(...)` y una celda «Gráfico» (se leen los píxeles del canvas);
+eliminar una celda desde su menú ⋯ y deshacer con Ctrl+Z; abrir una hoja pasada como argumento
+(como la asociación de archivos), guardarla con Ctrl+S y leer el archivo desde la prueba; Ajustes
+y el cambio de tema.
+
+**Qué no cubren:** los diálogos nativos (Abrir…, Guardar como…, Exportar PDF/Markdown) no se pueden
+manejar con WebDriver, así que no se prueban; tampoco el asistente de IA (necesitaría un proveedor).
+
+En GitHub Actions corren en `.github/workflows/e2e.yml` (push a `main` y PR que toquen `src/`,
+`src-tauri/` o `e2e/`, o a mano), bajo Xvfb. Por ahora no bloquean la release.
+
+Para escribir pruebas nuevas: los selectores usan roles, `aria-label` y textos de la interfaz (no
+hay `data-testid`); los ayudantes están en `e2e/helpers.js`. Escribe en los editores tecla a tecla
+(`typeMath`): enviado de golpe, WebKitWebDriver pierde letras repetidas.
 
 ### Convenciones
 
@@ -57,7 +112,7 @@ cargo fmt                                 # formato (rustfmt por defecto, sin co
 
 ## Antes de abrir un pull request
 
-1. `pnpm check` y `pnpm test` sin errores.
+1. `pnpm check` y `pnpm test` sin errores (y, si tocaste la interfaz o los flujos de archivos, `pnpm e2e` en Linux).
 2. Si tocaste Rust: `cargo test`, `cargo clippy --all-targets -- -D warnings` y `cargo fmt` sin errores ni avisos nuevos.
 3. Prueba el cambio en la aplicación (`pnpm tauri dev`), no solo con los tests.
 4. Si cambias el contrato entre frontend y Rust, actualiza `src/lib/types.ts`, `src/lib/api.ts`, la

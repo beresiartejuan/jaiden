@@ -1,0 +1,10 @@
+{
+  "format": "jaiden",
+  "version": 2,
+  "title": "Ejemplo E2E",
+  "cells": [
+    { "type": "markdown", "source": ["# Hoja de prueba", "Abierta desde la línea de comandos."] },
+    { "type": "math", "source": ["g(x) = x^3", "diff(g(x), x)"] },
+    { "type": "math", "source": "2 + 3" }
+  ]
+}

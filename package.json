@@ -11,7 +11,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "bash scripts/e2e.sh"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
