@@ -965,7 +965,7 @@
     onnew={doNew}
     onopen={doOpen}
     onhome={toggleHome}
-    homeActive={showHome}
+    homeActive={showHome || starting}
     recent={appConfig.recentFiles}
     onopenrecent={doOpenRecent}
     onclearrecent={clearRecent}
