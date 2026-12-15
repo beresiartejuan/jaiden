@@ -19,8 +19,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    name: Comprobaciones
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: ${{ inputs.tag || github.ref }}
+    permissions:
+      contents: read
+
   create-release:
     name: Crear release
+    needs: checks
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
