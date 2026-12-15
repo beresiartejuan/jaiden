@@ -7,7 +7,16 @@ use std::path::Path;
 const MAX_SIZE: u64 = 20 * 1024 * 1024;
 /// Tope del contenido descomprimido de una hoja (defensa contra bombas de descompresión).
 pub const MAX_DECOMPRESSED: u64 = 50 * 1024 * 1024;
-const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
+/// Firma que abre todo archivo gzip.
+pub const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
+
+/// Segundos desde la época Unix (0 si el reloj es anterior).
+pub fn unix_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
 
 /// Lee una hoja. Si el archivo empieza por la firma gzip (`1f 8b`) se descomprime
 /// (máximo [`MAX_DECOMPRESSED`]); si no, se lee como UTF-8 tal cual.

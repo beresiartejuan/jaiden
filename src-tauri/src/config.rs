@@ -438,13 +438,6 @@ impl AppConfig {
 
 // ---------------------------------------------------------------- lectura / escritura robustas
 
-fn unix_ts() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
 fn bak_path(dir: &Path, name: &str) -> PathBuf {
     dir.join(format!("{name}.bak"))
 }
@@ -472,7 +465,7 @@ pub fn read_recovering<T>(dir: &Path, name: &str, parse: impl Fn(&str) -> Option
         return Recovered { value: Some(v), repaired: false };
     }
     // Corrupto: apartarlo sin borrar nada.
-    let aside = dir.join(format!("{name}.corrupt-{}", unix_ts()));
+    let aside = dir.join(format!("{name}.corrupt-{}", crate::files::unix_secs()));
     let moved = std::fs::rename(&path, &aside).is_ok();
     let aside_name = aside.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let kept = if moved { format!(" Se conservó una copia como '{aside_name}'.") } else { String::new() };

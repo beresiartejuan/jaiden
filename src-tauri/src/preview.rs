@@ -110,7 +110,7 @@ pub fn preview(path: &str) -> SheetPreview {
         p.error = Some("No se pudo leer el archivo".into());
         return p;
     }
-    let text = if bytes.starts_with(&[0x1f, 0x8b]) {
+    let text = if bytes.starts_with(&crate::files::GZIP_MAGIC) {
         match crate::files::gunzip_limited(&bytes, MAX_PREVIEW_TEXT) {
             Ok(t) => t,
             Err(e) => {

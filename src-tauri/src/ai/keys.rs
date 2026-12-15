@@ -30,10 +30,6 @@ fn pick_env(raw: Option<&str>) -> Option<String> {
 
 type KeyMap = BTreeMap<String, String>;
 
-fn unix_ts() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
-}
-
 /// Lee `keys.json`. Si no se puede interpretar se aparta como `keys.json.corrupt-<ts>`
 /// (conserva sus permisos) para no perder claves al reescribir.
 fn file_read(dir: &Path) -> KeyMap {
@@ -42,7 +38,7 @@ fn file_read(dir: &Path) -> KeyMap {
     match serde_json::from_str::<KeyMap>(&text) {
         Ok(m) => m,
         Err(_) => {
-            let _ = std::fs::rename(&path, dir.join(format!("{FILE_NAME}.corrupt-{}", unix_ts())));
+            let _ = std::fs::rename(&path, dir.join(format!("{FILE_NAME}.corrupt-{}", crate::files::unix_secs())));
             crate::config::push_warning(
                 "El archivo de claves (keys.json) estaba dañado; se apartó y tendrás que volver a introducir las claves.".into(),
             );

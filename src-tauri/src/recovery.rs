@@ -32,13 +32,6 @@ pub struct Entry {
     pub sheet: String,
 }
 
-fn now() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
 /// Los ids de sesión se usan como nombre de archivo: solo `[A-Za-z0-9_-]`, 1..=64.
 pub fn valid_session_id(id: &str) -> bool {
     (1..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
@@ -149,7 +142,7 @@ pub async fn recovery_write(
     title: String,
     sheet: String,
 ) -> Result<(), String> {
-    let e = Entry { session_id, pid: std::process::id(), path, title, saved_at: now(), sheet };
+    let e = Entry { session_id, pid: std::process::id(), path, title, saved_at: crate::files::unix_secs(), sheet };
     write(&recovery_dir(&app)?, &e)
 }
 
@@ -161,7 +154,7 @@ pub async fn recovery_delete(app: tauri::AppHandle, session_id: String) -> Resul
 /// Instantáneas de sesiones caídas (no la actual, no las de procesos vivos).
 #[tauri::command]
 pub async fn recovery_list(app: tauri::AppHandle, session_id: Option<String>) -> Result<Vec<Entry>, String> {
-    Ok(list(&recovery_dir(&app)?, session_id.as_deref(), now(), pid_alive))
+    Ok(list(&recovery_dir(&app)?, session_id.as_deref(), crate::files::unix_secs(), pid_alive))
 }
 
 #[cfg(test)]
