@@ -115,6 +115,7 @@ nada.
 | `x` | objeto | opcional | `{ "var"?: identificador, "min"?: límite, "max"?: límite }`. `var` por defecto `"x"`. |
 | `y` | objeto | opcional | Igual que `x`, solo en 3D; `var` por defecto `"y"`. |
 | `yRange` | objeto | opcional | Solo en 2D: `{ "min": límite, "max": límite }`, rango vertical fijo. Falta = automático. |
+| `params` | lista | opcional | Deslizadores de las constantes ajustables (ver 3.2). Falta = todas con sus valores por defecto. |
 
 - Un **límite** es un número o una cadena con una expresión (`"-2*pi"`, `"sqrt(2)"` o una variable
   definida en una celda anterior, como `"L"`). Un límite que falta toma el rango por defecto de la hoja
@@ -138,6 +139,39 @@ nada.
 - **Versiones anteriores.** Jaiden 0.7 y anteriores no conocen el tipo `plot`: por la regla de tipos
   desconocidos muestran la celda de solo lectura con su `source` (el comando) y la guardan intacta,
   `plot` incluido.
+
+### 3.2. Constantes ajustables (`params`)
+
+En una celda `plot`, un nombre libre de las funciones (o de un límite escrito como expresión, como
+`"2*L"`) que las celdas anteriores no definen y que no es la variable, una constante (`pi`, `e`, la
+unidad imaginaria) ni el nombre de una función llamada (`g(x)`) es una **constante ajustable**: la
+interfaz le da un deslizador y la celda se dibuja con su valor. Si una celda anterior define ese
+nombre, manda la hoja y deja de ser constante (su ajuste se conserva por si la definición desaparece).
+
+```json
+"plot": {
+  "mode": "2d",
+  "functions": [{ "expr": "a*sin(b*x)" }],
+  "params": [{ "name": "a", "value": 2 }, { "name": "b", "value": 0.5, "min": 0, "max": 4, "step": 0.25 }]
+}
+```
+
+| Clave de cada elemento | Tipo | Por defecto | Descripción |
+| --- | --- | --- | --- |
+| `name` | identificador | obligatoria | Nombre de la constante. |
+| `value` | número | `1` | Valor con el que se dibuja. |
+| `min` / `max` | número | `-5` / `5` | Extremos del deslizador. Un `value` fuera del rango lo amplía; `min` ≥ `max` se ignora (vuelven los de defecto). |
+| `step` | número | `0.1` | Paso del deslizador; si no es mayor que 0 se ignora. |
+
+- Los escritores DEBEN escribir solo los campos que difieren del valor por defecto y omitir los
+  elementos sin ninguno, y PUEDEN omitir los de nombres que ya no aparecen en ninguna función ni
+  límite. Los lectores DEBEN ignorar los elementos sin `name` válido o repetidos y los campos que no
+  son números finitos.
+- `source` sigue siendo el comando con los nombres (`plot(a*sin(b*x), x)`): los valores no tienen
+  equivalente en un solo comando. Por eso un lector que solo entienda `source` lo ejecuta como una
+  celda de cálculo, donde `a` y `b` sin valor son un error. **Convertir en cálculo** en Jaiden escribe
+  el comando con los valores en lugar de los nombres (`plot(2*sin(0.5*x), x)`).
+- Jaiden 0.7 guarda la celda intacta (tipo desconocido), `params` incluido.
 
 ### Resultados
 
@@ -171,10 +205,11 @@ La misma hoja DEBE producir siempre los mismos bytes.
 1. **Orden de claves** del objeto raíz: `format`, `version`, `title`, `settings`, `meta`, `cells`,
    `attachments` y, al final, las claves desconocidas en su orden original. Dentro de `settings`, el
    orden de la tabla de la sección 4. Dentro de una celda: `type`, `source`, `isolated` (solo si es `true`), `plot` y luego las desconocidas.
-   Dentro de `plot`: `mode`, `functions`, `x`, `y`, `yRange`, escribiendo solo lo que difiere del
-   valor por defecto (`mode` y `functions` siempre); en cada función `expr`, `color`, `label`; en `x`
-   e `y`, `var` (solo si no es el de defecto), `min`, `max`. `y` solo se escribe en 3D y `yRange` solo
-   en 2D.
+   Dentro de `plot`: `mode`, `functions`, `x`, `y`, `yRange`, `params`, escribiendo solo lo que
+   difiere del valor por defecto (`mode` y `functions` siempre); en cada función `expr`, `color`,
+   `label`; en `x` e `y`, `var` (solo si no es el de defecto), `min`, `max`. `y` solo se escribe en 3D
+   y `yRange` solo en 2D. En cada elemento de `params`: `name`, `value`, `min`, `max`, `step`, en el
+   orden en que se ajustaron por primera vez.
    Dentro de `meta`: `generator` primero, luego las demás en su orden original.
 2. **Modo plano**: sangría de 2 espacios, saltos de línea LF, un salto de línea final, y `source`
    escrito como lista de líneas cuando contiene un salto de línea (diffs por línea en Git); las fuentes

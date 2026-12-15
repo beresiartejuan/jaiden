@@ -122,6 +122,22 @@
           "required": ["min", "max"],
           "properties": { "min": { "$ref": "#/$defs/plotBound" }, "max": { "$ref": "#/$defs/plotBound" } },
           "additionalProperties": true
+        },
+        "params": {
+          "type": "array",
+          "description": "Deslizadores de las constantes ajustables: nombres libres de las funciones que la hoja no define. Solo los campos que difieren del valor por defecto.",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+              "value": { "type": "number", "description": "Valor con el que se dibuja (por defecto 1)." },
+              "min": { "type": "number", "description": "Extremo inferior del deslizador (por defecto -5)." },
+              "max": { "type": "number", "description": "Extremo superior del deslizador (por defecto 5)." },
+              "step": { "type": "number", "exclusiveMinimum": 0, "description": "Paso del deslizador (por defecto 0.1)." }
+            },
+            "additionalProperties": true
+          }
         }
       },
       "additionalProperties": true

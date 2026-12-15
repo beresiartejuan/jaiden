@@ -14,10 +14,12 @@ Novedades:
 - Desde el menú ⋯ conviertes una celda de gráfico en su comando `plot(...)` y una celda de cálculo con un solo `plot` o `plot3d` en celda de gráfico.
 - El [formato .jaiden](/referencia/formato-jaiden#celdas-de-grafico) guarda el formulario junto con el comando equivalente; Jaiden 0.7 muestra estas celdas de solo lectura y no las pierde. Al exportar a Markdown van como bloque `jaiden-plot` y se vuelven a importar.
 - El asistente también lee, inserta y edita celdas de gráfico.
+- **Constantes con deslizador** en la celda de gráfico: una letra que la hoja no define, como `a` en `a*sin(x)`, se vuelve una constante con su deslizador. Al moverlo el gráfico cambia al momento (también en 3D), ▶ la anima de un extremo al otro y ⚙ cambia su rango y su paso. Los deslizadores siguen a la vista con la celda plegada, soltar uno es un solo paso de deshacer, y el PDF indica los valores debajo del gráfico. **Convertir en cálculo** escribe el comando con los valores. Ver [Constantes con deslizador](/guia/graficos#constantes).
 
 Correcciones:
 
 - Volver a ejecutar una celda con un `plot3d` visible ya no deja el gráfico 3D sin actualizar por un error interno.
+- El menú ⋯ de una celda (y los demás menús) ya no se cierra solo cuando lo abres justo después de desplazar la hoja.
 
 - Hacer zoom en un gráfico de una función que oscila muy rápido, como `plot(sin(1/x), x)` cerca de 0, ya no congela Jaiden. Donde la curva oscila más rápido de lo que se puede dibujar, ves su envolvente, una banda rellena, con un aviso. Ver [Funciones muy oscilantes](/guia/graficos#funciones-muy-oscilantes).
 

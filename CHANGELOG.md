@@ -10,11 +10,13 @@ Todos los cambios relevantes para quien usa Jaiden. El formato sigue [Keep a Cha
 - Menú ⋯: **Convertir en cálculo** en una celda de gráfico (escribe el comando equivalente) y **Convertir en gráfico** en una celda de cálculo con un único `plot` o `plot3d`.
 - El formato `.jaiden` v2 admite celdas `plot`, con el comando equivalente en `source` para otros programas; Jaiden 0.7 las muestra de solo lectura y las conserva. En Markdown se exportan como bloque ` ```jaiden-plot `.
 - El asistente lee, inserta y edita celdas de gráfico.
+- Constantes con deslizador en la celda de gráfico: los nombres de las funciones (o de un rango escrito como expresión) que la hoja no define son constantes ajustables. Cada una tiene un deslizador, un campo de valor, ▶ para animarla (unos 4 s por recorrido; se detiene con ⏸, al cambiar de ventana o al exportar) y ⚙ para su mínimo, máximo y paso (por defecto 1, de -5 a 5, paso 0.1). Mover un deslizador vuelve a muestrear el gráfico al momento sin ejecutar la celda, con el eje Y (o z) fijo mientras cambia; soltarlo es un paso de deshacer. Los deslizadores se ven también con la celda plegada y el PDF indica los valores. Se guardan en `plot.params` del `.jaiden` (y en el bloque `jaiden-plot` de Markdown); **Convertir en cálculo** sustituye las constantes por sus valores. El asistente las ve y las fija con `params`.
 - La hoja de bienvenida y la chuleta presentan la celda de gráfico.
 
 ### Corregido
 
 - Volver a ejecutar una celda con un `plot3d` visible ya no deja el gráfico 3D sin actualizar por un error interno.
+- Los menús desplegables (como ⋯ de una celda) ya no se cierran solos al abrirlos justo después de desplazar la hoja: el aviso de desplazamiento llega un fotograma tarde y ahora solo los cierra si el botón se movió de verdad.
 
 - Hacer zoom en un gráfico de una función que oscila muy rápido, como `plot(sin(1/x), x)` cerca de 0, ya no congela Jaiden. Donde la curva oscila más rápido de lo que se puede dibujar, se muestra su envolvente (una banda rellena) con un aviso. El zoom y el desplazamiento se redibujan una vez por fotograma, y cada gráfico hace como mucho un nuevo muestreo a la vez, con un número de muestras acotado por el ancho en píxeles.
 

@@ -104,8 +104,11 @@ Una [celda de gráfico](/guia/graficos#celda-de-grafico) guarda su formulario en
 | `functions` | Lista de `{ "expr", "color"?, "label"? }`. Siempre presente. `color` (`#rrggbb`) y `label` (texto de la leyenda) solo aparecen si los elegiste. |
 | `x`, `y` | Variable y rango de cada eje: `{ "var"?, "min"?, "max"? }`. `y` solo en 3D. Lo que no aparece usa el valor por defecto (`x`/`y` y el rango de la hoja). |
 | `yRange` | Solo en 2D, si fijaste el eje Y: `{ "min", "max" }`. |
+| `params` | Los [deslizadores](/guia/graficos#constantes) que ajustaste: `[{ "name": "a", "value": 2, "min"?, "max"?, "step"? }]`, solo con lo que difiere del valor por defecto (valor 1, de -5 a 5, paso 0.1). |
 
 Los límites son números (`10`) o, si escribiste una expresión, texto (`"-2*pi"`, `"L"`). Jaiden usa `plot`; si falta o no es válido, lee el comando de `source`. Jaiden 0.7 y anteriores muestran la celda de solo lectura con su comando y la guardan sin cambios.
+
+Con constantes, `source` mantiene las letras (`plot(a*sin(x), x)`): sus valores solo están en `params`.
 
 ### Qué pasa con lo que Jaiden no conoce
 

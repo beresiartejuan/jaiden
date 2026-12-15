@@ -150,7 +150,7 @@ Si prefieres no escribir `plot(...)`, añade una celda con **+ Gráfico** (apare
 - **Variable**, **desde** y **hasta**: la variable de cada eje (por defecto `x`, y también `y` en 3D) y su rango. Vacíos usan el rango por defecto de los [ajustes](/guia/ajustes#graficos), igual que `plot(f, x)`.
 - **Eje Y automático** (solo 2D): desmárcalo para fijar el rango vertical con **mín.** y **máx.** El botón **Y auto** del gráfico vuelve a ajustarlo, como en cualquier gráfico.
 
-El gráfico se **actualiza solo** medio segundo después de cada cambio, sin pulsar ejecutar (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> o <kbd>Enter</kbd> en una función lo ejecuta al momento). Si algo no es válido (una función vacía, paréntesis sin cerrar, un rango con «hasta» menor que «desde», un nombre de variable incorrecto…), el campo se marca en rojo con el motivo y el gráfico anterior queda atenuado. Los errores que solo se ven al calcular, como una variable sin valor, aparecen debajo, y la función que la usa se marca.
+El gráfico se **actualiza solo** medio segundo después de cada cambio, sin pulsar ejecutar (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> o <kbd>Enter</kbd> en una función lo ejecuta al momento). Si algo no es válido (una función vacía, paréntesis sin cerrar, un rango con «hasta» menor que «desde», un nombre de variable incorrecto…), el campo se marca en rojo con el motivo y el gráfico anterior queda atenuado. Los errores que solo se ven al calcular aparecen debajo, y la función afectada se marca.
 
 Los rangos aceptan números, constantes y expresiones: `-2*pi`, `sqrt(2)` o una variable definida más arriba (`L`). El rango del eje Y solo acepta números y constantes, porque se aplica al dibujar.
 
@@ -163,6 +163,21 @@ Una celda de gráfico es como una celda de cálculo que solo tuviera su comando 
 Desde el menú ⋯ puedes pasar de un lado a otro: **Convertir en cálculo** escribe el comando equivalente (`plot(sin(x), x, -2*pi, 2*pi)`), y una celda de cálculo que contiene solo un `plot` o `plot3d` ofrece **Convertir en gráfico**. Si el comando es ambiguo (como `plot(f(x), x, 0, L)`, donde `L` podría ser el límite o la variable), esa opción no aparece. Los colores, las leyendas y el rango Y fijo no tienen equivalente en el comando y se pierden al convertir en cálculo.
 
 Cada cambio del formulario se deshace con <kbd>Ctrl</kbd>+<kbd>Z</kbd>: lo que escribes seguido en un campo cuenta como un paso, y añadir o quitar una función o cambiar entre 2D y 3D es otro.
+
+### Constantes con deslizador {#constantes}
+
+En una celda de gráfico, una letra que la hoja no define es una **constante ajustable**. Escribe `a*sin(b*x + c)` y aparecen tres deslizadores, `a`, `b` y `c`: al moverlos el gráfico cambia al momento, sin volver a ejecutar la celda.
+
+- **Qué cuenta como constante**: cualquier nombre de las funciones (o de un rango escrito como expresión, como `2*L`) que no sea la variable del eje, `pi`, `e`, la unidad imaginaria ni una función llamada como `g(x)`, y que **ninguna celda anterior defina**. Si más arriba escribes `b = 3`, `b` usa ese valor y su deslizador desaparece; si borras la definición, vuelve con el valor que tenía. Funciona también dentro de funciones de la hoja: con `f(x) = k*x^2` arriba, la celda `f(x)` tiene el deslizador `k`.
+- **Cada fila**: el nombre, el deslizador, el valor (puedes escribirlo; un valor fuera del rango lo amplía) y ▶, que lo anima de un extremo al otro (unos 4 segundos por recorrido) hasta que pulsas ⏸, cambias de ventana o exportas. En los controles, ⚙ muestra **mín.**, **máx.** y **paso** del deslizador. Por defecto: valor 1, de -5 a 5, paso 0.1.
+- **Plegada**, la celda sigue mostrando los deslizadores (sin ⚙) debajo de su resumen: son la forma de usar un gráfico con constantes, y no hace falta abrir los controles para moverlos.
+- **Deshacer**: soltar el deslizador guarda el valor como un solo paso de <kbd>Ctrl</kbd>+<kbd>Z</kbd>, por mucho que lo hayas arrastrado; detener la animación también.
+- **El eje Y queda fijo** mientras mueves una constante (si no, `a*sin(x)` se reajustaría y se vería siempre igual); solo crece si la curva se sale. **Y auto** lo vuelve a ajustar. En 3D, la caja hace lo mismo con el eje z.
+- Una constante que está en un **rango** (`hasta` = `2*L`) cambia el gráfico al soltar el deslizador, porque hay que recalcular el rango; por eso no tiene ▶.
+- En el **PDF** y en el PNG el gráfico sale con los valores actuales, y en el PDF debajo se indica cuáles son (`a = 2, b = 0.5`).
+- **Convertir en cálculo** escribe el comando con los valores en lugar de las letras (`plot(2*sin(0.5*x + 1), x)`): dibuja lo mismo y no define `a` ni `b` para las celdas de abajo. Al revés, una celda de cálculo como `plot(m*x + q, x)` (que daría «la variable no tiene valor») se convierte en un gráfico con los deslizadores `m` y `q`.
+
+Las constantes y sus rangos se guardan en el archivo (ver el [formato](/referencia/formato-jaiden#celdas-de-grafico)).
 
 ## Exportar a PNG
 

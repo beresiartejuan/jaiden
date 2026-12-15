@@ -168,7 +168,8 @@ Las celdas se ejecutan en orden y comparten estado (variables y funciones).
 Una celda `plot` guarda un formulario (`Cell.plot: PlotSpec`, en `types.ts`) y, en `source`, su comando
 `plot(...)`/`plot3d(...)` equivalente (`sheet/plotSpec.ts → specToCommand`), que `SheetSession.editPlot`
 mantiene sincronizado. El motor no sabe nada de ellas: `SheetRuns` ejecuta `source` como una celda de
-cálculo más (mismo orden, mismo estado compartido, desactualizada si cambia el comando; nunca aislada).
+cálculo más (mismo orden, mismo estado compartido, desactualizada si cambia el comando; nunca aislada),
+con una sola diferencia: le pasa `RunOptions.params` (las constantes ajustables, abajo).
 
 - **Rangos.** Los límites son texto. `specToCommand` deja un límite vacío con el valor por defecto de la
   hoja (forma corta si no hay ninguno) y pone entre paréntesis un nombre suelto (`(L)`): `plot` tomaría
@@ -183,8 +184,35 @@ cálculo más (mismo orden, mismo estado compartido, desactualizada si cambia el
 - **Deshacer.** `snapshotOf` copia el formulario y `sameSnapshot` lo compara: escribir en un campo se
   agrupa por campo (`beginEdit("<id>:<campo>")`); añadir/quitar funciones, cambiar 2D/3D o el eje Y
   son pasos propios.
-- **Conversión.** Gráfico → cálculo escribe el comando; cálculo → gráfico solo si `parsePlotCommand`
-  lee un único comando sin ambigüedad (un nombre suelto como límite depende de los valores de la hoja).
+- **Conversión.** Gráfico → cálculo escribe el comando (con las constantes sustituidas por su valor,
+  `substituteSpec`); cálculo → gráfico solo si `parsePlotCommand` lee un único comando sin ambigüedad
+  (un nombre suelto como límite depende de los valores de la hoja), y la celda se dibuja al momento.
+- **Constantes ajustables (deslizadores).**
+  - *Detección en el motor.* Con `RunOptions.params = { values, fallback }`, `runPlot`/`runPlot3D`
+    tratan los símbolos libres que quedan después de que nerdamer sustituya las variables y funciones
+    de la hoja (`prepareExpr`) como constantes: toman `values[nombre]` o `fallback` (1) y se listan en
+    `item.params`, en orden de aparición. No lo son la variable del eje, `pi`/`e`, la unidad imaginaria
+    (error como antes) ni un nombre llamado (`g(x)` sigue siendo «sin valor»). Los límites escritos
+    como expresión (`2*L`, `(L)`) también ligan constantes; un nombre suelto nunca es límite en una
+    celda de gráfico (`specToCommand` lo escribe `(L)`), lo que evita la ambigüedad de `plot(a, b, x, y)`.
+    Así «lo que define la hoja» lo decide el propio contexto en el que corre la celda (celdas
+    anteriores, no aisladas, funciones expandidas), sin una consulta aparte al worker.
+  - *Simbólicas hasta el muestreo.* Las constantes nunca se asignan en nerdamer: quedan como símbolos en
+    `PlotSeries.expr` (también dentro de una función de la hoja expandida, `f(x) = k*x^2`) y su valor
+    viaja solo en `vars` hacia `sample_function`/`sample_surface`. Eso permite el camino rápido.
+  - *Camino rápido.* `PlotCell` guarda en `live` el valor mientras se arrastra o anima y pasa los valores
+    actuales a `Outputs` → `Plot`/`Plot3D` (`params`). Estos vuelven a muestrear con
+    `{...item.vars, ...params}` (solo las que están en `vars`) usando su maquinaria de remuestreo: una
+    petición en vuelo y la última gana, sin ejecutar la celda ni tocar el historial; `Plot` conserva el
+    zoom, `Plot3D` reemplaza la geometría con `Scene3D.setData` (reutiliza mallas y materiales: un
+    material nuevo recompilaría los shaders en cada fotograma). Mientras cambian, el rango Y (o z) queda
+    fijo y solo crece (`holdY`, `heldZ`). Al soltar (`change`) el valor se guarda con `withParam` como
+    edición de texto agrupada (`beginEdit("<id>:param:<nombre>")`), un paso de deshacer. `source` no
+    cambia, así que la salida no queda desactualizada. Una constante usada en un rango vuelve a ejecutar
+    la celda al soltarla (cambia el rango, no solo las muestras).
+  - *Archivo.* `plot.params` guarda solo lo que difiere de `PARAM_DEFAULTS` y solo de nombres que siguen
+    escritos; en memoria se conservan todos (si la hoja define el nombre, el ajuste vuelve cuando deja de
+    definirlo).
 
 **Nombres protegidos.** `nombre = ...` y `nombre(x) = ...` se rechazan según
 `protectedNameProblem(name, kind, settings)` (`engine/runner.ts`, que recibe los ajustes desde
@@ -581,7 +609,8 @@ ai/
   que implementa `app/aiHost.svelte.ts` sobre `SheetSession`: cada mutación usa los métodos de la
   sesión, que registran un paso de deshacer y llaman a `touch()`, igual que una edición del usuario,
   así que Ctrl+Z la revierte. Las celdas de gráfico aparecen en el contexto como `(gráfico)` con su
-  comando y su formulario (`Formulario: {...}`); `insert_cell` con `type: "plot"` y `edit_cell` sobre
+  comando, su formulario (`Formulario: {...}`, con `params`) y sus constantes con su valor
+  (`Constantes (deslizadores): a = 2`); `insert_cell` con `type: "plot"` y `edit_cell` sobre
   una celda de gráfico reciben el formulario en `plot` (el mismo JSON del archivo; también un comando
   en `source`), validado con `validateSpec` (los errores vuelven al modelo por campo). Como toda
   celda de gráfico, se redibuja sola tras insertarla o editarla.
