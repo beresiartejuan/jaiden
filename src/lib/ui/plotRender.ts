@@ -92,6 +92,8 @@ export interface PlotTransform {
   ph: number;
   padL: number;
   padT: number;
+  /** Some series oscillates faster than the screen can resolve (drawn as its envelope). */
+  oscillates?: boolean;
 }
 
 function niceNum(r: number, round: boolean): number {
@@ -185,26 +187,86 @@ export function clipSegmentY(
   return [x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy];
 }
 
+/** First index i with xs[i] >= x (xs ascending); xs.length if none. */
+export function lowerBound(xs: ArrayLike<number>, x: number): number {
+  let lo = 0;
+  let hi = xs.length;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (xs[m] < x) lo = m + 1;
+    else hi = m;
+  }
+  return lo;
+}
+
+/**
+ * Rearranges a[lo..hi] so that a[k] is the value a full sort would put there, with smaller or
+ * equal values before it and larger or equal after (quickselect, linear on average).
+ */
+export function selectKth(a: Float64Array, k: number, lo = 0, hi = a.length - 1): number {
+  while (hi > lo) {
+    const mid = (lo + hi) >> 1;
+    // Median of three as pivot.
+    let p = a[mid];
+    const x = a[lo];
+    const z = a[hi];
+    if ((x <= p && p <= z) || (z <= p && p <= x)) {
+      /* p */
+    } else if ((p <= x && x <= z) || (z <= x && x <= p)) p = x;
+    else p = z;
+    let i = lo;
+    let j = hi;
+    while (i <= j) {
+      while (a[i] < p) i++;
+      while (a[j] > p) j--;
+      if (i <= j) {
+        const t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+        i++;
+        j--;
+      }
+    }
+    if (k <= j) hi = j;
+    else if (k >= i) lo = i;
+    else return a[k];
+  }
+  return a[k];
+}
+
 /** Y range that fits the data visible in [x0, x1], ignoring extreme outliers. */
 export function fitY(data: PlotData[], x0: number, x1: number): [number, number] {
-  const vals: number[] = [];
+  let total = 0;
+  for (const d of data) total += d.xs.length;
+  const buf = new Float64Array(total);
+  let n = 0;
   for (const d of data) {
-    for (let i = 0; i < d.xs.length; i++) {
+    // Sampled xs are ascending: only the visible slice is scanned.
+    for (let i = lowerBound(d.xs, x0); i < d.xs.length; i++) {
       const x = d.xs[i];
-      if (x < x0 || x > x1) continue;
+      if (x > x1) break;
+      if (x < x0) continue;
       const y = d.ys[i];
-      if (y != null && isFinite(y)) vals.push(y);
+      if (y != null && isFinite(y)) buf[n++] = y;
     }
   }
-  if (!vals.length) return [-1, 1];
-  vals.sort((a, b) => a - b);
-  const n = vals.length;
-  const q = (p: number) => vals[Math.min(n - 1, Math.max(0, Math.round(p * (n - 1))))];
-  let lo = vals[0];
-  let hi = vals[n - 1];
+  if (!n) return [-1, 1];
+  // Only the extremes and two quantiles are needed: selection instead of a full sort
+  // (fitY runs on every frame while zooming).
+  const vals = buf.subarray(0, n);
+  const idx = (p: number) => Math.min(n - 1, Math.max(0, Math.round(p * (n - 1))));
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const v = vals[i];
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
   if (n >= 20) {
-    const ql = q(0.02);
-    const qh = q(0.98);
+    const kl = idx(0.02);
+    const kh = idx(0.98);
+    const ql = selectKth(vals, kl);
+    const qh = selectKth(vals, kh, kl, n - 1);
     const spread = qh - ql;
     lo = Math.max(lo, ql - 0.5 * spread);
     hi = Math.min(hi, qh + 0.5 * spread);
@@ -216,6 +278,192 @@ export function fitY(data: PlotData[], x0: number, x1: number): [number, number]
   }
   const pad = (hi - lo) * 0.05;
   return [lo - pad, hi + pad];
+}
+
+/** A run of adjacent pixel columns where the curve oscillates: drawn as a filled min–max envelope. */
+export interface Band {
+  /** Left edge (px) of the first column. */
+  left: number;
+  /** Per column: lowest and highest y (px, so `top` < `bot`). */
+  top: number[];
+  bot: number[];
+}
+
+/** Screen-space polyline (parallel arrays, NaN y = break) plus the envelope bands. */
+export interface ScreenLine {
+  xs: Float64Array;
+  ys: Float64Array;
+  n: number;
+  bands: Band[];
+  /** Number of columns drawn as envelope. */
+  crowded: number;
+}
+
+/**
+ * Min–max decimation per pixel column ("M4"): inside each column of width `colW`, a run of
+ * consecutive points keeps only its first, lowest, highest and last point, in their original
+ * order. The stroked line covers the same pixels, but a column never costs more than four
+ * vertices. Columns with at most four points are left untouched, and so are columns reaching
+ * outside [`yLo`, `yHi`] (near a pole a straight line to a far-off point would shift the
+ * visible part); breaks (NaN y) are kept.
+ *
+ * A column of two or more points where the curve turns back (up then down, or down then up)
+ * over at least `minBandPx` becomes part of a band instead: the line reaches the band's first
+ * point, resumes from its last point, and the envelope in between is filled. Inside one pixel
+ * column the filled extent covers the same pixels as the zigzag; across many columns (a curve
+ * that oscillates faster than a pixel, e.g. sin(1/x) near 0) stroking thousands of tall
+ * overlapping segments is what made such plots freeze, while the filled envelope is cheap and
+ * the honest picture at that resolution.
+ */
+export function decimateColumns(
+  pxs: ArrayLike<number>,
+  pys: ArrayLike<number>,
+  colW: number,
+  minBandPx: number,
+  yLo = -Infinity,
+  yHi = Infinity,
+): ScreenLine {
+  const len = pxs.length;
+  // Every input point yields at most two outputs (itself and a break).
+  const xs = new Float64Array(2 * len + 2);
+  const ys = new Float64Array(2 * len + 2);
+  const bands: Band[] = [];
+  let n = 0;
+  let crowded = 0;
+  let band: Band | null = null;
+  let bandCol = 0;
+  let bandLast = -1;
+  // Current run: points [start, i-1] of one column without breaks.
+  let col = 0;
+  let start = -1;
+  let iMin = -1;
+  let iMax = -1;
+  let turns = 0;
+  let dir = 0;
+  const push = (i: number) => {
+    xs[n] = pxs[i];
+    ys[n] = pys[i];
+    n++;
+  };
+  const pushBreak = () => {
+    if (n > 0 && ys[n - 1] === ys[n - 1]) {
+      xs[n] = xs[n - 1];
+      ys[n] = NaN;
+      n++;
+    }
+  };
+  /** A break came while a band was open: the band may continue past it (see below). */
+  let broken = false;
+  // The band's first column, to turn a one-column band back into line points.
+  let firstRun = 0;
+  let firstMin = 0;
+  let firstMax = 0;
+  let merged = false;
+  const pushTail = (run: number, a: number, b: number, end: number) => {
+    // Points after `run` that M4 keeps (all of them if there are few).
+    if (end - run < 4 || pys[a] < yLo || pys[b] > yHi) {
+      for (let i = run + 1; i <= end; i++) push(i);
+      return;
+    }
+    const lo = Math.min(a, b);
+    const hi = Math.max(a, b);
+    if (lo !== run && lo !== end) push(lo);
+    if (hi !== lo && hi !== run && hi !== end) push(hi);
+    push(end);
+  };
+  const closeBand = () => {
+    if (!band) return;
+    if (band.top.length === 1 && !merged) {
+      // A lone column (e.g. a sharp peak) is cheap to stroke and looks smoother stroked.
+      bands.pop();
+      crowded--;
+      pushTail(firstRun, firstMin, firstMax, bandLast);
+    } else {
+      // Resume the line from the last point inside the band.
+      pushBreak();
+      push(bandLast);
+    }
+    if (broken) pushBreak();
+    broken = false;
+    band = null;
+  };
+  const flush = (end: number) => {
+    if (start < 0) return;
+    const run = start;
+    start = -1;
+    if (end > run && turns > 0 && pys[iMax] - pys[iMin] >= minBandPx) {
+      // The column's extent includes the segment arriving from the previous point (NaN = break).
+      const prev = run > 0 ? pys[run - 1] : NaN;
+      const lo = prev < pys[iMin] ? prev : pys[iMin];
+      const hi = prev > pys[iMax] ? prev : pys[iMax];
+      if (band && col === bandCol) {
+        // Same column, after a break: widen it.
+        const j = band.top.length - 1;
+        band.top[j] = Math.min(band.top[j], lo);
+        band.bot[j] = Math.max(band.bot[j], hi);
+        bandLast = end;
+        broken = false;
+        merged = true;
+        return;
+      }
+      crowded++;
+      if (!band || col !== bandCol + 1) {
+        closeBand();
+        push(run); // the line reaches the band
+        band = { left: col * colW, top: [], bot: [] };
+        bands.push(band);
+        firstRun = run;
+        firstMin = iMin;
+        firstMax = iMax;
+        merged = false;
+      }
+      broken = false;
+      band.top.push(lo);
+      band.bot.push(hi);
+      bandCol = col;
+      bandLast = end;
+      return;
+    }
+    closeBand();
+    push(run);
+    pushTail(run, iMin, iMax, end);
+  };
+  for (let i = 0; i < len; i++) {
+    const y = pys[i];
+    if (!(y === y)) {
+      flush(i - 1);
+      // Inside an oscillating stretch the backend may mark unresolved jumps as breaks; an open
+      // band bridges a break when the curve keeps oscillating in the same or the next column.
+      if (band) broken = true;
+      else pushBreak();
+      dir = 0;
+      continue;
+    }
+    // Direction of the segment arriving at i; a change means the curve turned back at i - 1,
+    // which counts for i - 1's column (still the current run, flushed below if i starts a new one).
+    if (start >= 0) {
+      const d = y > pys[i - 1] ? 1 : y < pys[i - 1] ? -1 : 0;
+      if (d !== 0) {
+        if (dir !== 0 && d !== dir) turns++;
+        dir = d;
+      }
+    }
+    const c = Math.floor(pxs[i] / colW);
+    if (start < 0 || c !== col) {
+      flush(i - 1);
+      col = c;
+      start = i;
+      iMin = i;
+      iMax = i;
+      turns = 0;
+      continue;
+    }
+    if (y < pys[iMin]) iMin = i;
+    if (y > pys[iMax]) iMax = i;
+  }
+  flush(len - 1);
+  closeBand();
+  return { xs, ys, n, bands, crowded };
 }
 
 const PAD = { l: 54, r: 18, t: 14, b: 30 };
@@ -331,22 +579,85 @@ export function renderPlot(ctx: CanvasRenderingContext2D, view: PlotView, o: Ren
   // drawing, so far-off-screen values (deep zoom) keep canvas coordinates numerically sane.
   const bandLo = top - ph;
   const bandHi = bot + ph;
+  let crowded = 0;
   data.forEach((d, si) => {
     ctx.strokeStyle = PALETTE[si % PALETTE.length];
     ctx.beginPath();
+    // Only the visible slice plus one point on each side (sampled xs are ascending; the
+    // backend samples a margin around the view for panning, which is off-screen here).
+    const i0 = Math.max(0, lowerBound(d.xs, x0) - 1);
+    const i1 = Math.min(d.xs.length, lowerBound(d.xs, x1) + 1);
+    // A segment that crosses the whole plot (from above the top to below the bottom, or back)
+    // is an asymptote the backend did not mark: it becomes a break.
+    const cnt = Math.max(0, i1 - i0);
+    const sx = new Float64Array(2 * cnt);
+    const sy = new Float64Array(2 * cnt);
+    let len = 0;
+    let last = NaN;
+    for (let k = 0; k < cnt; k++) {
+      const y = d.ys[i0 + k];
+      const px = tx(d.xs[i0 + k]);
+      const py = y == null || !isFinite(y) ? NaN : ty(y);
+      if ((last < top && py > bot) || (last > bot && py < top)) {
+        sx[len] = px;
+        sy[len++] = NaN;
+      }
+      sx[len] = px;
+      sy[len++] = py;
+      last = py;
+    }
+    const colW = 1 / dpr;
+    const line = decimateColumns(sx.subarray(0, len), sy.subarray(0, len), colW, ctx.lineWidth, bandLo, bandHi);
+    crowded = Math.max(crowded, line.crowded);
+    if (line.bands.length) {
+      // Envelope, padded by half the line width like the stroke it replaces.
+      const h = ctx.lineWidth / 2;
+      const cl = (v: number) => Math.min(bandHi, Math.max(bandLo, v));
+      ctx.fillStyle = ctx.strokeStyle;
+      // A stroke spreads half its width sideways too: each column takes the extent of its
+      // neighbours within that distance.
+      const k = Math.max(0, Math.round(h / colW));
+      for (const b of line.bands) {
+        const m = b.top.length;
+        const tops: number[] = [];
+        const bots: number[] = [];
+        for (let j = 0; j < m; j++) {
+          let t = b.top[j];
+          let u = b.bot[j];
+          for (let q = Math.max(0, j - k); q <= Math.min(m - 1, j + k); q++) {
+            if (b.top[q] < t) t = b.top[q];
+            if (b.bot[q] > u) u = b.bot[q];
+          }
+          tops.push(cl(t - h));
+          bots.push(cl(u + h));
+        }
+        ctx.beginPath();
+        ctx.moveTo(b.left - h, tops[0]);
+        for (let j = 0; j < m; j++) {
+          ctx.lineTo(b.left + j * colW - (j ? 0 : h), tops[j]);
+          ctx.lineTo(b.left + (j + 1) * colW + (j === m - 1 ? h : 0), tops[j]);
+        }
+        for (let j = m - 1; j >= 0; j--) {
+          ctx.lineTo(b.left + (j + 1) * colW + (j === m - 1 ? h : 0), bots[j]);
+          ctx.lineTo(b.left + j * colW - (j ? 0 : h), bots[j]);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.beginPath();
+    }
     let pen = false;
     let prevX = 0;
     let prevY = 0;
     let endX = NaN;
     let endY = NaN;
-    for (let i = 0; i < d.xs.length; i++) {
-      const y = d.ys[i];
-      if (y == null || !isFinite(y)) {
+    for (let i = 0; i < line.n; i++) {
+      const py = line.ys[i];
+      if (!(py === py)) {
         pen = false;
         continue;
       }
-      const px = tx(d.xs[i]);
-      const py = ty(y);
+      const px = line.xs[i];
       if (pen && !((prevY < top && py > bot) || (prevY > bot && py < top))) {
         const c = clipSegmentY(prevX, prevY, px, py, bandLo, bandHi);
         if (c) {
@@ -370,6 +681,7 @@ export function renderPlot(ctx: CanvasRenderingContext2D, view: PlotView, o: Ren
     ctx.stroke();
   });
   ctx.restore();
+  tr.oscillates = crowded >= Math.max(8, 0.02 * pw * dpr);
 
   const hover = o.hover;
   if (hover && hover.mx >= PAD.l && hover.mx <= PAD.l + pw && hover.my >= padT && hover.my <= padT + ph) {
