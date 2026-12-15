@@ -6,6 +6,7 @@ let off = () => {}
 onMounted(() => { if (root.value) off = observeReveal(root.value) })
 onBeforeUnmount(() => off())
 const logo = "/jaiden/logo.svg"
+const logoDark = "/jaiden/logo-dark.svg"
 const year = new Date().getFullYear()
 </script>
 
@@ -23,7 +24,7 @@ const year = new Date().getFullYear()
     </section>
     <footer class="foot">
       <div class="in">
-        <div class="brand"><img :src="logo" alt="" width="26" height="26" /><strong>Jaiden</strong>
+        <div class="brand"><img class="lg-light" :src="logo" alt="" width="27" height="26" /><img class="lg-dark" :src="logoDark" alt="" width="27" height="26" /><strong>Jaiden</strong>
           <p>Un cuaderno de matemáticas ligero, de escritorio.</p></div>
         <nav aria-label="Documentación"><h4>Documentación</h4>
           <a href="/jaiden/documentacion/">Ver toda la documentación</a><a href="/jaiden/guia/primeros-pasos">Primeros pasos</a><a href="/jaiden/guia/sintaxis">Sintaxis</a><a href="/jaiden/novedades">Novedades</a></nav>
@@ -38,6 +39,7 @@ const year = new Date().getFullYear()
 </template>
 
 <style scoped>
+.lg-dark { display: none; }
 .box { text-align: center; padding: 64px 24px; border-radius: 24px; border: 1px solid var(--jd-glass-border);
   background: radial-gradient(ellipse 70% 120% at 50% 0%, color-mix(in srgb, var(--jd-c2) 22%, transparent), transparent 70%), var(--jd-glass); }
 .box p { margin: 14px 0 0; color: var(--vp-c-text-2); font-size: 17px; }
@@ -56,4 +58,9 @@ nav a { font-size: 14px; color: var(--vp-c-text-2); text-decoration: none; } nav
 .legal { max-width: 1120px; margin: 36px auto 0; padding-top: 20px; border-top: 1px solid var(--vp-c-divider); font-size: 13px; color: var(--vp-c-text-2); }
 .legal a { color: var(--vp-c-brand-1); }
 @media (max-width: 640px) { .in { grid-template-columns: 1fr 1fr; } .brand { grid-column: 1 / -1; } .box { padding: 48px 18px; } }
+</style>
+
+<style>
+.dark .foot .lg-light { display: none; }
+.dark .foot .lg-dark { display: inline-block; }
 </style>

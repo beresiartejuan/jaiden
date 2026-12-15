@@ -64,8 +64,17 @@ export default defineConfig({
   lastUpdated: false,
   appearance: true, // modo oscuro/claro; sigue la preferencia del sistema
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/jaiden/logo.svg' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/jaiden/favicon.svg' }],
+    ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/jaiden/favicon-32.png' }],
+    ['link', { rel: 'apple-touch-icon', href: '/jaiden/apple-touch-icon.png' }],
     ['meta', { name: 'theme-color', content: '#7a7bf0' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:title', content: 'Jaiden' }],
+    ['meta', { property: 'og:description', content: 'Un cuaderno de matemáticas ligero, de escritorio: cálculo simbólico, gráficos 2D y 3D, hojas .jaiden.' }],
+    ['meta', { property: 'og:image', content: 'https://beresiartejuan.github.io/jaiden/og-image.png' }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],
   markdown: {
     math: true,
@@ -81,7 +90,7 @@ export default defineConfig({
     },
   },
   themeConfig: {
-    logo: '/logo.svg',
+    logo: { light: '/logo.svg', dark: '/logo-dark.svg' },
     siteTitle: 'Jaiden',
     nav: [
       { text: 'Descargar', link: '/#descargar' },
