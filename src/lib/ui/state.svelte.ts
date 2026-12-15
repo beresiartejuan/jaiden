@@ -1,3 +1,5 @@
+import { tick } from "svelte";
+
 export const ui = $state({
   focusId: null as string | null,
   focusTick: 0,
@@ -33,6 +35,14 @@ export function startBusy(label: string, blocking = false): () => void {
 export function requestFocus(id: string | null) {
   ui.focusId = id;
   ui.focusTick++;
+}
+
+/** Smoothly scrolls a cell into view once the DOM has been updated. */
+export function scrollToCell(id: string, block: ScrollLogicalPosition) {
+  tick().then(() => {
+    if (typeof document === "undefined") return; // tests
+    document.querySelector(`[data-cell-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block, behavior: "smooth" });
+  });
 }
 
 export interface Toast {
