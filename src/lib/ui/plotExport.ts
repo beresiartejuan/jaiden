@@ -107,12 +107,13 @@ export function currentTheme(): "light" | "dark" {
 }
 
 /**
- * Before printing: swaps every mounted plot canvas for a high-res light PNG <img>.
- * Returns a function that restores the canvases.
+ * Before printing: swaps every mounted plot canvas for a high-res PNG <img> in the app's
+ * current theme (so a dark sheet prints dark). Returns a function that restores the canvases.
  */
 export async function preparePlotsForPrint(): Promise<() => void> {
   const undo: (() => void)[] = [];
   const canvases = document.querySelectorAll<HTMLElement>("[data-plot-key]");
+  const theme = currentTheme();
   for (const cv of canvases) {
     const k = cv.dataset.plotKey ?? "";
     const entry = live.get(k);
@@ -124,8 +125,8 @@ export async function preparePlotsForPrint(): Promise<() => void> {
       const width = 1600;
       const height = Math.round((1600 * cssH) / cssW);
       const blob = entry3
-        ? await entry3.snapshot(width, height, "light")
-        : await plotToPngBlob(entry!.getItem(), { width, height, theme: "light", legend: false, key: k });
+        ? await entry3.snapshot(width, height, theme)
+        : await plotToPngBlob(entry!.getItem(), { width, height, theme, legend: false, key: k });
       const url = URL.createObjectURL(blob);
       const img = new Image();
       img.className = "print-plot";

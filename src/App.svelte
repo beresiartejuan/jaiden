@@ -38,6 +38,7 @@
   import { changedCellId, sameSnapshot, SheetHistory, snapshotOf, type SheetSnapshot } from "./lib/sheet/history";
   import { welcomeSheet } from "./lib/sheet/welcome";
   import { fileName } from "./lib/sheet/recent";
+  import { sheetBackgroundHex } from "./lib/ui/pdfBackground";
   import { listen } from "@tauri-apps/api/event";
   import { anyPlotToPngBytes, preparePlotsForPrint } from "./lib/ui/plotExport";
   import { ui, requestFocus, showToast, errMsg, onMemoryUsage, flashCell } from "./lib/ui/state.svelte";
@@ -45,6 +46,7 @@
   import CellView from "./lib/components/Cell.svelte";
   import Inserter from "./lib/components/Inserter.svelte";
   import SettingsModal from "./lib/components/SettingsModal.svelte";
+  import CheatsheetModal from "./lib/components/CheatsheetModal.svelte";
   import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
   import RecoveryDialog from "./lib/components/RecoveryDialog.svelte";
   import RecentFiles from "./lib/components/RecentFiles.svelte";
@@ -71,6 +73,7 @@
   let gen = 0;
   let queue: Promise<void> = Promise.resolve();
   let showSettings = $state(false);
+  let showCheatsheet = $state(false);
   let settingsSection = $state<"ai" | undefined>(undefined);
   let aiOpen = $state(false);
   type SaveChoice = "save" | "discard" | "cancel";
@@ -550,12 +553,14 @@
     try {
       const p = await pickPdfPath(sheet.title || "Sin título");
       if (!p) return;
+      // Hoja oscura: el PDF lleva el fondo también en los márgenes (pdf_background.rs).
+      const background = theme === "dark" ? sheetBackgroundHex() : null;
       ui.printing = true;
       document.documentElement.classList.add("printing");
       await tick();
       restore = await preparePlotsForPrint();
       await nextFrames(2);
-      const r = await exportPdf(p);
+      const r = await exportPdf(p, background ?? undefined);
       if (r.direct) showToast(`PDF guardado en ${p}`, "success", 4500);
       else {
         delay = 1500;
@@ -755,12 +760,12 @@
       let fn: (() => void) | null = null;
       if (k === "a" && e.shiftKey) {
         e.preventDefault();
-        if (!busy && !confirm && !showSettings) toggleAi();
+        if (!busy && !confirm && !showSettings && !showCheatsheet) toggleAi();
         return;
       }
       if (k === "z" || (k === "y" && !e.shiftKey)) {
         // Inside an editor / input the native undo wins; otherwise it acts on the sheet.
-        if (isTextTarget(e.target) || busy || confirm || showSettings || recoveryEntries.length) return;
+        if (isTextTarget(e.target) || busy || confirm || showSettings || showCheatsheet || recoveryEntries.length) return;
         e.preventDefault();
         if (k === "y" || e.shiftKey) doRedo();
         else doUndo();
@@ -811,6 +816,7 @@
     onopenrecent={doOpenRecent}
     onclearrecent={clearRecent}
     onwelcome={doWelcome}
+    oncheatsheet={() => (showCheatsheet = true)}
     {canUndo}
     {canRedo}
     {undoLabel}
@@ -885,6 +891,9 @@
   </div>
 </div>
 
+{#if showCheatsheet}
+  <CheatsheetModal onclose={() => (showCheatsheet = false)} />
+{/if}
 {#if showSettings}
   <SettingsModal settings={sheet.settings} section={settingsSection} onclose={() => (showSettings = false)} onchange={touch} onrestart={doRestart} />
 {/if}

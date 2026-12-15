@@ -5,6 +5,7 @@ mod expr;
 mod files;
 mod memory;
 mod pdf;
+mod pdf_background;
 mod integrate;
 mod plot;
 mod recovery;

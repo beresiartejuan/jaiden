@@ -91,8 +91,9 @@ export interface ExportPdfResult {
   direct: boolean;
 }
 
-export function exportPdf(path: string): Promise<ExportPdfResult> {
-  return invoke<ExportPdfResult>("export_pdf", { path });
+/** `background`: `#rrggbb` painted behind every page (dark sheets only); omit it to keep the PDF as printed. */
+export function exportPdf(path: string, background?: string): Promise<ExportPdfResult> {
+  return invoke<ExportPdfResult>("export_pdf", { path, background });
 }
 
 export interface MemoryConfig {

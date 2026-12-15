@@ -42,8 +42,7 @@
   --syn-head: #b9baff;
 }
 
-:root[data-theme="light"],
-:root[data-theme="dark"].printing {
+:root[data-theme="light"] {
   color-scheme: light;
   --bg: #f3f4f8;
   --bg-bar: rgba(243, 244, 248, 0.85);
@@ -158,6 +157,14 @@ button { cursor: pointer; }
   canvas { max-width: 100%; }
   .edit { display: none !important; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+
+  /* Tema oscuro: la hoja conserva los tokens oscuros de la app en vez de los claros. Los márgenes de
+     página los fija WebKitGTK (pdf.rs) y quedan claros: @page no se aplica ahí. Los gráficos se
+     imprimen como PNG del tema actual (ver plotExport.ts). */
+  :root[data-theme="dark"], :root[data-theme="dark"] body { background: var(--bg) !important; color: var(--fg); }
+  :root[data-theme="dark"] .print-src { background: var(--surface-2); color: var(--fg); border-bottom-color: var(--border); }
+  :root[data-theme="dark"] .cell.math { border-color: var(--border) !important; }
+  :root[data-theme="dark"] .plot { background: var(--surface-2) !important; border-color: var(--border) !important; }
 }
 
 :root.printing .ai-panel { display: none !important; }

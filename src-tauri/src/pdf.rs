@@ -7,6 +7,8 @@
 
 use serde::Serialize;
 
+use crate::pdf_background::{paint_page_backgrounds, parse_hex_color};
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportPdfResult {
@@ -143,11 +145,32 @@ pub(crate) fn find_file_printer() -> Option<String> {
     choose_file_printer(&candidates, Some(&localized))
 }
 
+/// Pinta el fondo oscuro en el PDF ya escrito. Si falla, el PDF sin fondo se conserva.
+#[cfg(target_os = "linux")]
+async fn paint_background(path: String, rgb: [u8; 3]) {
+    let result = tokio::task::spawn_blocking(move || {
+        paint_page_backgrounds(std::path::Path::new(&path), rgb)
+    })
+    .await;
+    match result {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => {
+            eprintln!("[pdf] no se pudo pintar el fondo oscuro; se conserva el PDF sin fondo: {e}")
+        }
+        Err(e) => {
+            eprintln!("[pdf] no se pudo pintar el fondo oscuro; se conserva el PDF sin fondo: {e}")
+        }
+    }
+}
+
+/// `background`: color `#rrggbb` de la hoja oscura. Si se indica, cada página del PDF
+/// se rellena con ese color (ver `pdf_background.rs`); si no, el PDF sale tal cual.
 #[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn export_pdf(
     webview: tauri::WebviewWindow,
     path: String,
+    background: Option<String>,
 ) -> Result<ExportPdfResult, String> {
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -156,6 +179,7 @@ pub async fn export_pdf(
     if !std::path::Path::new(&path).is_absolute() {
         return Err(format!("La ruta '{path}' no es absoluta"));
     }
+    let background = background.as_deref().map(parse_hex_color).transpose()?;
     let (tx, rx) = tokio::sync::oneshot::channel::<Result<(), String>>();
     let uri = path_to_file_uri(&path);
 
@@ -167,6 +191,11 @@ pub async fn export_pdf(
             };
 
             let view = wv.inner();
+            // Sin fondos impresos, la hoja oscura saldría blanca (WebKit lo activa por defecto;
+            // se fija explícitamente para no depender de ese valor).
+            if let Some(settings) = webkit2gtk::WebViewExt::settings(&view) {
+                webkit2gtk::SettingsExt::set_print_backgrounds(&settings, true);
+            }
             let op = webkit2gtk::PrintOperation::new(&view);
 
             let settings = gtk::PrintSettings::new();
@@ -215,7 +244,12 @@ pub async fn export_pdf(
         .map_err(|e| format!("No se pudo acceder al visor web: {e}"))?;
 
     match rx.await {
-        Ok(Ok(())) => Ok(ExportPdfResult { direct: true }),
+        Ok(Ok(())) => {
+            if let Some(rgb) = background {
+                paint_background(path, rgb).await;
+            }
+            Ok(ExportPdfResult { direct: true })
+        }
         Ok(Err(e)) => Err(e),
         Err(_) => Err("La exportación a PDF se interrumpió".to_string()),
     }
@@ -226,7 +260,10 @@ pub async fn export_pdf(
 pub async fn export_pdf(
     webview: tauri::WebviewWindow,
     _path: String,
+    background: Option<String>,
 ) -> Result<ExportPdfResult, String> {
+    // El diálogo del sistema no escribe el archivo, así que no hay nada que pintar.
+    let _ = background;
     webview
         .print()
         .map_err(|e| format!("No se pudo abrir el diálogo de impresión: {e}"))?;
