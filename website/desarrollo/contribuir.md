@@ -29,31 +29,59 @@ Desde la raíz del repositorio:
 Para el backend, dentro de `src-tauri/`:
 
 ```bash
-cargo test      # tests del evaluador, muestreo, integración, memoria, PDF…
-cargo clippy    # lints
-cargo fmt       # formato
+cargo test                                # tests unitarios (evaluador, muestreo, integración, memoria, PDF…)
+cargo clippy --all-targets -- -D warnings # lints: cualquier aviso falla
+cargo fmt                                 # formato (rustfmt por defecto, sin configuración propia)
 ```
+
+### Tests
+
+- **Frontend** (`pnpm test`, Vitest): cada test vive junto a su módulo (`*.test.ts`). El motor se
+  puede usar en el mismo hilo (`src/lib/engine/local.ts`), sin Worker, y el asistente tiene un host en
+  memoria (`src/lib/ai/testHost.ts`). Los ejemplos de la chuleta (`cheatsheet.ts`) y de la hoja de
+  bienvenida (`sheet/welcome.ts`) se ejecutan de verdad en sus tests: deben seguir siendo válidos en
+  Nerdamer.
+- **Rust** (`cargo test`): los tests están en el mismo archivo que el código que prueban.
+- **Benchmarks** (ignorados por defecto, en `plot.rs` y `surface.rs`):
+  `cargo test --release bench_ -- --ignored --nocapture`.
+- **Caracterización bit a bit**: `characterisation_exact_samples` (`plot.rs`),
+  `characterisation_exact_surface` (`surface.rs`) y `characterisation_exact_bits` (`integrate.rs`)
+  comparan el resultado con valores esperados, bit a bit (`f64::to_bits` o un hash de esos bits). Si
+  uno falla, el resultado numérico ha cambiado: en una refactorización es un error.
+
+### Convenciones
+
+- Un refactor que no cambia el comportamiento deja los tests en verde sin tocar sus expectativas.
+- La interfaz y los mensajes de error están en español, tuteando al usuario («tú»); la documentación
+  también. Los comentarios de código mezclan español e inglés: sigue el estilo del archivo que editas.
 
 ## Antes de abrir un pull request
 
 1. `pnpm check` y `pnpm test` sin errores.
-2. `cargo test` y `cargo clippy` sin errores ni avisos nuevos, si tocaste Rust.
+2. Si tocaste Rust: `cargo test`, `cargo clippy --all-targets -- -D warnings` y `cargo fmt` sin errores ni avisos nuevos.
 3. Prueba el cambio en la aplicación (`pnpm tauri dev`), no solo con los tests.
-4. Si cambias el contrato entre frontend y Rust, actualiza `src/lib/types.ts`, `src/lib/api.ts` y `docs/ARCHITECTURE.md`.
+4. Si cambias el contrato entre frontend y Rust, actualiza `src/lib/types.ts`, `src/lib/api.ts`, la
+   sección de contrato de `docs/ARCHITECTURE.md` y la de [arquitectura](/desarrollo/arquitectura).
 
 ## Dónde está cada cosa
 
 | Quiero cambiar… | Mira en… |
 | --- | --- |
-| Cómo se interpreta una línea de una celda | `src/lib/engine/` (`parse.ts`, `index.ts`) |
+| Cómo se interpreta una línea de una celda | `src/lib/engine/` (`runner.ts`, `parse.ts`) |
 | El autocompletado | `src/lib/engine/completions.ts` |
-| El formato `.jaiden` o el Markdown | `src/lib/sheet/` |
-| La interfaz | `src/lib/components/` y `src/App.svelte` |
+| Editar, deshacer o ejecutar celdas | `src/lib/sheet/session.svelte.ts`, `runs.svelte.ts`, `editHistory.svelte.ts` |
+| El formato `.jaiden` o el Markdown | `src/lib/sheet/model.ts`, `markdown.ts` |
+| Guardar, abrir, cerrar o los avisos de cambios sin guardar | `src/lib/app/fileActions.svelte.ts` |
+| Atajos de teclado | `src/lib/app/shortcuts.ts` (y `src/lib/ui/editor.ts` dentro de una celda) |
+| La recuperación tras un cierre inesperado | `src/lib/app/recovery.ts`, `src-tauri/src/recovery.rs` |
+| La pantalla de inicio | `src/lib/home/`, `src/lib/components/Home.svelte` |
+| El asistente de IA | `src/lib/ai/` y `src-tauri/src/ai/` |
+| La interfaz | `src/lib/components/` y `src/App.svelte` (composición y vistas) |
 | Colores y temas | `src/styles.css` |
 | El dibujado de gráficos | `src/lib/ui/plotRender.ts` y `components/Plot.svelte` |
 | Funciones soportadas en gráficos e integrales | `src-tauri/src/expr/funcs.rs` |
-| El muestreo o la integración | `src-tauri/src/plot.rs`, `integrate.rs` |
-| El PDF o el límite de memoria | `src-tauri/src/pdf.rs`, `memory.rs` |
+| El muestreo o la integración | `src-tauri/src/plot.rs`, `surface.rs`, `integrate.rs` |
+| El PDF o el límite de memoria | `src-tauri/src/pdf.rs`, `pdf_background.rs`, `memory.rs` |
 
 Más detalle en la [arquitectura](/desarrollo/arquitectura).
 

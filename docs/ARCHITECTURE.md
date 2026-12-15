@@ -8,21 +8,135 @@ muestreo se hace en Rust.
 
 ```
 jaiden/
-├── src/                      # Frontend (Svelte + TS)
-│   ├── lib/
-│   │   ├── engine/           # Intérprete de celdas sobre Nerdamer (sin UI), corre en un Web Worker
-│   │   ├── sheet/            # Modelo de hoja, serialización .jaiden / .md
-│   │   ├── components/       # Componentes Svelte
-│   │   └── api.ts            # Wrappers tipados de los comandos Tauri
-│   └── App.svelte
-└── src-tauri/                # Backend Rust
-    └── src/
-        ├── expr/             # Parser + evaluador de expresiones numéricas
-        ├── plot.rs           # Muestreo de funciones
-        ├── integrate.rs      # Integración numérica
-        ├── files.rs          # Leer/escribir hojas (atómico, gzip opcional)
-        ├── recovery.rs       # Instantáneas de autoguardado para recuperar tras un cierre inesperado
-        └── config.rs         # Configuración de la app (config.json) + lectura robusta
+├── src/                          # Frontend (Svelte 5 + TS)
+│   ├── main.ts                   # Monta App.svelte y carga las fuentes
+│   ├── App.svelte                # Composición (ver abajo)
+│   ├── styles.css                # Tokens de color, tema claro/oscuro, estilos de impresión
+│   ├── vite-env.d.ts, node-test.d.ts  # Declaraciones de tipos (Vite, tests)
+│   └── lib/
+│       ├── types.ts              # Tipos compartidos (contrato entre módulos)
+│       ├── api.ts                # Wrappers tipados de los comandos Tauri
+│       ├── appConfig.svelte.ts   # config.json en el frontend (se carga al arrancar)
+│       ├── cheatsheet.ts         # Chuleta de funciones
+│       ├── engine/               # Intérprete de celdas sobre Nerdamer, en un Web Worker
+│       ├── sheet/                # La hoja abierta: modelo, sesión, edición, ejecución, formatos
+│       ├── app/                  # Flujos de la aplicación: archivos, recuperación, atajos, arranque
+│       ├── ai/                   # Asistente de IA: chat, herramientas, configuración
+│       ├── home/                 # Pantalla de inicio: biblioteca y vistas previas
+│       ├── ui/                   # Estado de UI, editor, gráficos, Markdown, PDF
+│       └── components/           # Componentes Svelte
+└── src-tauri/                    # Backend Rust
+    └── src/                      # Ver «Backend (Rust)» más abajo
+```
+
+**`App.svelte` solo compone.** Crea el motor, la `SheetSession`, los `RecoverySnapshots` y los
+`FileActions`; mantiene el estado de vista (inicio, ajustes, chuleta, panel del asistente,
+arranque), el tema y el título de la ventana, el host de herramientas del asistente, el arranque,
+el temporizador de instantáneas, los hooks de blur/visibilidad, los atajos globales, las
+suscripciones de Tauri y el layout. La lógica vive en `lib/sheet` y `lib/app`.
+
+### Frontend
+
+**`lib/sheet/`** — la hoja abierta (no importa `App.svelte`):
+
+| Archivo | Responsabilidad |
+|---------|-----------------|
+| `session.svelte.ts` | `SheetSession`: hoja, ruta, `dirty`, `isWelcome`, `rev`. Ediciones de celdas (borrar ofrece «Deshacer» en el aviso), deshacer/rehacer (restaura la instantánea, marca desactualizadas las salidas afectadas y enfoca la celda cambiada) |
+| `runs.svelte.ts` | `SheetRuns`: cola hacia el motor, salidas, celdas desactualizadas, contadores, progreso de «Ejecutar todo», Detener (`SLOW_MS`, `STOP_MSG`) |
+| `editHistory.svelte.ts` | `EditHistory`: agrupa las ediciones de texto sobre `SheetHistory` (pausa de 1200 ms) y expone `canUndo`/`canRedo` y etiquetas reactivas |
+| `history.ts` | `SheetHistory`: pila acotada de instantáneas de la estructura (puro, con tests) |
+| `model.ts` | Modelo de hoja, `serializeSheet` / `parseSheet` (`.jaiden` v1 y v2), `cleanProtectedNames` |
+| `files.ts` | Diálogos y E/S de hojas (`OpenedSheet`, `openSheetDialog`, `saveSheet`, …) |
+| `markdown.ts` | Exportar e importar Markdown |
+| `recent.ts` | Presentación de rutas recientes (nombre, carpeta abreviada, «hace N min») |
+| `welcome.ts` | Hoja de bienvenida (tutorial) |
+| `__fixtures__/` | Archivos de conformidad del formato (`format.test.ts`) |
+
+**`lib/app/`** — flujos que unen la sesión con Tauri:
+
+| Archivo | Responsabilidad |
+|---------|-----------------|
+| `fileActions.svelte.ts` | `FileActions`: **única** guarda de cambios sin guardar (Guardar / No guardar / Cancelar; es dueña del diálogo de confirmación). Nueva, bienvenida, abrir (diálogo, reciente, ruta de lanzamiento, archivo que falta), guardar, guardar como (mueve las referencias de fijadas y grupos), exportar Markdown, recuperación, cierre y reinicio |
+| `recovery.ts` | `RecoverySnapshots`: escribe y borra la instantánea de la sesión, en serie. Solo escribe si la hoja está sucia y `rev` cambió; pausa/reanuda; `SNAPSHOT_INTERVAL_MS` (5 s) |
+| `shortcuts.ts` | `resolveShortcut` (tabla pura de atajos Ctrl/⌘) e `isTextTarget` |
+| `startup.ts` | Qué se muestra al arrancar (ruta de lanzamiento, recuperación, bienvenida, inicio) |
+| `printPdf.ts` | `exportSheetPdf`: prepara la hoja para imprimir y llama a `export_pdf` |
+| `aiHost.svelte.ts` | `createAiHost`: `ToolHost` del asistente sobre la sesión y un motor auxiliar; `sheetView`, `sheetContext`, `insertProposedCell`, `revealCell` |
+| `tauri.ts` | `subscribe()`: suscripciones a eventos de Tauri que no hacen nada fuera de Tauri |
+
+**`lib/engine/`** — intérprete de celdas (ver «Motor en un Web Worker»).
+
+**`lib/ai/`** — asistente:
+
+| Archivo | Responsabilidad |
+|---------|-----------------|
+| `chat.svelte.ts` | Estado del chat y bucle del agente (máximo `MAX_TOOL_ROUNDS` = 8 rondas por mensaje) |
+| `tools.ts` | Herramientas, modos de permiso y ejecución contra un `ToolHost` (puro) |
+| `evaluate.ts` | `evaluate` en un motor auxiliar aislado |
+| `context.ts` | Serializa la hoja como texto para el modelo |
+| `prompt.ts` | Prompt de sistema y división de respuestas en texto y bloques de código |
+| `presets.ts` | Plantillas de proveedores |
+| `config.svelte.ts` | Configuración global del asistente (los perfiles viven en Rust) |
+| `api.ts`, `types.ts` | Contrato con `src-tauri/src/ai/` |
+| `testHost.ts` | `ToolHost` en memoria para los tests (la app no lo importa) |
+
+**`lib/home/`** — `library.ts` (lógica pura de la pantalla de inicio: grupos como colecciones
+virtuales de rutas, fijadas, recientes, filtro) y `previews.svelte.ts` (vistas previas perezosas,
+en caché por ruta y fecha de modificación).
+
+**`lib/ui/`** — estado y utilidades de presentación:
+
+| Archivo | Responsabilidad |
+|---------|-----------------|
+| `state.svelte.ts` | Estado de UI compartido (`ui`, ocupado, foco, `scrollToCell`, avisos, memoria) |
+| `editor.ts` | Extensiones de CodeMirror y atajos del editor de celda |
+| `plotRender.ts` | Renderer 2D, sobre el canvas de pantalla y sobre canvas separados (PNG e impresión) |
+| `plotExport.ts` | Exportar PNG de gráficos 2D y 3D; registro de vistas vivas |
+| `plotActions.ts` | «Copiar como imagen» y «Guardar PNG» |
+| `plot3d.ts` | Funciones puras 3D (malla, recorte, ticks, degradado) |
+| `plot3dScene.ts` | Escena three.js (carga diferida) |
+| `plot3dPool.ts` | Límite de contextos WebGL vivos (`MAX_LIVE_3D`) |
+| `katex.ts`, `markdown.ts` | Render de LaTeX (con caché) y de Markdown |
+| `external.ts` | `openExternal`: enlaces que salen de la app |
+| `pdfBackground.ts` | Color de fondo de la hoja, para el PDF de tema oscuro |
+
+**`lib/components/`** — componentes Svelte, por zona:
+
+| Zona | Componentes |
+|------|-------------|
+| Ventana y comunes | `TopBar` (barra y menús), `Menu` (menú desplegable accesible), `Modal`, `Toasts`, `BusyIndicator`, `Icon` |
+| Hoja | `Cell` (celda), `Editor` (CodeMirror, carga diferida), `Outputs` (salidas), `Inserter` (+ Cálculo / + Texto), `MarkdownBody`, `Latex`, `Plot`, `Plot3D` |
+| Inicio | `Home`, `SheetCard`, `GroupDialog` |
+| Diálogos | `SettingsModal`, `CheatsheetModal`, `ConfirmDialog`, `RecoveryDialog` |
+| Asistente | `AiPanel`, `AiMessage`, `AiToolCard`, `AiSettings` |
+
+### Backend (Rust)
+
+```
+src-tauri/src/
+├── main.rs              # Punto de entrada (no tocar: oculta la consola en Windows)
+├── lib.rs               # Builder de Tauri, plugins y registro de comandos
+├── expr/
+│   ├── mod.rs           # Compilación a bytecode y evaluación
+│   ├── parser.rs        # Lexer y parser de expresiones numéricas
+│   └── funcs.rs         # Funciones disponibles en el evaluador
+├── plot.rs              # Muestreo de funciones 2D (plot)
+├── surface.rs           # Muestreo de superficies (plot3d)
+├── integrate.rs         # Integración numérica (nintegrate)
+├── files.rs             # Leer/escribir hojas (atómico, gzip con tope, BOM), binarios, ruta de lanzamiento
+├── preview.rs           # Vista previa de hojas para la pantalla de inicio
+├── recovery.rs          # Instantáneas de recuperación (autoguardado)
+├── config.rs            # config.json v2, copias .bak y .corrupt-<ts>
+├── memory.rs            # Límite de memoria (cgroups / systemd-run) y monitor
+├── pdf.rs               # Exportación a PDF (WebKitGTK en Linux)
+├── pdf_background.rs    # Fondo oscuro en el PDF exportado (lopdf)
+└── ai/
+    ├── mod.rs           # Estado, cliente HTTP compartido y comandos
+    ├── config.rs        # Perfiles, permisos y ai.json
+    ├── keys.rs          # Claves: llavero del SO / keys.json / memoria
+    ├── wire.rs          # Dialectos openai y anthropic
+    ├── sse.rs           # Parser incremental de SSE
+    └── webfetch.rs      # Herramienta web_fetch
 ```
 
 ## Sintaxis de una celda de cálculo
@@ -94,7 +208,8 @@ engine/
 ├── runner.ts        # Intérprete puro (createRunner(backend)): usa nerdamer, recibe Rust inyectado
 ├── errors.ts        # Traducción de errores (tabla) — puro
 ├── notes.ts         # Notas de resultados sin evaluar — puro
-├── parse.ts         # Utilidades de texto — puro
+├── parse.ts         # Utilidades de texto de la sintaxis de celdas — puro
+├── completions.ts   # Lista de autocompletado (funciones, constantes, palabras clave)
 ├── protocol.ts      # Tipos de los mensajes hilo principal ↔ worker
 ├── workerCore.ts    # Lado worker: cola ordenada de run/reset + cliente RPC (testeable sin Worker)
 ├── worker.ts        # Punto de entrada del worker (conecta workerCore con `self`)
@@ -167,16 +282,21 @@ recovery_delete(args: { sessionId }): void
 recovery_list(args: { sessionId?: string }): { sessionId; path; title; savedAt; sheet }[]
 // Ver "Autoguardado y recuperación".
 write_binary(body: Uint8Array, header "x-path": encodeURIComponent(path)): void  // PNG; crea carpetas
-export_pdf(args: { path: string }): { direct: boolean }
+export_pdf(args: { path: string; background?: string }): { direct: boolean }
 // Linux: PDF directo vía webkit2gtk PrintOperation ("Print to File"), sin diálogo.
 // Otros SO: abre el diálogo de impresión del sistema (direct = false).
+// background: #rrggbb de la hoja oscura; se pinta bajo cada página (pdf_background.rs).
 ```
+
+Otros comandos: `sheet_preview(path)` (vista previa para la pantalla de inicio),
+`get_launch_path()` (hoja pasada al lanzar la app), y los de configuración, memoria, recuperación
+e IA descritos en sus secciones.
 
 Errores: los comandos devuelven `Result<_, String>`; el mensaje se muestra en la celda.
 Los diálogos de abrir/guardar usan `@tauri-apps/plugin-dialog` desde el frontend.
 
 Los tipos compartidos del frontend están en `src/lib/types.ts` y los wrappers de
-comandos en `src/lib/api.ts`.
+comandos en `src/lib/api.ts` (los del asistente, en `src/lib/ai/api.ts`).
 
 ## Formato de hoja `.jaiden` (JSON)
 
@@ -185,7 +305,7 @@ El formato (versión 2) está especificado en [`FORMAT.md`](FORMAT.md) (normativ
 
 - `src/lib/sheet/model.ts`: `serializeSheet` (serialización canónica: solo ajustes distintos del
   defecto, sin ids, `source` en líneas en modo plano) y `parseSheet` (v1 y v2, conserva claves y
-  tipos de celda desconocidos). Las instantáneas de recuperación (`recovery.rs` + `App.svelte`)
+  tipos de celda desconocidos). Las instantáneas de recuperación (`recovery.rs` + `app/recovery.ts`)
   usan el mismo serializador.
 - `src-tauri/src/files.rs`: `read` detecta gzip (`1f 8b`), tolera BOM y limita a **50 MB**
   descomprimidos; `gzip` es determinista (nivel 9, mtime 0, sin nombre, OS 255). `write_sheet`
@@ -204,8 +324,10 @@ Exportar a Markdown: celdas markdown tal cual; celdas math como bloque de códig
 Los gráficos se exportan como PNG en `<nombre>_archivos/grafico-N.png` y se enlazan
 dentro del bloque de salida. Los PNG se dibujan con el mismo renderer que la
 pantalla (`src/lib/ui/plotRender.ts`).
-Exportar PDF: estilos `@media print` + clase `printing` en `<html>`; los canvas de
-gráficos se reemplazan por `<img>` en alta resolución durante la exportación.
+Exportar PDF (`app/printPdf.ts` → comando `export_pdf`): estilos `@media print` + clase `printing` en
+`<html>`; los canvas de gráficos se reemplazan por `<img>` en alta resolución durante la exportación.
+En tema oscuro se envía el color de fondo (`ui/pdfBackground.ts`) y `pdf_background.rs` lo pinta bajo
+cada página.
 Los gráficos 3D (`plot3d`) se dibujan con three.js (carga diferida: `import()` dinámico de
 `src/lib/ui/plot3dScene.ts`, así el bundle inicial no crece). Se exportan igual que los 2D:
 PNG con `preserveDrawingBuffer` (render + `toBlob` en el mismo turno), `grafico-N.png` en
@@ -254,8 +376,10 @@ Rust (`src-tauri/src/config.rs`); el frontend la carga al arrancar en `src/lib/a
     "plotXMin": -10, "plotXMax": 10, "autoRun": false, "imaginaryUnit": "i",
     "protectBuiltins": true, "protectShortNames": false, "protectedNames": []
   },
-  "recentFiles": [],            // máx. 10 rutas, la más reciente primero
-  "welcomeShown": false         // ya se mostró la hoja de bienvenida
+  "recentFiles": [],            // máx. 30 rutas, la más reciente primero
+  "welcomeShown": false,        // ya se mostró la hoja de bienvenida
+  "groups": [],                 // grupos de la pantalla de inicio (colecciones virtuales de rutas)
+  "pinned": []                  // rutas fijadas en la pantalla de inicio
 }
 ```
 
@@ -284,8 +408,9 @@ Rust (`src-tauri/src/config.rs`); el frontend la carga al arrancar en `src/lib/a
 
 ## Autoguardado y recuperación
 
-`src-tauri/src/recovery.rs`. Mientras la hoja está *dirty*, el frontend (`App.svelte`) escribe una
-instantánea cada 5 s (y al perder el foco / ocultarse la ventana) con
+`src-tauri/src/recovery.rs` (Rust) y `src/lib/app/recovery.ts` (`RecoverySnapshots`). Mientras la hoja
+está *dirty*, `App.svelte` dispara `RecoverySnapshots.save()` cada 5 s (`SNAPSHOT_INTERVAL_MS`) y al
+perder el foco / ocultarse la ventana; la escritura es
 `recovery_write(sessionId, path, title, sheet)` → `<app_data_dir>/recovery/<sessionId>.jaiden`:
 gzip de `{sessionId, pid, path, title, savedAt, sheet}` (`sheet` = el `.jaiden` compacto), con
 escritura atómica (`files::write_bytes`). `sessionId` lo genera el frontend (`crypto.randomUUID()`;
@@ -293,10 +418,11 @@ Rust solo acepta `[A-Za-z0-9_-]{1,64}` para que sea un nombre de archivo seguro)
 si hubo cambios (`rev` ≠ última instantánea); las operaciones van encadenadas para que un borrado
 nunca se adelante a una escritura en vuelo.
 
-- **Se borra** (`recovery_delete`) al quedar la hoja limpia (guardar, Nuevo/Abrir/Recuperar tras
-  "No guardar"), al cerrar o reiniciar con normalidad (también tras "No guardar"). Si se cancela un
-  diálogo de abrir tras "No guardar", la hoja sigue sucia y conserva su instantánea.
-- **Al arrancar**, `recovery_list(sessionId)` devuelve las de sesiones caídas, más reciente primero:
+- **Se borra** (`recovery_delete`, `RecoverySnapshots.drop()`) al quedar la hoja limpia (guardar,
+  Nuevo/Abrir/Recuperar tras "No guardar"), al cerrar o reiniciar con normalidad (también tras "No
+  guardar"). Si se cancela un diálogo de abrir tras "No guardar", la hoja sigue sucia y conserva su
+  instantánea. Al cerrar o reiniciar se pausan las instantáneas (`pause()`).
+- **Al arrancar** (`app/startup.ts`), `recovery_list(sessionId)` devuelve las de sesiones caídas, más reciente primero:
   excluye la sesión actual y las de procesos vivos (`pid`: `/proc/<pid>` en Linux, `kill -0` en otros
   Unix; en Windows se asume caído), así varias ventanas/instancias no se pisan. De paso **limpia**
   los archivos dañados, los de más de 30 días y los que superen el tope de 20.
@@ -307,26 +433,34 @@ nunca se adelante a una escritura en vuelo.
 
 ## Deshacer / rehacer de la hoja
 
-`src/lib/sheet/history.ts` (puro, con tests): `SheetHistory` guarda instantáneas `{title, cells}`
-(máx. 100 pasos; `push(label, estadoAnterior)` limpia lo rehacible). `App.svelte` registra, antes de
-aplicar cada operación, añadir / eliminar / mover / duplicar celda, cambiar tipo, insertar desde el
-asistente, y los textos (celda o título) como **un paso por ráfaga**: se confirma tras 1,2 s sin
-teclear, al salir el foco de la hoja o antes de cualquier otra operación, de modo que el deshacer
-por carácter lo sigue haciendo CodeMirror. Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y actúan sobre la hoja solo
-si el foco **no** está en un editor, `input` o `textarea` (ahí rige el deshacer nativo). Los botones
-Deshacer/Rehacer de la barra muestran qué harán; tras eliminar una celda un toast ofrece
-"Deshacer" (solo si ese paso sigue siendo el último). Los resultados de celdas restauradas no se
-recuperan (hay que ejecutarlas). El historial se vacía al abrir/crear/recuperar otra hoja.
+- `sheet/history.ts` (puro, con tests): `SheetHistory` guarda instantáneas `{title, cells}`
+  (máx. 100 pasos, `HISTORY_LIMIT`; `push(label, estadoAnterior)` limpia lo rehacible).
+- `sheet/editHistory.svelte.ts` (`EditHistory`) agrupa los textos (celda o título) como **un paso por
+  ráfaga**: se confirma tras 1,2 s sin teclear (`EDIT_PAUSE_MS`), al salir el foco de la hoja o antes
+  de cualquier otra operación, de modo que el deshacer por carácter lo sigue haciendo CodeMirror.
+- `sheet/session.svelte.ts` (`SheetSession`) registra, antes de aplicar cada operación, añadir /
+  eliminar / mover / duplicar celda, cambiar tipo, aislar y las ediciones del asistente. `undo()` y
+  `redo()` restauran la instantánea, marcan como desactualizadas las salidas afectadas y enfocan la
+  celda cambiada.
+- Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y: `app/shortcuts.ts` decide la acción y `App.svelte` la ejecuta. Actúan
+  sobre la hoja solo si el foco **no** está en un editor, `input`, `textarea` o `select`
+  (`isTextTarget`; ahí rige el deshacer nativo). Los botones Deshacer/Rehacer de la barra muestran
+  qué harán; tras eliminar una celda un toast ofrece "Deshacer" (solo si ese paso sigue siendo el
+  último). Los resultados de celdas restauradas no se recuperan (hay que ejecutarlas). El historial
+  se vacía al abrir/crear/recuperar otra hoja (`history.reset`).
 
-## Abrir reciente y hoja de bienvenida
+## Recientes, pantalla de inicio y hoja de bienvenida
 
-- `RecentFiles.svelte` lista `recentFiles` (nombre + carpeta abreviada, `sheet/recent.ts`). Al
-  abrirse consulta `paths_exist` (Rust); los inexistentes salen atenuados y al pulsarlos se quitan
-  con un toast. Aparece como menú junto a "Abrir" en la barra y como tarjeta en la hoja de
-  bienvenida. Abrir uno pasa por `resolveUnsaved()` igual que Abrir. "Limpiar lista" vacía la lista.
+- `recentFiles` se ofrece en el menú **Abrir reciente** de la barra (`TopBar.svelte`: las 6 primeras,
+  y «Limpiar lista de recientes») y en la pantalla de inicio (`Home.svelte`, junto a las fijadas y los
+  grupos de `home/library.ts`). Los nombres y carpetas se presentan con `sheet/recent.ts`.
+- Abrir una ruta pasa por la guarda de cambios sin guardar (`FileActions.resolveUnsaved()`). Si la
+  apertura falla, `paths_exist` (Rust) distingue un archivo que ya no existe (se quita de la lista
+  con un aviso) de otros errores (se muestran en un aviso).
 - `src/lib/sheet/welcome.ts`: la hoja de bienvenida (tutorial). Se carga solo en el primer arranque
-  (`welcomeShown`) y desde Ayuda → "Hoja de bienvenida"; las hojas nuevas salen vacías.
-  `welcome.test.ts` ejecuta todas sus celdas en el motor (con la API de Rust simulada).
+  (`welcomeShown`, decidido en `app/startup.ts`) y desde Ayuda → "Hoja de bienvenida" o desde la
+  pantalla de inicio; las hojas nuevas salen vacías. `welcome.test.ts` ejecuta todas sus celdas en
+  el motor (con la API de Rust simulada).
 
 ## Límite de memoria
 
@@ -345,7 +479,7 @@ o campo ausente) el límite es 1024 MB, salvo que la RAM total sea < 1536 MB (en
   Si falta `systemd-run`/`systemctl --user`, arranca normal y `get_memory_config` informa `reason`.
   La decisión es la función pura `memory::decide`.
 - **Comandos**: `get_memory_config`, `set_memory_config(limitMb)` (no reinicia),
-  `get_memory_usage`, `restart_app` (frontend lo invoca tras el diálogo Guardar / No guardar / Cancelar).
+  `get_memory_usage`, `restart_app` (lo invoca `FileActions.restart()` tras el diálogo de cambios sin guardar).
 - **Uso**: `memory.current`/`memory.max` del cgroup propio si hay límite; si no, suma de RSS
   del proceso y descendientes. Un hilo emite el evento `memory-usage` cada 2 s; el frontend
   avisa una vez al 85 % (se rearma por debajo del 75 %).
@@ -361,11 +495,12 @@ con el frontend: `src/lib/ai/types.ts` y `src/lib/ai/api.ts`.
 
 ```
 ai/
-├── mod.rs      # Estado (cliente reqwest único, claves, peticiones en curso) y comandos Tauri
-├── config.rs   # Perfil, validación, ai.json (escritura atómica con files::write)
-├── keys.rs     # Claves: llavero del SO / keys.json (opt-in, 0600) / memoria; JAIDEN_AI_KEY; redacción
-├── sse.rs      # Parser SSE incremental (CRLF, data multilínea, cortes de UTF-8)
-└── wire.rs     # Dialectos openai/anthropic: petición, mapeo de eventos, errores
+├── mod.rs        # Estado (cliente reqwest único, claves, peticiones en curso) y comandos Tauri
+├── config.rs     # Perfil, permisos, validación, ai.json (escritura atómica con files::write)
+├── keys.rs       # Claves: llavero del SO / keys.json (opt-in, 0600) / memoria; JAIDEN_AI_KEY; redacción
+├── sse.rs        # Parser SSE incremental (CRLF, data multilínea, cortes de UTF-8)
+├── wire.rs       # Dialectos openai/anthropic: petición, mapeo de eventos, errores
+└── webfetch.rs   # Herramienta web_fetch: GET público con defensas SSRF (ver «Herramientas y permisos»)
 ```
 
 - **Perfiles**: `<app_config_dir>/ai.json` (`{profiles, activeProfileId}`), sin claves. Id vacío al
@@ -395,7 +530,8 @@ ai/
   `metadata.raw` de OpenRouter), con `status` y `retryAfterSeconds` (cabecera `Retry-After` o
   `retry_after_seconds` del cuerpo). Fallos de red → mensaje en español.
 - **Comandos**: `ai_get_config`, `ai_save_profile`, `ai_delete_profile`, `ai_set_active_profile`,
-  `ai_set_key`, `ai_list_models`, `ai_test_connection`, `ai_chat(request, onEvent)` (devuelve el id
+  `ai_set_key`, `ai_set_key_file_storage`, `ai_set_permissions`, `ai_list_models`,
+  `ai_test_connection`, `ai_web_fetch(url)`, `ai_chat(request, onEvent)` (devuelve el id
   de petición al instante y transmite en una tarea tokio; los errores previos —perfil inexistente,
   sin clave, mensajes inválidos— son el `Err` del propio comando), `ai_cancel_chat(requestId)`
   (aborta la tarea y **no envía ningún evento más**; un id desconocido no es error).
@@ -413,8 +549,9 @@ ai/
   ejecución en curso. Si el proveedor responde que no admite herramientas, se reintenta sin ellas.
 - **Herramientas** (`tools.ts`): `read_sheet`, `read_cell`, `insert_cell`, `edit_cell`,
   `delete_cell`, `run_cells`, `evaluate`, `web_fetch`. Actúan sobre la hoja a través de `ToolHost`,
-  que implementa `App.svelte`: cada mutación pasa por `record()` (un paso de deshacer) y `touch()`,
-  igual que una edición del usuario, así que Ctrl+Z la revierte.
+  que implementa `app/aiHost.svelte.ts` sobre `SheetSession`: cada mutación usa los métodos de la
+  sesión, que registran un paso de deshacer y llaman a `touch()`, igual que una edición del usuario,
+  así que Ctrl+Z la revierte.
 - **`evaluate`** (`evaluate.ts`) usa una segunda instancia del motor (otro Worker) como borrador: se
   siembra reproduciendo las celdas de cálculo de la hoja (con caché) y la expresión corre ahí; el
   motor y las celdas de la hoja no se tocan. Si la expresión define algo, se resiembra después.

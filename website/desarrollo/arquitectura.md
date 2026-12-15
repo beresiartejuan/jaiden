@@ -8,25 +8,39 @@ Jaiden es una aplicación de escritorio [Tauri 2](https://tauri.app) con un fron
 
 ```text
 jaiden/
-├── src/                      # Frontend (Svelte + TS)
-│   ├── lib/
-│   │   ├── engine/           # Intérprete de celdas sobre Nerdamer (sin UI)
-│   │   ├── sheet/            # Modelo de hoja, serialización .jaiden / .md
-│   │   ├── components/       # Componentes Svelte
-│   │   ├── ui/               # Estado de UI, editor, render de gráficos, Markdown
-│   │   └── api.ts            # Wrappers tipados de los comandos Tauri
-│   └── App.svelte
-├── src-tauri/                # Backend Rust
+├── src/                          # Frontend (Svelte 5 + TS)
+│   ├── App.svelte                # Composición: crea la sesión y los flujos, decide la vista
+│   └── lib/
+│       ├── engine/               # Intérprete de celdas sobre Nerdamer, en un Web Worker
+│       ├── sheet/                # La hoja abierta: sesión, edición, ejecución, formatos
+│       ├── app/                  # Flujos: archivos, recuperación, atajos, arranque, asistente
+│       ├── ai/                   # Asistente: chat, herramientas, configuración
+│       ├── home/                 # Pantalla de inicio: biblioteca y vistas previas
+│       ├── ui/                   # Estado de UI, editor, gráficos, Markdown, PDF
+│       ├── components/           # Componentes Svelte
+│       ├── api.ts                # Wrappers tipados de los comandos Tauri
+│       └── types.ts              # Tipos compartidos (contrato entre módulos)
+├── src-tauri/                    # Backend Rust
 │   └── src/
-│       ├── expr/             # Parser + evaluador de expresiones numéricas
-│       ├── plot.rs           # Muestreo de funciones
-│       ├── integrate.rs      # Integración numérica
-│       ├── files.rs          # Leer/escribir hojas y binarios
-│       ├── pdf.rs            # Exportación a PDF
-│       └── memory.rs         # Límite de memoria (Linux/systemd)
-├── docs/ARCHITECTURE.md      # Notas de diseño originales
-└── website/                  # Este sitio (VitePress)
+│       ├── expr/                 # Parser + evaluador de expresiones numéricas
+│       ├── plot.rs               # Muestreo de funciones 2D
+│       ├── surface.rs            # Muestreo de superficies 3D
+│       ├── integrate.rs          # Integración numérica
+│       ├── files.rs              # Leer/escribir hojas (atómico, gzip) y binarios
+│       ├── recovery.rs           # Instantáneas de recuperación
+│       ├── config.rs             # Configuración de la aplicación (config.json)
+│       ├── preview.rs            # Vista previa de hojas para la pantalla de inicio
+│       ├── pdf.rs                # Exportación a PDF
+│       ├── pdf_background.rs     # Fondo oscuro en el PDF
+│       ├── memory.rs             # Límite de memoria (Linux/systemd)
+│       └── ai/                   # Conector de IA: perfiles, claves, streaming, web_fetch
+├── docs/ARCHITECTURE.md          # Notas de diseño originales, con el detalle de cada módulo
+└── website/                      # Este sitio (VitePress)
 ```
+
+`App.svelte` solo compone: crea el motor, la sesión de la hoja (`SheetSession`), las instantáneas de
+recuperación y los flujos de archivo (`FileActions`), y decide qué vista se muestra. La lógica vive en
+`sheet/` y `app/`, y la interfaz en `components/`.
 
 ## Cómo se ejecuta una celda
 
@@ -60,10 +74,15 @@ integrate_numeric(args: {
 }): { value: number; errorEstimate: number }
 // Bound = number | "inf" | "-inf"   (JSON no tiene Infinity)
 
+sample_surface(args: {
+  expr: string; xVar: string; yVar: string; xMin: number; xMax: number;
+  yMin: number; yMax: number; nx: number; ny: number; vars: Record<string, number>;
+}): { xs: number[]; ys: number[]; zs: (number | null)[] }   // malla nx × ny; null = agujero
+
 read_sheet(args: { path: string }): string
-write_sheet(args: { path: string; contents: string }): void
+write_sheet(args: { path: string; contents: string; compress?: boolean }): void
 write_binary(body: Uint8Array, header "x-path": encodeURIComponent(path)): void  // PNG; crea carpetas
-export_pdf(args: { path: string }): { direct: boolean }
+export_pdf(args: { path: string; background?: string }): { direct: boolean }
 ```
 
 Además hay cuatro comandos de memoria: `get_memory_config`, `set_memory_config`, `get_memory_usage` y `restart_app`.
