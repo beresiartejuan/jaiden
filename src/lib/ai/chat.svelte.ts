@@ -119,12 +119,13 @@ function findMessage(id: number) {
   return chat.messages.find((m) => m.id === id);
 }
 
-function setLastBubbleCleanup(replyId: number) {
+/** An assistant bubble that received nothing (no text, reasoning or tool calls). */
+const isEmptyReply = (m: ChatMessage) => m.content === "" && m.reasoning === "" && !m.toolCalls?.length;
+
+/** Removes the reply bubble if the turn ended without filling it. */
+function dropEmptyReply(replyId: number) {
   const i = chat.messages.findIndex((m) => m.id === replyId);
-  if (i >= 0) {
-    const m = chat.messages[i];
-    if (m.content === "" && m.reasoning === "" && !(m.toolCalls?.length)) chat.messages.splice(i, 1);
-  }
+  if (i >= 0 && isEmptyReply(chat.messages[i])) chat.messages.splice(i, 1);
 }
 
 async function runTool(msgId: number, call: AiToolCall, names: ToolName[], my: number) {
@@ -282,7 +283,7 @@ function streamTurn(
         } else {
           chat.streaming = false;
           chat.requestId = null;
-          setLastBubbleCleanup(replyId);
+          dropEmptyReply(replyId);
           settle({ kind: "stop" });
         }
       } else if (ev.type === "error") {
@@ -293,7 +294,7 @@ function streamTurn(
         chat.error = { message: ev.status === 429 ? RATE_LIMIT_MESSAGE : ev.message, status: ev.status };
         chat.streaming = false;
         chat.requestId = null;
-        setLastBubbleCleanup(replyId);
+        dropEmptyReply(replyId);
         settle({ kind: "stop" });
       }
     };
@@ -312,7 +313,7 @@ function streamTurn(
         if (my !== run) return;
         chat.error = { message: e instanceof Error ? e.message : String(e) };
         chat.streaming = false;
-        setLastBubbleCleanup(replyId);
+        dropEmptyReply(replyId);
         settle({ kind: "stop" });
       },
     );
@@ -359,7 +360,7 @@ export function stopChat() {
     }
   }
   const last = chat.messages[chat.messages.length - 1];
-  if (last && last.role === "assistant" && last.content === "" && last.reasoning === "" && !last.toolCalls?.length) chat.messages.pop();
+  if (last && last.role === "assistant" && isEmptyReply(last)) chat.messages.pop();
   if (id) aiCancelChat(id).catch(() => {});
 }
 
