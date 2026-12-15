@@ -60,6 +60,7 @@ Menú **Archivo → Exportar Markdown…** de la barra superior. Genera un archi
 
 - Las celdas de **texto** tal cual.
 - Cada celda de **cálculo** como un bloque de código <code>```nerdamer</code>, seguido de sus resultados entre las marcas `<!-- output -->` y `<!-- /output -->`, con las fórmulas en `$$...$$`.
+- Cada celda de **gráfico** como un bloque <code>```jaiden-plot</code> con su formulario en JSON (el mismo objeto `plot` del [formato .jaiden](/referencia/formato-jaiden#celdas-de-grafico)), seguido de su imagen.
 - Una cabecera `<!-- jaiden v1 -->` al principio.
 - Los **gráficos**, 2D y 3D, como imágenes PNG, guardadas en una carpeta junto al archivo, con el nombre `<nombre>_archivos/grafico-N.png` (numerados desde 1), y enlazadas con rutas relativas. Las carpetas se crean si no existen.
 - Los errores como citas (`> ⚠️ Línea N: mensaje`).
@@ -97,6 +98,7 @@ Lleva el `.md` **junto con** la carpeta `_archivos` si quieres que las imágenes
 Con **Abrir** puedes elegir un archivo `.md` o `.markdown`. Jaiden hace la operación inversa:
 
 - Cada bloque <code>```nerdamer</code> (o <code>```math-cell</code>) pasa a ser una celda de **cálculo**.
+- Cada bloque <code>```jaiden-plot</code> pasa a ser una celda de **gráfico**. Además del JSON acepta un comando `plot(...)` o `plot3d(...)` escrito a mano; si no se puede leer, queda como celda de cálculo.
 - Los bloques `<!-- output -->…<!-- /output -->` se descartan (los resultados se recalculan).
 - El resto del texto pasa a celdas de **texto**; los demás bloques de código se conservan tal cual.
 - El título de la hoja es el nombre del archivo.

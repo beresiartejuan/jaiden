@@ -4,7 +4,17 @@ Todos los cambios relevantes para quien usa Jaiden. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+### Añadido
+
+- Celda de gráfico: un tercer tipo de celda («+ Gráfico») que dibuja funciones 2D o superficies 3D con un formulario, sin escribir `plot(...)`. Varias funciones con su color y leyenda, variables y rangos (aceptan `pi`, `-2*pi` o variables definidas más arriba), eje Y automático o fijo, errores en cada campo y gráfico que se actualiza solo. Usa las funciones de las celdas anteriores, participa en Ejecutar todo, se pliega para ver solo el gráfico y en el PDF sale solo el gráfico.
+- Menú ⋯: **Convertir en cálculo** en una celda de gráfico (escribe el comando equivalente) y **Convertir en gráfico** en una celda de cálculo con un único `plot` o `plot3d`.
+- El formato `.jaiden` v2 admite celdas `plot`, con el comando equivalente en `source` para otros programas; Jaiden 0.7 las muestra de solo lectura y las conserva. En Markdown se exportan como bloque ` ```jaiden-plot `.
+- El asistente lee, inserta y edita celdas de gráfico.
+- La hoja de bienvenida y la chuleta presentan la celda de gráfico.
+
 ### Corregido
+
+- Volver a ejecutar una celda con un `plot3d` visible ya no deja el gráfico 3D sin actualizar por un error interno.
 
 - Hacer zoom en un gráfico de una función que oscila muy rápido, como `plot(sin(1/x), x)` cerca de 0, ya no congela Jaiden. Donde la curva oscila más rápido de lo que se puede dibujar, se muestra su envolvente (una banda rellena) con un aviso. El zoom y el desplazamiento se redibujan una vez por fotograma, y cada gráfico hace como mucho un nuevo muestreo a la vez, con un número de muestras acotado por el ancho en píxeles.
 

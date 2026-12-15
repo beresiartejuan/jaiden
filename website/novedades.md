@@ -8,7 +8,16 @@ Aquí tienes los cambios de cada versión de Jaiden, escritos desde el punto de 
 
 ## Sin publicar
 
+Novedades:
+
+- **Celda de gráfico**: un tercer tipo de celda, con el botón **+ Gráfico**, para dibujar funciones 2D o superficies 3D desde un formulario, sin escribir `plot(...)`. Escribes una o varias funciones (cada una con su color y una leyenda opcional), la variable y el rango —que aceptan `pi`, `-2*pi` o variables definidas más arriba—, y si quieres fijas el eje Y. El gráfico se actualiza solo y cada campo te avisa si algo no es válido. Usa las funciones de las celdas anteriores, como una celda de cálculo, y los controles se pliegan para ver solo el gráfico. Ver [Celda de gráfico](/guia/graficos#celda-de-grafico).
+- Desde el menú ⋯ conviertes una celda de gráfico en su comando `plot(...)` y una celda de cálculo con un solo `plot` o `plot3d` en celda de gráfico.
+- El [formato .jaiden](/referencia/formato-jaiden#celdas-de-grafico) guarda el formulario junto con el comando equivalente; Jaiden 0.7 muestra estas celdas de solo lectura y no las pierde. Al exportar a Markdown van como bloque `jaiden-plot` y se vuelven a importar.
+- El asistente también lee, inserta y edita celdas de gráfico.
+
 Correcciones:
+
+- Volver a ejecutar una celda con un `plot3d` visible ya no deja el gráfico 3D sin actualizar por un error interno.
 
 - Hacer zoom en un gráfico de una función que oscila muy rápido, como `plot(sin(1/x), x)` cerca de 0, ya no congela Jaiden. Donde la curva oscila más rápido de lo que se puede dibujar, ves su envolvente, una banda rellena, con un aviso. Ver [Funciones muy oscilantes](/guia/graficos#funciones-muy-oscilantes).
 

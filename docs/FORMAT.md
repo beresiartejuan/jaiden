@@ -68,9 +68,10 @@ Cada elemento de `cells` es un objeto:
 
 | Clave | Tipo | Requisito | Descripción |
 | --- | --- | --- | --- |
-| `type` | cadena | obligatoria | `"math"` o `"markdown"` (ver abajo). |
-| `source` | cadena o lista de cadenas | obligatoria | Contenido. Una lista son líneas que se unen con `"\n"`. |
+| `type` | cadena | obligatoria | `"math"`, `"markdown"` o `"plot"` (ver abajo). |
+| `source` | cadena o lista de cadenas | obligatoria | Contenido. Una lista son líneas que se unen con `"\n"`. En una celda `plot`, el comando equivalente. |
 | `isolated` | booleano | opcional | Solo en celdas `math`. Si es `true`, la celda se ejecuta en un contexto en blanco: no ve ni modifica las variables y funciones de las demás. Los escritores lo escriben solo cuando es `true`. |
+| `plot` | objeto | ver 3.1 | Solo en celdas `plot`: el formulario del gráfico. |
 | `id` | cadena | opcional | Solo en archivos v1. |
 
 - Los lectores DEBEN aceptar `source` como cadena y como lista de cadenas. Una lista con elementos
@@ -83,6 +84,60 @@ Cada elemento de `cells` es un objeto:
   (junto con sus claves desconocidas) al guardar. La interfaz DEBE mostrarla de solo lectura, con el
   aviso «Celda de tipo «x» no soportada por esta versión» y su `source` en texto atenuado; no se
   ejecuta ni se edita. El contexto del asistente de IA la incluye tal cual.
+
+### 3.1. Celdas de gráfico (`plot`)
+
+Una celda de gráfico dibuja una o varias funciones (2D) o superficies (3D) a partir de un formulario,
+sin que el usuario escriba el comando. Se ejecuta como una celda de cálculo que contuviera solo su
+comando: en el orden de la hoja, con las variables y funciones de las celdas anteriores, y no define
+nada.
+
+```json
+{
+  "type": "plot",
+  "source": "plot(f(x), sin(x), x, -2*pi, 2*pi)",
+  "plot": {
+    "mode": "2d",
+    "functions": [
+      { "expr": "f(x)", "label": "cúbica" },
+      { "expr": "sin(x)", "color": "#d55e00" }
+    ],
+    "x": { "min": "-2*pi", "max": "2*pi" },
+    "yRange": { "min": -5, "max": 5 }
+  }
+}
+```
+
+| Clave de `plot` | Tipo | Requisito | Descripción |
+| --- | --- | --- | --- |
+| `mode` | `"2d"` o `"3d"` | obligatoria | 2D: `y = f(x)`; 3D: superficies `z = f(x, y)`. |
+| `functions` | lista no vacía | obligatoria | Objetos `{ "expr": cadena, "color"?: "#rrggbb", "label"?: cadena }`. `expr` es la expresión tal como se escribe en una celda de cálculo; una `expr` vacía es una fila sin dibujar. `color` falta = color de la paleta por posición; `label` falta = la leyenda es la expresión. |
+| `x` | objeto | opcional | `{ "var"?: identificador, "min"?: límite, "max"?: límite }`. `var` por defecto `"x"`. |
+| `y` | objeto | opcional | Igual que `x`, solo en 3D; `var` por defecto `"y"`. |
+| `yRange` | objeto | opcional | Solo en 2D: `{ "min": límite, "max": límite }`, rango vertical fijo. Falta = automático. |
+
+- Un **límite** es un número o una cadena con una expresión (`"-2*pi"`, `"sqrt(2)"` o una variable
+  definida en una celda anterior, como `"L"`). Un límite que falta toma el rango por defecto de la hoja
+  (`plotXMin` / `plotXMax`). Los límites de `yRange` solo pueden ser números o expresiones constantes
+  (`pi`, `e`, operaciones y funciones elementales): se aplican al dibujar, no en el motor.
+- Los escritores escriben un límite como número cuando el texto es un número que se vuelve a leer
+  igual (`10`, `-1.5`) y como cadena en otro caso (`"1.0"`, `"2*pi"`).
+- **`plot` manda; `source` es derivado.** Los escritores DEBEN escribir en `source` el comando
+  equivalente: `plot(f1, …, fn, var)` o, si hay algún límite, `plot(f1, …, fn, var, min, max)` (y
+  `plot3d(…, x, y)` / `plot3d(…, x, xmin, xmax, y, ymin, ymax)`), con un límite ausente reemplazado
+  por el valor por defecto de la hoja y un límite que es un nombre suelto entre paréntesis (`(L)`), para
+  que no se confunda con la variable. Las filas vacías no aparecen; sin funciones, `source` es `""`.
+  Colores, leyendas y `yRange` no tienen equivalente en el comando.
+- **Lectura.** Si `plot` es válido, los lectores DEBEN usarlo y PUEDEN rehacer `source` a partir de
+  él. Si `plot` falta o no es válido (no es un objeto, `mode` desconocido, `functions` vacía o con un
+  elemento sin `expr` de texto), DEBEN leer `source` como un único comando `plot`/`plot3d`. Si
+  tampoco se puede (o el comando es ambiguo, como `plot(f, x, 0, L)`, donde `L` puede ser el límite o
+  la variable), la celda DEBE conservarse íntegra y mostrarse de solo lectura. Un campo opcional con
+  un tipo o valor inválido se ignora y toma su valor por defecto.
+- `isolated` no tiene significado en una celda `plot`: se trata como una clave desconocida.
+- **Versiones anteriores.** Jaiden 0.7 y anteriores no conocen el tipo `plot`: por la regla de tipos
+  desconocidos muestran la celda de solo lectura con su `source` (el comando) y la guardan intacta,
+  `plot` incluido.
 
 ### Resultados
 
@@ -115,7 +170,11 @@ La misma hoja DEBE producir siempre los mismos bytes.
 
 1. **Orden de claves** del objeto raíz: `format`, `version`, `title`, `settings`, `meta`, `cells`,
    `attachments` y, al final, las claves desconocidas en su orden original. Dentro de `settings`, el
-   orden de la tabla de la sección 4. Dentro de una celda: `type`, `source`, `isolated` (solo si es `true`) y luego las desconocidas.
+   orden de la tabla de la sección 4. Dentro de una celda: `type`, `source`, `isolated` (solo si es `true`), `plot` y luego las desconocidas.
+   Dentro de `plot`: `mode`, `functions`, `x`, `y`, `yRange`, escribiendo solo lo que difiere del
+   valor por defecto (`mode` y `functions` siempre); en cada función `expr`, `color`, `label`; en `x`
+   e `y`, `var` (solo si no es el de defecto), `min`, `max`. `y` solo se escribe en 3D y `yRange` solo
+   en 2D.
    Dentro de `meta`: `generator` primero, luego las demás en su orden original.
 2. **Modo plano**: sangría de 2 espacios, saltos de línea LF, un salto de línea final, y `source`
    escrito como lista de líneas cuando contiene un salto de línea (diffs por línea en Git); las fuentes

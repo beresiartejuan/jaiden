@@ -67,8 +67,8 @@
         "type": {
           "type": "string",
           "minLength": 1,
-          "description": "«math» o «markdown». Otro valor es un tipo de una versión futura: se conserva y se muestra de solo lectura.",
-          "examples": ["math", "markdown"]
+          "description": "«math», «markdown» o «plot». Otro valor es un tipo de una versión futura: se conserva y se muestra de solo lectura.",
+          "examples": ["math", "markdown", "plot"]
         },
         "source": {
           "oneOf": [
@@ -77,7 +77,52 @@
           ]
         },
         "isolated": { "type": "boolean", "description": "Opcional, solo en celdas math. Si es true, la celda se ejecuta en un contexto en blanco: no ve ni modifica las variables de las demás." },
+        "plot": { "$ref": "#/$defs/plotSpec", "description": "Solo en celdas plot: el formulario del gráfico (manda sobre source, que es su comando plot/plot3d equivalente). Si falta o no es válido, los lectores leen source." },
         "id": { "type": "string", "description": "Opcional; Jaiden no lo escribe. Si aparece (formato v1) se usa solo durante la sesión." }
+      },
+      "additionalProperties": true
+    },
+    "plotBound": {
+      "description": "Límite de un rango: un número o una expresión (\"-2*pi\", o una variable definida en una celda anterior). Falta = rango por defecto de la hoja.",
+      "oneOf": [{ "type": "number" }, { "type": "string", "minLength": 1 }]
+    },
+    "plotAxis": {
+      "type": "object",
+      "properties": {
+        "var": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$", "description": "Variable del eje (por defecto x, o y en el segundo eje)." },
+        "min": { "$ref": "#/$defs/plotBound" },
+        "max": { "$ref": "#/$defs/plotBound" }
+      },
+      "additionalProperties": true
+    },
+    "plotSpec": {
+      "type": "object",
+      "required": ["mode", "functions"],
+      "properties": {
+        "mode": { "enum": ["2d", "3d"], "description": "2d: y = f(x); 3d: superficies z = f(x, y)." },
+        "functions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["expr"],
+            "properties": {
+              "expr": { "type": "string", "description": "Expresión como en una celda de cálculo; vacía = fila sin dibujar." },
+              "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Color de la serie; falta = paleta por posición." },
+              "label": { "type": "string", "description": "Texto de la leyenda; falta = la expresión." }
+            },
+            "additionalProperties": true
+          }
+        },
+        "x": { "$ref": "#/$defs/plotAxis" },
+        "y": { "$ref": "#/$defs/plotAxis", "description": "Solo en 3D." },
+        "yRange": {
+          "type": "object",
+          "description": "Solo en 2D: rango vertical fijo (números o expresiones constantes). Falta = automático.",
+          "required": ["min", "max"],
+          "properties": { "min": { "$ref": "#/$defs/plotBound" }, "max": { "$ref": "#/$defs/plotBound" } },
+          "additionalProperties": true
+        }
       },
       "additionalProperties": true
     }

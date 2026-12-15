@@ -1,13 +1,14 @@
 # Celdas
 
-Una hoja de Jaiden es una lista de **celdas**. En esta página verás los dos tipos, cómo se ejecutan, cómo comparten estado y qué puedes hacer con cada una.
+Una hoja de Jaiden es una lista de **celdas**. En esta página verás los tres tipos, cómo se ejecutan, cómo comparten estado y qué puedes hacer con cada una.
 
 | Tipo | Para qué sirve | Se ejecuta |
 | --- | --- | --- |
 | **Cálculo** (`math`) | Expresiones, definiciones, gráficos e integrales numéricas | Sí |
 | **Texto** (`markdown`) | Títulos, explicaciones y fórmulas en LaTeX | No: se renderiza |
+| **Gráfico** (`plot`) | Gráficos 2D y 3D con un formulario, sin escribir `plot(...)` | Sí: se redibuja solo |
 
-Para agregar una celda, pasa el cursor entre dos celdas: aparecen los botones **+ Cálculo** y **+ Texto**. Para pasar una celda de cálculo a texto (o al revés), abre su menú ⋯ y elige **Convertir en texto** o **Convertir en cálculo**; al convertir se descarta el resultado calculado.
+Para agregar una celda, pasa el cursor entre dos celdas: aparecen los botones **+ Cálculo**, **+ Texto** y **+ Gráfico**. Para pasar una celda de cálculo a texto (o al revés), abre su menú ⋯ y elige **Convertir en texto** o **Convertir en cálculo**; al convertir en texto se descarta el resultado calculado. Una celda de gráfico se convierte en cálculo con su comando `plot(...)`, y una celda de cálculo con un único `plot` o `plot3d` se puede **Convertir en gráfico**.
 
 ## Celdas de cálculo
 
@@ -72,11 +73,15 @@ Para que `$` se interprete como dinero y no como fórmula, escápalo con una bar
 
 El código dentro de bloques o de comillas invertidas no se interpreta como matemáticas.
 
+## Celdas de gráfico
+
+Un formulario para dibujar funciones: eliges 2D o 3D, escribes una o varias funciones (con su color y una leyenda opcional), la variable y el rango, y el gráfico se actualiza solo. Usan las funciones y variables de las celdas anteriores, como una celda de cálculo, y participan en **Ejecutar todo**. Los controles se pliegan con **Ocultar controles** para ver solo el gráfico. Todos los detalles están en [Gráficos → Celda de gráfico](/guia/graficos#celda-de-grafico).
+
 ## Operaciones sobre celdas
 
 Al pasar el cursor por una celda aparece una barra pequeña con **Subir**, **Bajar** y el menú ⋯ (**Acciones de la celda**). El menú ofrece:
 
-- **Convertir en texto** / **Convertir en cálculo**.
+- **Convertir en texto** / **Convertir en cálculo** / **Convertir en gráfico** (este último, solo en una celda de cálculo con un único `plot` o `plot3d`).
 - **Aislar celda** / **Dejar de aislar** (solo celdas de cálculo).
 - **Duplicar**.
 - **Eliminar**.
@@ -92,6 +97,8 @@ Al pasar el cursor por una celda aparece una barra pequeña con **Subir**, **Baj
 | Celda de texto | Doble clic | Editar |
 | Celda de texto | <kbd>Esc</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Renderizar |
 | Celda de texto | <kbd>Shift</kbd>+<kbd>Enter</kbd> | Renderizar y pasar a la siguiente |
+| Celda de gráfico | <kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Dibujar ya (sin esperar a la actualización automática) |
+| Celda de gráfico | <kbd>Esc</kbd> | Sale del formulario y deja la celda seleccionada |
 | Toda la hoja | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> | Ejecutar todo |
 
 En macOS, <kbd>Ctrl</kbd> se reemplaza por <kbd>⌘</kbd> en los atajos de archivo y de ejecución. La tabla completa, con los atajos de archivo, está en [Atajos de teclado](/referencia/atajos).

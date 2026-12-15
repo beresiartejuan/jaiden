@@ -33,6 +33,15 @@ Esta página reúne todos los atajos de Jaiden. En macOS, <kbd>Ctrl</kbd> equiva
 | <kbd>Esc</kbd> o <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Renderizar y quedarse en la celda |
 | <kbd>Shift</kbd>+<kbd>Enter</kbd> | Renderizar y pasar a la siguiente (crea una celda de cálculo si era la última) |
 
+## Celdas de gráfico
+
+| Atajo | Acción |
+| --- | --- |
+| <kbd>Enter</kbd> o <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | En un campo del formulario: dibuja ya, sin esperar a la actualización automática |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd> | Dibuja y pasa a la celda siguiente |
+| <kbd>Alt</kbd>+<kbd>Enter</kbd> | Dibuja e inserta una celda de cálculo debajo |
+| <kbd>Esc</kbd> | Sale del formulario (la celda queda seleccionada) |
+
 ## Gráficos
 
 | Gesto | Acción |

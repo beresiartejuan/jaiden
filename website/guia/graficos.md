@@ -1,6 +1,6 @@
 # Gráficos
 
-Los gráficos 2D se crean con `plot` y las superficies 3D con `plot3d`, dentro de una celda de cálculo. El **muestreo** lo hace Rust (rápido, con refinamiento adaptativo en 2D y una malla fija en 3D) y el **dibujado** se hace en el navegador integrado: un `canvas` para 2D y three.js para 3D.
+Los gráficos 2D se crean con `plot` y las superficies 3D con `plot3d`, dentro de una celda de cálculo, o sin escribir comandos con una [celda de gráfico](#celda-de-grafico). El **muestreo** lo hace Rust (rápido, con refinamiento adaptativo en 2D y una malla fija en 3D) y el **dibujado** se hace en el navegador integrado: un `canvas` para 2D y three.js para 3D.
 
 ## Gráficos 2D
 
@@ -140,6 +140,29 @@ plot3d(x^2 - y^2, x, -2, 2, y, -2, 2)
 La superficie sube en la dirección de $x$ y baja en la de $y$. En el centro, $(0, 0)$, hay un **punto de silla**: ni máximo ni mínimo. Gira la vista con el ratón y prueba también el botón **Malla** para verlo mejor.
 :::
 ::::
+
+## Celda de gráfico {#celda-de-grafico}
+
+Si prefieres no escribir `plot(...)`, añade una celda con **+ Gráfico** (aparece entre las celdas, junto a **+ Cálculo** y **+ Texto**). En lugar de código tiene un formulario:
+
+- **2D / 3D**: curvas $y = f(x)$ o superficies $z = f(x, y)$.
+- **Funciones**: una por fila, con autocompletado como en una celda de cálculo. Cada fila tiene su **color** (el círculo de la izquierda; por defecto, el mismo de `plot`), una **leyenda** opcional que reemplaza a la expresión en el gráfico y un botón para quitarla. **+ Añadir función** agrega otra. Una superficie 3D sola se colorea por altura hasta que le eliges un color.
+- **Variable**, **desde** y **hasta**: la variable de cada eje (por defecto `x`, y también `y` en 3D) y su rango. Vacíos usan el rango por defecto de los [ajustes](/guia/ajustes#graficos), igual que `plot(f, x)`.
+- **Eje Y automático** (solo 2D): desmárcalo para fijar el rango vertical con **mín.** y **máx.** El botón **Y auto** del gráfico vuelve a ajustarlo, como en cualquier gráfico.
+
+El gráfico se **actualiza solo** medio segundo después de cada cambio, sin pulsar ejecutar (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> o <kbd>Enter</kbd> en una función lo ejecuta al momento). Si algo no es válido (una función vacía, paréntesis sin cerrar, un rango con «hasta» menor que «desde», un nombre de variable incorrecto…), el campo se marca en rojo con el motivo y el gráfico anterior queda atenuado. Los errores que solo se ven al calcular, como una variable sin valor, aparecen debajo, y la función que la usa se marca.
+
+Los rangos aceptan números, constantes y expresiones: `-2*pi`, `sqrt(2)` o una variable definida más arriba (`L`). El rango del eje Y solo acepta números y constantes, porque se aplica al dibujar.
+
+Una celda de gráfico es como una celda de cálculo que solo tuviera su comando `plot`:
+
+- Usa las funciones y variables de las celdas **anteriores** (por ejemplo, `f(x)` definida más arriba) y no ve lo que definen las [celdas aisladas](/guia/celdas#celdas-aisladas). Ella misma no define nada.
+- Participa en **Ejecutar todo** en su lugar de la hoja, y se atenúa si cambias algo que no se volvió a dibujar.
+- **Editar** muestra los controles y **Ocultar controles** los pliega para ver solo el gráfico. Al abrir una hoja aparecen plegados; una celda nueva aparece abierta. En el PDF solo sale el gráfico.
+
+Desde el menú ⋯ puedes pasar de un lado a otro: **Convertir en cálculo** escribe el comando equivalente (`plot(sin(x), x, -2*pi, 2*pi)`), y una celda de cálculo que contiene solo un `plot` o `plot3d` ofrece **Convertir en gráfico**. Si el comando es ambiguo (como `plot(f(x), x, 0, L)`, donde `L` podría ser el límite o la variable), esa opción no aparece. Los colores, las leyendas y el rango Y fijo no tienen equivalente en el comando y se pierden al convertir en cálculo.
+
+Cada cambio del formulario se deshace con <kbd>Ctrl</kbd>+<kbd>Z</kbd>: lo que escribes seguido en un campo cuenta como un paso, y añadir o quitar una función o cambiar entre 2D y 3D es otro.
 
 ## Exportar a PNG
 

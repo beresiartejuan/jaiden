@@ -70,11 +70,42 @@ Fíjate en que:
 
 | Campo | Tipo | Descripción |
 | --- | --- | --- |
-| `type` | `"math"` o `"markdown"` | Tipo de celda. |
-| `source` | `string` o lista de `string` | Contenido. Una lista son líneas que se unen con `\n`. Al leer se aceptan ambas formas. |
+| `type` | `"math"`, `"markdown"` o `"plot"` | Tipo de celda: cálculo, texto o [gráfico](/guia/graficos#celda-de-grafico). |
+| `source` | `string` o lista de `string` | Contenido. Una lista son líneas que se unen con `\n`. Al leer se aceptan ambas formas. En una celda de gráfico es el comando `plot(...)` equivalente. |
+| `isolated` | `boolean` | Solo en celdas de cálculo: `true` si la celda está [aislada](/guia/celdas#celdas-aisladas). |
+| `plot` | objeto | Solo en celdas de gráfico: el formulario (ver abajo). |
 | `id` | `string` | Solo aparece en hojas v1. Jaiden ya no lo escribe. |
 
 Una celda mal formada hace fallar la apertura con un error del tipo «La celda N no es válida».
+
+### Celdas de gráfico
+
+Una [celda de gráfico](/guia/graficos#celda-de-grafico) guarda su formulario en `plot` y, en `source`, el comando equivalente, para que cualquier programa (o una versión anterior de Jaiden) pueda leerla:
+
+```json
+{
+  "type": "plot",
+  "source": "plot(f(x), sin(x), x, -2*pi, 2*pi)",
+  "plot": {
+    "mode": "2d",
+    "functions": [
+      { "expr": "f(x)", "label": "cúbica" },
+      { "expr": "sin(x)", "color": "#d55e00" }
+    ],
+    "x": { "min": "-2*pi", "max": "2*pi" },
+    "yRange": { "min": -5, "max": 5 }
+  }
+}
+```
+
+| Clave de `plot` | Descripción |
+| --- | --- |
+| `mode` | `"2d"` o `"3d"`. Siempre presente. |
+| `functions` | Lista de `{ "expr", "color"?, "label"? }`. Siempre presente. `color` (`#rrggbb`) y `label` (texto de la leyenda) solo aparecen si los elegiste. |
+| `x`, `y` | Variable y rango de cada eje: `{ "var"?, "min"?, "max"? }`. `y` solo en 3D. Lo que no aparece usa el valor por defecto (`x`/`y` y el rango de la hoja). |
+| `yRange` | Solo en 2D, si fijaste el eje Y: `{ "min", "max" }`. |
+
+Los límites son números (`10`) o, si escribiste una expresión, texto (`"-2*pi"`, `"L"`). Jaiden usa `plot`; si falta o no es válido, lee el comando de `source`. Jaiden 0.7 y anteriores muestran la celda de solo lectura con su comando y la guardan sin cambios.
 
 ### Qué pasa con lo que Jaiden no conoce
 
@@ -146,4 +177,4 @@ Los **resultados** y los gráficos (ni siquiera las muestras) no forman parte de
 
 ## Exportación a Markdown
 
-Existe además un formato Markdown de intercambio, con una cabecera `<!-- jaiden v1 -->`; ver [Hojas y exportación](/guia/hojas-y-exportacion#exportar-a-markdown). Las celdas de un tipo desconocido se exportan como un comentario `<!-- jaiden:cell type=x -->` seguido de su contenido en un bloque de código.
+Existe además un formato Markdown de intercambio, con una cabecera `<!-- jaiden v1 -->`; ver [Hojas y exportación](/guia/hojas-y-exportacion#exportar-a-markdown). Las celdas de gráfico se exportan como un bloque ` ```jaiden-plot ` con el JSON de `plot` (y la imagen del gráfico debajo), y se importan de vuelta como celdas de gráfico. Las celdas de un tipo desconocido se exportan como un comentario `<!-- jaiden:cell type=x -->` seguido de su contenido en un bloque de código.

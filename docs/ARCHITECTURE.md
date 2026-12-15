@@ -41,11 +41,12 @@ suscripciones de Tauri y el layout. La lógica vive en `lib/sheet` y `lib/app`.
 
 | Archivo | Responsabilidad |
 |---------|-----------------|
-| `session.svelte.ts` | `SheetSession`: hoja, ruta, `dirty`, `isWelcome`, `rev`. Ediciones de celdas (borrar ofrece «Deshacer» en el aviso), deshacer/rehacer (restaura la instantánea, marca desactualizadas las salidas afectadas y enfoca la celda cambiada) |
-| `runs.svelte.ts` | `SheetRuns`: cola hacia el motor, salidas, celdas desactualizadas, contadores, progreso de «Ejecutar todo», Detener (`SLOW_MS`, `STOP_MSG`) |
+| `session.svelte.ts` | `SheetSession`: hoja, ruta, `dirty`, `isWelcome`, `rev`. Ediciones de celdas (borrar ofrece «Deshacer» en el aviso; `editPlot` para el formulario de una celda de gráfico; `canConvert`/`convertCell` entre los tres tipos), deshacer/rehacer (restaura la instantánea, marca desactualizadas las salidas afectadas y enfoca la celda cambiada) |
+| `runs.svelte.ts` | `SheetRuns`: cola hacia el motor (celdas de cálculo y de gráfico, `isRunnableCell`), salidas, celdas desactualizadas, contadores, progreso de «Ejecutar todo», Detener (`SLOW_MS`, `STOP_MSG`) |
 | `editHistory.svelte.ts` | `EditHistory`: agrupa las ediciones de texto sobre `SheetHistory` (pausa de 1200 ms) y expone `canUndo`/`canRedo` y etiquetas reactivas |
 | `history.ts` | `SheetHistory`: pila acotada de instantáneas de la estructura (puro, con tests) |
 | `model.ts` | Modelo de hoja, `serializeSheet` / `parseSheet` (`.jaiden` v1 y v2), `cleanProtectedNames` |
+| `plotSpec.ts` | Celdas de gráfico (puro, con tests): formulario ↔ comando `plot`/`plot3d`, JSON del archivo, validación, rangos constantes (`evalConst`) y decoración de la salida (colores, leyendas, rango Y) |
 | `files.ts` | Diálogos y E/S de hojas (`OpenedSheet`, `openSheetDialog`, `saveSheet`, …) |
 | `markdown.ts` | Exportar e importar Markdown |
 | `welcome.ts` | Hoja de bienvenida (tutorial) |
@@ -106,7 +107,7 @@ en caché por ruta y fecha de modificación).
 | Zona | Componentes |
 |------|-------------|
 | Ventana y comunes | `TopBar` (barra y menús), `Menu` (menú desplegable accesible), `Modal`, `Toasts`, `BusyIndicator`, `Icon` |
-| Hoja | `Cell` (celda), `Editor` (CodeMirror, carga diferida), `Outputs` (salidas), `Inserter` (+ Cálculo / + Texto), `MarkdownBody`, `Latex`, `Plot`, `Plot3D` |
+| Hoja | `Cell` (celda), `Editor` (CodeMirror, carga diferida; también de una línea), `Outputs` (salidas), `Inserter` (+ Cálculo / + Texto / + Gráfico), `PlotCell` (formulario y gráfico de una celda de gráfico), `MarkdownBody`, `Latex`, `Plot`, `Plot3D` |
 | Inicio | `Home`, `SheetCard`, `GroupDialog` |
 | Diálogos | `SettingsModal`, `CheatsheetModal`, `ConfirmDialog`, `RecoveryDialog` |
 | Asistente | `AiPanel`, `AiMessage`, `AiToolCard`, `AiSettings` |
@@ -161,6 +162,29 @@ nativas de Nerdamer y se usan tal cual.
 
 Las celdas se ejecutan en orden y comparten estado (variables y funciones).
 "Ejecutar todo" reinicia el estado de Nerdamer antes de empezar.
+
+## Celdas de gráfico
+
+Una celda `plot` guarda un formulario (`Cell.plot: PlotSpec`, en `types.ts`) y, en `source`, su comando
+`plot(...)`/`plot3d(...)` equivalente (`sheet/plotSpec.ts → specToCommand`), que `SheetSession.editPlot`
+mantiene sincronizado. El motor no sabe nada de ellas: `SheetRuns` ejecuta `source` como una celda de
+cálculo más (mismo orden, mismo estado compartido, desactualizada si cambia el comando; nunca aislada).
+
+- **Rangos.** Los límites son texto. `specToCommand` deja un límite vacío con el valor por defecto de la
+  hoja (forma corta si no hay ninguno) y pone entre paréntesis un nombre suelto (`(L)`): `plot` tomaría
+  un nombre sin valor en última posición por la variable. Los límites constantes (`-2*pi`) se validan
+  en el formulario con `evalConst`; los que nombran variables los evalúa el motor.
+- **Formulario → gráfico.** `decoratePlotOutput` aplica a la salida del motor los colores
+  (`PlotSeries.color`), las leyendas (`name`) y el rango Y fijo (`yView`, solo 2D); `Plot`, `Plot3D`,
+  `plotRender` y `plotExport` los respetan y, sin ellos, se comportan como antes. Cambiar un color no
+  cambia el comando, así que no vuelve a ejecutar.
+- **Vista previa.** `PlotCell` vuelve a ejecutar la celda 450 ms después de que cambie su comando si el
+  formulario es válido (también tras deshacer o una edición del asistente).
+- **Deshacer.** `snapshotOf` copia el formulario y `sameSnapshot` lo compara: escribir en un campo se
+  agrupa por campo (`beginEdit("<id>:<campo>")`); añadir/quitar funciones, cambiar 2D/3D o el eje Y
+  son pasos propios.
+- **Conversión.** Gráfico → cálculo escribe el comando; cálculo → gráfico solo si `parsePlotCommand`
+  lee un único comando sin ambigüedad (un nombre suelto como límite depende de los valores de la hoja).
 
 **Nombres protegidos.** `nombre = ...` y `nombre(x) = ...` se rechazan según
 `protectedNameProblem(name, kind, settings)` (`engine/runner.ts`, que recibe los ajustes desde
@@ -305,8 +329,9 @@ El formato (versión 2) está especificado en [`FORMAT.md`](FORMAT.md) (normativ
 [`jaiden-2.schema.json`](jaiden-2.schema.json). Resumen de la implementación:
 
 - `src/lib/sheet/model.ts`: `serializeSheet` (serialización canónica: solo ajustes distintos del
-  defecto, sin ids, `source` en líneas en modo plano) y `parseSheet` (v1 y v2, conserva claves y
-  tipos de celda desconocidos). Las instantáneas de recuperación (`recovery.rs` + `app/recovery.ts`)
+  defecto, sin ids, `source` en líneas en modo plano, `plot` de las celdas de gráfico con
+  `specToJson`) y `parseSheet` (v1 y v2, conserva claves y tipos de celda desconocidos; una celda de
+  gráfico se lee de `plot` o, si falta o no vale, de `source`, y si no se puede se conserva intacta). Las instantáneas de recuperación (`recovery.rs` + `app/recovery.ts`)
   usan el mismo serializador.
 - `src-tauri/src/files.rs`: `read` detecta gzip (`1f 8b`), tolera BOM y limita a **50 MB**
   descomprimidos; `gzip` es determinista (nivel 9, mtime 0, sin nombre, OS 255). `write_sheet`
@@ -335,7 +360,10 @@ PNG con `preserveDrawingBuffer` (render + `toBlob` en el mismo turno), `grafico-
 Markdown y `<img>` de alta resolución en el PDF. Los ayudantes puros (malla, recorte de
 percentiles 2–98 con margen, ticks, degradado) están en `src/lib/ui/plot3d.ts`.
 Las celdas de un tipo desconocido (FORMAT.md) se exportan como un comentario `<!-- jaiden:cell type=x -->` seguido de su fuente en un bloque de código.
-Importar Markdown: inverso (bloques ` ```nerdamer ` → celdas math, el resto → markdown). Una celda aislada se exporta como ` ```nerdamer isolated ` y se importa igual.
+Las celdas de gráfico se exportan como ` ```jaiden-plot ` con el JSON de `plot` (con colores y leyendas
+aplicados a su PNG).
+Importar Markdown: inverso (bloques ` ```nerdamer ` → celdas math, ` ```jaiden-plot ` → celdas de gráfico
+(JSON o un comando; si no se lee, celda math), el resto → markdown). Una celda aislada se exporta como ` ```nerdamer isolated ` y se importa igual.
 
 ## Settings
 
@@ -552,7 +580,11 @@ ai/
   `delete_cell`, `run_cells`, `evaluate`, `web_fetch`. Actúan sobre la hoja a través de `ToolHost`,
   que implementa `app/aiHost.svelte.ts` sobre `SheetSession`: cada mutación usa los métodos de la
   sesión, que registran un paso de deshacer y llaman a `touch()`, igual que una edición del usuario,
-  así que Ctrl+Z la revierte.
+  así que Ctrl+Z la revierte. Las celdas de gráfico aparecen en el contexto como `(gráfico)` con su
+  comando y su formulario (`Formulario: {...}`); `insert_cell` con `type: "plot"` y `edit_cell` sobre
+  una celda de gráfico reciben el formulario en `plot` (el mismo JSON del archivo; también un comando
+  en `source`), validado con `validateSpec` (los errores vuelven al modelo por campo). Como toda
+  celda de gráfico, se redibuja sola tras insertarla o editarla.
 - **`evaluate`** (`evaluate.ts`) usa una segunda instancia del motor (otro Worker) como borrador: se
   siembra reproduciendo las celdas de cálculo de la hoja (con caché) y la expresión corre ahí; el
   motor y las celdas de la hoja no se tocan. Si la expresión define algo, se resiembra después.

@@ -1,6 +1,6 @@
 # Jaiden
 
-> Jaiden es un cuaderno de matemáticas de escritorio, ligero y libre (GPL-3.0-or-later). Una hoja mezcla celdas de texto en Markdown con celdas de cálculo: el álgebra y el cálculo simbólico los hace Nerdamer, y los gráficos 2D y 3D y las integrales numéricas, Rust. Esta documentación, en español, cubre cómo usar Jaiden (sintaxis, álgebra, cálculo, matrices, gráficos y errores comunes, con el motor Nerdamer explicado desde cero), la referencia de funciones y atajos, el formato de archivo .jaiden y el asistente de IA.
+> Jaiden es un cuaderno de matemáticas de escritorio, ligero y libre (GPL-3.0-or-later). Una hoja mezcla celdas de texto en Markdown, celdas de cálculo y celdas de gráfico (un formulario, sin escribir comandos): el álgebra y el cálculo simbólico los hace Nerdamer, y los gráficos 2D y 3D y las integrales numéricas, Rust. Esta documentación, en español, cubre cómo usar Jaiden (sintaxis, álgebra, cálculo, matrices, gráficos y errores comunes, con el motor Nerdamer explicado desde cero), la referencia de funciones y atajos, el formato de archivo .jaiden y el asistente de IA.
 
 Versión completa en texto plano para modelos: https://beresiartejuan.github.io/jaiden/llms-full.txt
 
@@ -14,12 +14,12 @@ Versión completa en texto plano para modelos: https://beresiartejuan.github.io/
 - [Introducción](https://beresiartejuan.github.io/jaiden/guia/introduccion): qué es Jaiden, para qué sirve y qué no es.
 - [Descargar](https://beresiartejuan.github.io/jaiden/guia/descargar): paquetes para Linux (x86_64 y ARM64).
 - [Primeros pasos](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos): recorrido de una hoja de bienvenida, celda por celda.
-- [Celdas](https://beresiartejuan.github.io/jaiden/guia/celdas): celdas de cálculo y de texto Markdown, ejecución, estado compartido, celdas aisladas y el menú de acciones de la celda.
+- [Celdas](https://beresiartejuan.github.io/jaiden/guia/celdas): celdas de cálculo, de texto Markdown y de gráfico, ejecución, estado compartido, celdas aisladas y el menú de acciones de la celda.
 - [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis): qué es Nerdamer (simbólico frente a numérico) y cada línea de una celda de cálculo: expresiones, variables, funciones, plot, plot3d y nintegrate. Incluye dónde está la chuleta de funciones (Más → Chuleta de funciones).
 - [Álgebra](https://beresiartejuan.github.io/jaiden/guia/algebra): expand, factor, simplify, solve, solveEquations y polinomios (roots, coeffs, partfrac).
 - [Cálculo](https://beresiartejuan.github.io/jaiden/guia/calculo): diff, integrate, defint, limit, sum, product, taylor y nintegrate (integrales numéricas).
 - [Matrices y complejos](https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos): matrix, determinant, invert, transpose, vectores, la unidad imaginaria i y la opción j.
-- [Gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos): plot y plot3d (superficies 3D con giro, malla y recorte de picos), zoom e interacción, y exportación a PNG.
+- [Gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos): plot y plot3d (superficies 3D con giro, malla y recorte de picos), la celda de gráfico (formulario con funciones, colores, rangos y eje Y, que se redibuja sola), zoom e interacción, y exportación a PNG.
 - [Errores comunes](https://beresiartejuan.github.io/jaiden/guia/errores-comunes): multiplicación implícita, potencias negativas, factorial, nombres reservados y mensajes de error.
 - [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion): la barra superior (menús Archivo y Más), archivos .jaiden (comprimidos con gzip por defecto y cómo recuperar su JSON), exportar a Markdown y a PDF (el PDF sigue el tema claro u oscuro).
 - [Pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio): hojas fijadas, recientes y grupos virtuales (los grupos no mueven archivos), búsqueda y hojas que no se encuentran.
@@ -29,7 +29,7 @@ Versión completa en texto plano para modelos: https://beresiartejuan.github.io/
 
 - [Funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones): las funciones que Jaiden autocompleta, agrupadas por tema.
 - [Atajos de teclado](https://beresiartejuan.github.io/jaiden/referencia/atajos): atajos de la hoja, las celdas, el editor, el asistente y la pantalla de inicio.
-- [Formato .jaiden](https://beresiartejuan.github.io/jaiden/referencia/formato-jaiden): estructura JSON de una hoja y su compresión gzip.
+- [Formato .jaiden](https://beresiartejuan.github.io/jaiden/referencia/formato-jaiden): estructura JSON de una hoja (incluidas las celdas de gráfico) y su compresión gzip.
 
 ## Asistente de IA
 

@@ -64,6 +64,8 @@ plot(f(x), diff(f(x), x), x, -3, 3)
 
 Grafica `f` y su derivada para $x \in [-3, 3]$ en un mismo gráfico, con leyenda. Con la rueda del mouse haces zoom, arrastrando lo mueves y con doble clic vuelves a la vista inicial. Detalles en [Gráficos](/guia/graficos).
 
+Debajo, la hoja trae una **celda de gráfico**: el mismo tipo de dibujo, pero con un formulario en lugar del comando. Pulsa **Editar**, cambia una función o el rango y el gráfico se actualiza solo. Para crear una, usa **+ Gráfico** entre celdas; ver [Celda de gráfico](/guia/graficos#celda-de-grafico).
+
 ## 6. Integral numérica
 
 ```text
