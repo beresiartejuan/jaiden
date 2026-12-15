@@ -7,8 +7,7 @@ import { integrateNumeric, sampleFunction, sampleSurface } from "../api";
 import type { MathEngine } from "../types";
 import { createWorkerEngine, type WorkerLike } from "./workerEngine";
 
-export { EngineCancelled, isCancelled } from "./workerEngine";
-export { translateError } from "./errors";
+export { isCancelled } from "./workerEngine";
 
 export function createEngine(): MathEngine {
   return createWorkerEngine(

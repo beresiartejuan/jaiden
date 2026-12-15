@@ -82,10 +82,6 @@ export function removeFromGroup(lib: Library, id: string, path: string): Library
   return mapGroup(lib, id, (g) => ({ ...g, files: g.files.filter((f) => f !== path) }));
 }
 
-export function isPinned(lib: Library, path: string): boolean {
-  return lib.pinned.includes(path);
-}
-
 export function togglePinned(lib: Library, path: string): Library {
   if (lib.pinned.includes(path)) return { ...lib, pinned: lib.pinned.filter((p) => p !== path) };
   return lib.pinned.length >= MAX_PINNED ? lib : { ...lib, pinned: [path, ...lib.pinned] };

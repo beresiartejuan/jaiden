@@ -13,17 +13,7 @@ export const ui = $state({
 });
 
 let busyId = 0;
-/** Runs `fn` while showing a loader (it appears only if the wait lasts; see `.delayed`). */
-export async function withBusy<T>(label: string, fn: () => Promise<T>, blocking = false): Promise<T> {
-  const id = ++busyId;
-  ui.busy = { label, blocking };
-  try {
-    return await fn();
-  } finally {
-    if (busyId === id) ui.busy = null;
-  }
-}
-/** Starts a loader that the caller ends with the returned function. */
+/** Starts a loader (it appears only if the wait lasts; see `.delayed`) that the caller ends with the returned function. */
 export function startBusy(label: string, blocking = false): () => void {
   const id = ++busyId;
   ui.busy = { label, blocking };

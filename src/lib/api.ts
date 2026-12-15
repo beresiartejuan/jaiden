@@ -135,10 +135,6 @@ export function setMemoryConfig(limitMb: number | null): Promise<void> {
   return invoke<void>("set_memory_config", { limitMb });
 }
 
-export function getMemoryUsage(): Promise<MemoryUsage> {
-  return invoke<MemoryUsage>("get_memory_usage");
-}
-
 export function restartApp(): Promise<void> {
   return invoke<void>("restart_app");
 }

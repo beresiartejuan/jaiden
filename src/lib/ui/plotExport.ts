@@ -54,10 +54,6 @@ export function registerPlot(key: string, entry: Live): () => void {
   };
 }
 
-export function livePlot(key: string): Live | undefined {
-  return live.get(key);
-}
-
 export interface PngOptions {
   /** Pixel size of the image. */
   width: number;
