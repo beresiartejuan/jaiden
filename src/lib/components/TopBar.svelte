@@ -23,6 +23,7 @@
     onopenrecent,
     onclearrecent,
     onwelcome,
+    oncheatsheet,
     canUndo = false,
     canRedo = false,
     undoLabel = null,
@@ -52,6 +53,7 @@
     onopenrecent: (path: string, missing: boolean) => void;
     onclearrecent: () => void;
     onwelcome: () => void;
+    oncheatsheet: () => void;
     canUndo?: boolean;
     canRedo?: boolean;
     /** What undo/redo would act on ("eliminar celda"), for the tooltip. */
@@ -140,6 +142,7 @@
       {#if menu === "help"}
         <div class="pop right" role="menu">
           <button class="mi" role="menuitem" onclick={() => { menu = null; onwelcome(); }}>Hoja de bienvenida</button>
+          <button class="mi" role="menuitem" onclick={() => { menu = null; oncheatsheet(); }}>Chuleta de funciones</button>
         </div>
       {/if}
     </span>
