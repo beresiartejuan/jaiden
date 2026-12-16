@@ -1,21 +1,29 @@
-name: Documentación (GitHub Pages)
+name: Documentación y repositorio APT (GitHub Pages)
 
+# Publica en https://beresiartejuan.github.io/jaiden/ la web (website/) y el repositorio APT (/apt),
+# que arma scripts/build-apt-repo.sh con los .deb de las últimas releases. Cada despliegue de Pages
+# reemplaza el sitio entero, así que el repositorio APT se vuelve a armar siempre.
+# Lo llama release.yml después de subir los paquetes (ver docs/RELEASING.md).
 on:
   push:
     branches: [main]
     paths:
       - 'website/**'
+      - 'scripts/build-apt-repo.sh'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      require-apt:
+        description: 'Fallar si no se puede armar el repositorio APT (en una release)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   pages: write
   id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -40,6 +48,31 @@ jobs:
 
       - run: pnpm build
 
+      - name: Repositorio APT
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+          REQUIRE_APT: ${{ inputs.require-apt && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          if [ -z "$APT_GPG_PRIVATE_KEY" ]; then
+            msg="Falta el secreto APT_GPG_PRIVATE_KEY: el sitio se publica sin el repositorio APT (/apt). Ver docs/RELEASING.md."
+            if [ "$REQUIRE_APT" = true ]; then
+              echo "::error title=Repositorio APT::$msg"
+              exit 1
+            fi
+            echo "::warning title=Repositorio APT::$msg"
+            exit 0
+          fi
+          if ! command -v apt-ftparchive >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends apt-utils
+          fi
+          bash scripts/build-apt-repo.sh website/.vitepress/dist/apt
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5
@@ -49,6 +82,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    # Un despliegue a la vez (a nivel de job: también vale cuando lo llama release.yml).
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

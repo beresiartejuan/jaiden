@@ -34,6 +34,6 @@ export default defineConfig(() => ({
   },
   // Vitest: only the app's tests (not agent worktrees nor the website).
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "scripts/**/*.test.mjs"],
   },
 }));

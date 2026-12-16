@@ -113,7 +113,33 @@ jobs:
       - name: Instalar dependencias del frontend
         run: pnpm install --frozen-lockfile
 
+      # El updater solo acepta AppImage firmados con la clave cuya parte pública va en
+      # tauri.conf.json (ver docs/RELEASING.md).
+      - name: Comprobar la firma del updater
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error title=Firma del updater::Falta el secreto TAURI_SIGNING_PRIVATE_KEY (y TAURI_SIGNING_PRIVATE_KEY_PASSWORD si la clave tiene contraseña). Sin él no se pueden firmar las actualizaciones. Ver docs/RELEASING.md."
+            exit 1
+          fi
+          pubkey="$(node -p 'require("./src-tauri/tauri.conf.json").plugins.updater.pubkey')"
+          case "$pubkey" in
+            *PENDIENTE*|"")
+              echo "::error title=Firma del updater::src-tauri/tauri.conf.json aún no tiene la clave pública del updater. Ejecuta scripts/set-updater-pubkey.sh ~/.tauri/jaiden.key.pub y haz commit. Ver docs/RELEASING.md."
+              exit 1 ;;
+          esac
+          version="$(node -p 'require("./src-tauri/tauri.conf.json").version')"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error title=Versión::El tag $TAG no coincide con la versión de tauri.conf.json ($version)."
+            exit 1
+          fi
+
       - name: Compilar paquetes
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: pnpm tauri build --bundles deb,rpm,appimage,pacman
 
       - name: Preparar artefactos y sumas de control
@@ -126,6 +152,8 @@ jobs:
           cp "$B"/deb/*.deb "$OUT/"
           cp "$B"/rpm/*.rpm "$OUT/"
           cp "$B"/appimage/*.AppImage "$OUT/"
+          # Firma del updater (solo el AppImage se actualiza desde la app; .deb/.rpm solo avisan).
+          cp "$B"/appimage/*.AppImage.sig "$OUT/"
           cp "$B"/pacman/*.tar.gz "$OUT/"
           # El PKGBUILD se sube con sufijo de arquitectura para no pisarse entre arm y x86.
           cp "$B"/pacman/PKGBUILD "$OUT/PKGBUILD-$ARCH"
@@ -140,3 +168,53 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/release-assets"
           gh release upload "$TAG" ./* --clobber
+
+  # Después de subir los paquetes: la web y el repositorio APT (/apt) con los .deb nuevos.
+  apt-repo:
+    name: Repositorio APT y web
+    needs: build-linux
+    uses: ./.github/workflows/pages.yml
+    with:
+      require-apt: true
+    secrets: inherit
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+  # Lo último: latest.json anuncia la versión a las apps instaladas. Se sube cuando ya están
+  # todos los paquetes y el repositorio APT, para que ningún aviso apunte a algo que aún no existe.
+  latest-json:
+    name: Publicar latest.json
+    needs: [build-linux, apt-repo]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Generar latest.json
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/sigs"
+          mkdir -p "$dir"
+          gh release download "$TAG" --pattern '*.AppImage.sig' --dir "$dir"
+          node scripts/latest-json.mjs \
+            --version "${TAG#v}" \
+            --assets "$dir" \
+            --repo "$GH_REPO" \
+            --pub-date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RUNNER_TEMP/latest.json"
+          cat "$RUNNER_TEMP/latest.json"
+
+      - name: Subir latest.json a la release
+        run: gh release upload "$TAG" "$RUNNER_TEMP/latest.json" --clobber
