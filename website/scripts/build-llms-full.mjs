@@ -53,6 +53,18 @@ function toPlainMarkdown(src, sourcePath) {
   })
   s = s.replace(/<\/SampleCell>/g, '')
 
+  // <Badge text="..." /> en un título (fecha de una versión)  →  texto entre paréntesis
+  s = s.replace(/[ \t]*<Badge\b[^>]*\btext="([^"]*)"[^>]*\/>/g, (_, text) => ` (${decodeAttr(text)})`)
+
+  // <ReleaseNotes version="..."> ... </ReleaseNotes> (detalle de una versión en Novedades)
+  //   →  una etiqueta y el detalle, que en la web se abre en un diálogo
+  s = s.replace(/<ReleaseNotes\b([^>]*)>/g, (_, attrs) => {
+    const version = /\bversion="([^"]*)"/.exec(attrs)?.[1]
+    const title = /\btitle="([^"]*)"/.exec(attrs)?.[1]
+    const label = title ? decodeAttr(title) : `Jaiden ${version}`
+    return `\n**Todos los cambios: ${label}**\n`
+  })
+
   // Otros componentes (y envoltorios) de Vue: se quitan, se conserva su contenido.
   s = s.replace(/<\/?(?:[A-Z][A-Za-z]*|template|ClientOnly)\b[^>]*>/g, '')
   s = s.replace(/<kbd>([\s\S]*?)<\/kbd>/g, '$1')
@@ -64,8 +76,8 @@ function toPlainMarkdown(src, sourcePath) {
   })
   s = s.replace(/^:{3,4}[ \t]*$/gm, '')
 
-  // Anclas personalizadas en títulos: "## Título {#ancla}" → "## Título"
-  s = s.replace(/^(#{1,6} .*?)\s*\{#[^}]+\}\s*$/gm, '$1')
+  // Anclas y atributos en títulos: "## Título {#ancla}" o "### Título {.clase}" → "## Título"
+  s = s.replace(/^(#{1,6} .*?)[ \t]*\{[#.][^}]+\}[ \t]*$/gm, '$1')
 
   // Enlaces internos a URL absolutas.
   s = s.replace(/\]\((\/[^)\s]*)\)/g, (_, p) => `](${BASE}${p})`)

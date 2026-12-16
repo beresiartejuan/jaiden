@@ -129,6 +129,7 @@ No hubo versión 0.4.0.
 
 ### Añadido
 
+- Gráficos 3D con `plot3d`.
 - Cálculo en segundo plano con botón Detener, errores en español y ajuste «Nombres protegidos».
 - Autoguardado y recuperación, deshacer y rehacer, archivos recientes y hoja de bienvenida.
 - Hojas comprimidas con gzip y llaves del asistente en archivo local (opcional).
@@ -141,7 +142,6 @@ No hubo versión 0.4.0.
 
 ### Añadido
 
-- Gráficos 3D con `plot3d`.
 - Asistente de IA (servicios compatibles con OpenAI y Anthropic).
 - Zoom vertical en los gráficos y diálogo de tres opciones al crear o abrir con cambios.
 

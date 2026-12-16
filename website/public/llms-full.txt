@@ -174,6 +174,7 @@ deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/jaiden.gpg] https://beresiarte
 ```
 
 ### `.deb` suelto
+
 Si prefieres no añadir el repositorio, descarga `Jaiden_<versión>_amd64.deb` (o `_arm64.deb`) y ejecuta:
 
 ```bash
@@ -401,6 +402,7 @@ Qué hay que saber del orden de ejecución:
 - Si cambias la [unidad imaginaria](https://beresiartejuan.github.io/jaiden/guia/ajustes#unidad-imaginaria), vuelve a ejecutar para que se aplique al código ya escrito.
 
 #### Probar algo sin tocar el resto: celdas aisladas
+
 Abre el menú ⋯ de la celda y elige **Aislar celda** (para revertirlo, **Dejar de aislar**). Una celda aislada corre en un contexto en blanco:
 
 - No ve las variables ni funciones de las demás celdas (solo las constantes y funciones de Nerdamer).
@@ -494,9 +496,11 @@ Las líneas se ejecutan de arriba abajo. Si una falla, se muestra el error con s
 **Más → Chuleta de funciones** tiene ejemplos que puedes buscar por nombre o por tarea ("derivada", "matriz", "log"). Al pulsar uno, se copia para pegarlo en una celda.
 
 ### Qué es Nerdamer
+
 [Nerdamer](https://nerdamer.com) es una biblioteca de JavaScript para álgebra simbólica: calcula con letras y símbolos además de números. Deriva, integra, factoriza, resuelve ecuaciones y multiplica matrices. Jaiden la incluye y la usa para todo el cálculo simbólico: escribes la expresión, Nerdamer la calcula y Jaiden la muestra con formato matemático.
 
 #### Simbólico frente a numérico
+
 Hay dos maneras de calcular con una computadora:
 
 - El cálculo numérico usa aproximaciones decimales: $\sqrt{2}$ se convierte en `1.41421356...` y se redondea en cada paso.
@@ -760,6 +764,7 @@ La lista completa de funciones, agrupada por tema, está en la [referencia de fu
 Las expresiones con matrices o con la unidad imaginaria no se pueden graficar ni integrar numéricamente: `plot`, `plot3d` y `nintegrate` muestran un error.
 
 ### Gráficos con `plot`
+
 ```text
 plot(expr1, expr2, ..., variable, xMin, xMax)
 ```
@@ -777,6 +782,7 @@ Todas las formas válidas:
 El rango debe cumplir `xMin < xMax` y ser numérico (puedes usar expresiones como `-2*pi`). Más en [Gráficos](https://beresiartejuan.github.io/jaiden/guia/graficos).
 
 ### Superficies 3D con `plot3d`
+
 ```text
 plot3d(expr1, expr2, ..., x, xMin, xMax, y, yMin, yMax)
 ```
@@ -795,6 +801,7 @@ Todas las formas válidas:
 Con `plot3d` no se usa el ajuste de muestras: la malla es siempre de 80 × 80. Más en [Gráficos 3D](https://beresiartejuan.github.io/jaiden/guia/graficos#graficos-3d).
 
 ### Integrales numéricas
+
 ```text
 nintegrate(expr, variable, a, b)
 ```
@@ -912,6 +919,7 @@ Resultado: $\left\{3,-3\right\}$
 Una línea como `x = 2` define la variable `x`, y `x^2 + 1 = 0` solo se muestra como igualdad, sin resolverla. Para resolver, usa `solve(...)`.
 
 ### Resolver una inecuación
+
 Con `<`, `<=`, `>` o `>=`, `solve` resuelve inecuaciones de una variable. También puedes escribir la inecuación sola, sin `solve`:
 
 ```nerdamer
@@ -929,6 +937,7 @@ abs(x) < 3
 Jaiden busca las raíces del numerador y del denominador y estudia el signo entre ellas. Funciona con polinomios, cocientes de polinomios y valores absolutos de ellos, con coeficientes numéricos. Si una raíz no tiene forma exacta, el extremo sale en decimal y una nota avisa de que es aproximado. `\lor` significa «o»; sin solución verás $\varnothing$, y si se cumple siempre, $x \in \mathbb{R}$.
 
 ### Resolver un sistema de ecuaciones
+
 `solveEquations` recibe una sola lista con todas las ecuaciones:
 
 ```nerdamer
@@ -1161,6 +1170,7 @@ taylor(1/(1-x), x, 0, 3)
 Resultado: $x^{3}+x^{2}+x+1$, es decir, $1 + x + x^2 + x^3$.
 
 ### Integrar numéricamente con `nintegrate`
+
 `nintegrate` es un comando de Jaiden, no de Nerdamer. Calcula el valor aproximado de una integral definida en Rust y devuelve el valor con una estimación del error.
 
 ```text
@@ -1358,6 +1368,7 @@ Fuente: https://beresiartejuan.github.io/jaiden/guia/graficos
 Hay dos maneras de graficar: escribir `plot` (2D) o `plot3d` (3D) en una celda de cálculo, o rellenar una [celda de gráfico](#celda-de-grafico). Rust calcula los puntos (con refinamiento adaptativo en 2D y una malla fija en 3D) y el navegador integrado los dibuja: un `canvas` en 2D y three.js en 3D.
 
 ### Dibujar funciones en 2D
+
 `plot` dibuja la función en la salida de la celda, con una leyenda que escribe cada función en notación matemática.
 
 ```nerdamer
@@ -1423,6 +1434,7 @@ plot(1/x, tan(x), x, -5, 5)
 ```
 
 #### Funciones muy oscilantes
+
 Algunas funciones oscilan cada vez más rápido, como $\sin(1/x)$ cerca de $0$, donde hay infinitas oscilaciones. Una pantalla no puede dibujarlas una por una, porque varias caen en el mismo píxel.
 
 ```nerdamer
@@ -1434,6 +1446,7 @@ Donde pasa eso, Jaiden dibuja la **envolvente**: una banda rellena entre el valo
 El zoom sigue siendo fluido con estas funciones: el gráfico se redibuja como mucho una vez por fotograma, y el nuevo muestreo se pide al dejar de mover, con un número de muestras acotado por el ancho del gráfico en píxeles. Mientras llega, se sigue viendo la curva anterior. El acercamiento tiene un límite: la ventana no puede ser más estrecha que una billonésima parte ($10^{-12}$) del valor de $x$ (o de 1, cerca de $0$), porque por debajo de eso los números de coma flotante ya no distinguen los puntos.
 
 ### Dibujar una superficie en 3D
+
 ```text
 plot3d(expr1, expr2, ..., x, xmin, xmax, y, ymin, ymax)
 plot3d(expr1, expr2, ..., x, y)
@@ -1491,6 +1504,7 @@ plot3d(x^2 - y^2, x, -2, 2, y, -2, 2)
 La superficie sube en la dirección de $x$ y baja en la de $y$. En el centro, $(0, 0)$, hay un **punto de silla**: ni máximo ni mínimo. Gira la vista con el ratón y prueba también el botón **Malla** para verlo mejor.
 
 ### Dibujar con un formulario: la celda de gráfico
+
 Pulsa **+ Gráfico** entre dos celdas (junto a **+ Cálculo** y **+ Texto**). La celda tiene un formulario en lugar de código:
 
 - **2D / 3D**: curvas $y = f(x)$ o superficies $z = f(x, y)$.
@@ -1513,6 +1527,7 @@ Desde el menú ⋯ puedes pasar de un lado a otro: **Convertir en cálculo** esc
 Cada cambio del formulario se deshace con Ctrl+Z: lo que escribes seguido en un campo cuenta como un paso, y añadir o quitar una función o cambiar entre 2D y 3D es otro.
 
 #### Ajustar constantes con deslizadores
+
 En una celda de gráfico, una letra que la hoja no define es una constante ajustable. Para ver una onda cambiar de amplitud, frecuencia y fase:
 
 1. Pulsa **+ Gráfico**.
@@ -1700,6 +1715,7 @@ Fuente: https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion
 Una hoja es el documento completo: título, celdas y algunos ajustes. Se guarda como un archivo `.jaiden`. Esta página cubre los controles de la barra superior y cómo abrir, guardar, exportar e importar hojas.
 
 ### La barra superior
+
 De izquierda a derecha:
 
 | Control | Qué hace |
@@ -1737,6 +1753,7 @@ Para volver a tus hojas recientes, fijadas o agrupadas, usa la [pantalla de inic
 El contenido de una hoja es JSON, aunque el archivo esté comprimido (ver [Compresión](#compresion)). El formato está descrito en [Formato .jaiden](https://beresiartejuan.github.io/jaiden/referencia/formato-jaiden).
 
 ### Compresión
+
 Por defecto, las hojas `.jaiden` se guardan comprimidas con gzip: el archivo pesa mucho menos (por ejemplo, de 22 KB a unos 2 KB), pero un editor de texto ya no lo puede leer. La extensión sigue siendo `.jaiden` y se abre igual.
 
 - **Hojas antiguas**: un `.jaiden` en JSON plano sigue abriéndose sin cambios. Al guardarlo se comprime (si la opción está activa).
@@ -1749,6 +1766,7 @@ Desactivarla no cambia las hojas ya comprimidas, solo los guardados siguientes. 
 Jaiden no abre archivos de más de 20 MB y acepta como máximo 50 MB al descomprimir una hoja.
 
 ### Exportar a Markdown
+
 Menú **Archivo → Exportar Markdown…** de la barra superior. Genera un archivo `.md` con:
 
 - Las celdas de **texto** tal cual.
@@ -2149,6 +2167,7 @@ Estas son las plantillas incluidas. Todas rellenan protocolo, URL base y autenti
 Las plantillas de OpenRouter añaden además las cabeceras `HTTP-Referer` y `X-OpenRouter-Title`, que OpenRouter usa para identificar la aplicación. No tienes que escribirlas.
 
 ### Llave de API
+
 Cuando la autenticación no es *Sin llave*, el formulario muestra el campo **Llave de API**:
 
 - En un perfil nuevo, la llave se guarda junto con el perfil al pulsar **Guardar perfil**, **Listar modelos** o **Probar conexión**.
@@ -2214,6 +2233,7 @@ Las cabeceras extra son pares *nombre / valor* que se envían en cada petición.
 - No puedes usar `Authorization`, `x-api-key`, `Content-Type` ni `anthropic-version`: Jaiden las gestiona por su cuenta y rechaza esos nombres.
 
 ### Usar herramientas
+
 Cada perfil tiene la casilla **Usar herramientas con este modelo**, activada por defecto. Déjala activada si el modelo admite herramientas (llamadas a funciones): así el asistente puede actuar sobre la hoja, siempre dentro de los [permisos](#permisos) que hayas configurado.
 
 Desactívala si el modelo o el proveedor no las admite. El asistente entonces solo propone celdas en bloques de código que tú insertas con un botón (ver [Proponer celdas](https://beresiartejuan.github.io/jaiden/guia/asistente#proponer-celdas)). Si el proveedor responde que el modelo no admite herramientas, Jaiden repite esa respuesta sin ellas y lo indica en el chat, así que no hace falta desactivarla para que funcione.
@@ -2227,6 +2247,7 @@ Si una respuesta se corta, el asistente lo indica con una nota al final. Súbelo
 Jaiden no envía parámetros de muestreo como `temperature` o `top_p`: se usan los valores por defecto del servicio.
 
 ### Permisos
+
 En **Ajustes → Asistente de IA**, debajo de la lista de perfiles, la sección **Permisos** controla qué puede hacer el asistente con tu hoja. Los permisos valen para todos los perfiles y se guardan en `ai.json`, no en la hoja.
 
 | Permiso | Por defecto | Qué controla |
@@ -2295,6 +2316,7 @@ Esta página describe cada opción del diálogo de ajustes: **Más** (⋯ en la 
 | Ejecución automática | No | Ejecuta la celda al salir de ella (pierde el foco) si cambió. |
 
 #### Unidad imaginaria
+
 Por defecto $\sqrt{-1}$ se escribe `i`. Si trabajas en ingeniería eléctrica, donde `i` es la corriente, cambia a `j`: así `i` queda libre como variable. Hay un selector rápido `i` / `j` y un campo de texto para usar cualquier otro símbolo.
 
 ```nerdamer
@@ -2315,11 +2337,13 @@ Reglas y límites:
 - Las expresiones con valores complejos no se pueden [graficar](https://beresiartejuan.github.io/jaiden/guia/graficos) (ni en 2D ni en 3D) ni integrar con `nintegrate`.
 
 #### Predeterminados para hojas nuevas
+
 El botón **Usar como predeterminado** (al final de la sección de cálculo) guarda los ajustes de cálculo y gráficos de arriba como punto de partida de **cada hoja nueva**. No cambia las hojas que ya existen. Se guarda en `config.json`, en el campo `sheetDefaults`, y no incluye el tema, que es de la aplicación.
 
 **Restablecer** vuelve a los valores de fábrica, no a tus predeterminados.
 
 ### Nombres protegidos
+
 Algunos nombres no se pueden asignar, porque taparían una función o una constante que usas después. Estos ajustes controlan cuáles:
 
 | Ajuste | Por defecto | Descripción |
@@ -2342,6 +2366,7 @@ Estos nombres están **siempre protegidos**, sin opción para desactivarlos: la 
 Los nombres protegidos son un ajuste **de la hoja**. **Usar como predeterminado** los guarda también para las hojas nuevas, y **Restablecer** vuelve a los de fábrica (la lista queda vacía).
 
 ### Gráficos
+
 | Ajuste | Por defecto | Descripción |
 | --- | --- | --- |
 | Muestras por serie | 1000 | Puntos que se calculan por curva en los gráficos 2D (de 10 a 100 000 en la interfaz). Las superficies 3D no lo usan: su malla es siempre de 80 × 80. |
@@ -2353,6 +2378,7 @@ Los nombres protegidos son un ajuste **de la hoja**. **Usar como predeterminado*
 Estos ajustes valen para toda la aplicación. Se guardan en `config.json` (ver [Archivos de configuración](#archivos-de-configuracion)) y **no** viajan con la hoja.
 
 #### Tema
+
 | Opción | Efecto |
 | --- | --- |
 | Oscuro | Interfaz oscura (por defecto). |
@@ -2362,11 +2388,13 @@ Estos ajustes valen para toda la aplicación. Se guardan en `config.json` (ver [
 El tema es de la aplicación. Antes se guardaba dentro de cada hoja; ahora una hoja `.jaiden` que aún lo trae lo lee pero lo **ignora**. También puedes alternar entre claro y oscuro desde **Más → Tema claro / Tema oscuro**, en la barra superior.
 
 #### Comprimir las hojas
+
 Activado por defecto. Las hojas `.jaiden` se guardan en **gzip**, así que pesan mucho menos (por ejemplo, de 22 KB a unos 2 KB). Se abren igual, y las hojas antiguas en JSON plano siguen funcionando.
 
 Desactívalo si versionas tus hojas con **Git**: sin comprimir, el archivo es JSON con sangría y los `diff` se leen bien. Detalles y cómo recuperar el JSON de una hoja comprimida están en [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#compresion).
 
 #### Límite de memoria
+
 Permite poner un **tope de RAM** a Jaiden y a su motor web. Solo se aplica en **Linux**; en macOS y Windows el control aparece deshabilitado («No disponible en este sistema»).
 
 El límite por defecto es de 1 GB (1024 MB) y se aplica sin que hagas nada, salvo en equipos con menos de 1,5 GB de RAM total, donde no hay límite.
@@ -2396,6 +2424,7 @@ Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la 
 - El límite vale para toda la aplicación, no por hoja.
 
 #### Actualizaciones
+
 **Buscar actualizaciones al iniciar** (activado por defecto): al abrir Jaiden, como mucho una vez cada 24 horas y unos segundos después de que aparezca la ventana, Jaiden consulta si hay una versión nueva. Si la hay, aparece un aviso abajo a la izquierda; sin red, no dice nada. Qué ofrece el aviso depende de cómo instalaste Jaiden: con el AppImage, **Actualizar** desde la app; con el repositorio APT, el comando de apt; con otros paquetes, los enlaces de descarga. Ver [Descargar → Actualizaciones](https://beresiartejuan.github.io/jaiden/guia/descargar#actualizaciones).
 
 Para buscar a mano, usa **Más → Buscar actualizaciones**. **Más → Acerca de Jaiden** muestra la versión y cómo está instalado. La variable de entorno `JAIDEN_DISABLE_UPDATES=1` desactiva toda comprobación.
@@ -2407,6 +2436,7 @@ La consulta pide un archivo público de GitHub y no envía el contenido de tus h
 Al final del diálogo. Aquí eliges el servicio de IA del [asistente](https://beresiartejuan.github.io/jaiden/guia/asistente), guardas sus perfiles y su llave de API, y decides qué puede hacer con tu hoja (**Permisos**). No se guarda en la hoja. Con un servicio en la nube, la hoja y tus preguntas salen de tu equipo hacia ese proveedor; ver [Privacidad](https://beresiartejuan.github.io/jaiden/privacidad). Los pasos están en [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion).
 
 ### Archivos de configuración
+
 La configuración de la aplicación vive en la carpeta de configuración de Jaiden:
 
 | Sistema | Carpeta |
@@ -2664,6 +2694,7 @@ Las claves desconocidas (en la raíz o en una celda) y las celdas de un `type` d
 Al leer, se completan las claves que faltan con su valor por defecto y se usa el valor por defecto cuando el tipo es incorrecto; las claves desconocidas dentro de `settings` se ignoran.
 
 ### Compresión
+
 Un archivo `.jaiden` es de uno de estos dos tipos, y Jaiden los abre igual:
 
 - **Plano**: el JSON tal cual, con sangría de 2 espacios. Es el que conviene para [versionar con Git](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion).
@@ -2850,6 +2881,7 @@ Una llamada a una función que no existe (ni en Nerdamer ni en Jaiden ni definid
 | `variance(lista)` | Varianza poblacional (divide por n). `variance([1,2,3])` da `2/3` |
 
 ### Gráficos e integración numérica
+
 `plot`, `plot3d` y `nintegrate` evalúan la expresión con un evaluador numérico propio, escrito en Rust, y no con Nerdamer. Antes, Nerdamer la expande: sustituye las funciones que definiste y pasa aparte las variables con valor numérico.
 
 El evaluador entiende:
@@ -2881,128 +2913,387 @@ Una expresión con la unidad imaginaria o una matriz no es escalar-real, y `plot
 
 Fuente: https://beresiartejuan.github.io/jaiden/novedades
 
-Aquí tienes los cambios de cada versión de Jaiden, escritos desde el punto de vista de quien lo usa. La más reciente va primero. La lista completa de cambios técnicos está en el [historial del repositorio](https://github.com/beresiartejuan/jaiden/commits/main).
+Cada versión de Jaiden, de la más reciente a la más antigua, con un resumen de lo que trae. **Ver todos los cambios** abre la lista completa: lo añadido, lo cambiado, lo corregido y los cambios internos. El mismo registro, en texto plano, está en [CHANGELOG.md](https://github.com/beresiartejuan/jaiden/blob/main/CHANGELOG.md).
 
-### 0.9.1
+### Próxima versión (sin publicar)
 
-Jaiden cubre varios huecos de Nerdamer, su motor de cálculo. Cuando Nerdamer da un resultado correcto, nada cambia; los añadidos actúan cuando falla o no tiene la función, y todo valor numérico se marca con ≈.
+Corrige dos problemas del repositorio APT.
 
-Añadido:
+- `apt upgrade` ya no falla justo después de publicarse una versión nueva.
+- Desaparece el aviso sobre la arquitectura i386 en sistemas que la tienen como extra.
 
-- **Autovalores y autovectores**: `charpoly(M)`, `eigenvalues(M)` y `eigenvectors(M)`, exactos cuando se puede y aproximados si no. Ver [Matrices y complejos](https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos).
-- **Inecuaciones** de una variable: `solve(x^2 - 4 > 0, x)` da `x < -2 ∨ x > 2`. También funcionan sin `solve`, con fracciones, cadenas como `-1 < 2*x + 1 <= 5` y valores absolutos.
-- **Integrales definidas exactas**: `defint(sin(x)^2, x, 0, 2*pi)` da `pi`, y las integrales con extremos infinitos se calculan.
-- **Sumas infinitas** que Nerdamer no resuelve, como `sum(1/k^2, k, 1, Infinity)`, se estiman cuando convergen.
-- **Alias**: `re`, `im`, `conj`, `ln`, `log2`, `sen`, `deg2rad` y `rad2deg`.
+**Todos los cambios: Próxima versión**
 
-Corregido:
+#### Corregido
 
-- Escribir una función que no existe daba un resultado falso sin aviso (`re(3+4*i)` se convertía en una multiplicación). Ahora da un error con una sugerencia («¿Quisiste decir…?»).
-- `defint(1/x, x, -1, 1)` daba 0; ahora avisa de que la integral no converge.
-- Los límites se comprueban numéricamente: si el resultado no cuadra, ves la estimación con ≈ en lugar de un valor incorrecto.
-- `nintegrate` y los rangos de `plot` aceptan fracciones como `1/2`.
-- La hoja de bienvenida indica el menú correcto y los permisos reales del asistente.
+- `apt upgrade` podía fallar, sugiriendo `--fix-missing`, justo después de publicarse una versión. GitHub Pages guarda cada archivo en caché unos 10 minutos y apt podía recibir un `InRelease` nuevo junto a un `Packages` viejo. Ahora los índices se publican también por su hash (`Acquire-By-Hash`, con SHA512 y SHA256) y se conservan los del despliegue anterior.
+- La línea del repositorio lleva `arch=amd64,arm64`, así que en sistemas con i386 como arquitectura extra ya no aparece el aviso «no admite la arquitectura i386», que era inofensivo. Si ya habías añadido el repositorio, [Problemas con apt](https://beresiartejuan.github.io/jaiden/guia/descargar#problemas-con-apt) explica cómo quitarlo.
 
-### 0.9.0
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.9.1...main)
 
-Añadido:
+### 0.9.1 (16 dic 2026)
 
-- **Actualizaciones dentro de la app**: Jaiden te avisa cuando hay una versión nueva, al iniciar (como mucho una vez al día y sin interrumpir) o cuando eliges **Más → Buscar actualizaciones**. Con el AppImage, **Actualizar** la descarga, comprueba su firma y la instala; luego **Reiniciar ahora**, ofreciéndote antes guardar la hoja. Con apt, el aviso te da el comando para copiar; con otros paquetes, el enlace de descarga. Se desactiva en [Ajustes → Actualizaciones](https://beresiartejuan.github.io/jaiden/guia/ajustes#actualizaciones). Ver [Descargar → Actualizaciones](https://beresiartejuan.github.io/jaiden/guia/descargar#actualizaciones).
-- **Repositorio APT** para Debian, Ubuntu y derivadas: lo añades una vez y Jaiden se instala con `sudo apt install jaiden` y se actualiza con el resto del sistema. Ver [Instalar con apt](https://beresiartejuan.github.io/jaiden/guia/descargar#instalar-con-apt-debian-ubuntu).
-- **Acerca de Jaiden** (menú **Más**): la versión, cómo está instalado, enlaces a esta web y a las novedades, **Informar un problema** con la versión y el sistema ya rellenados, y la licencia.
+La nueva versión de Jaiden cubre varios huecos de Nerdamer, su motor de cálculo.
 
-### 0.8.2
+- Autovalores, autovectores y polinomio característico de una matriz.
+- Inecuaciones de una variable, como `x^2 - 4 > 0`.
+- `defint` da la forma exacta cuando existe y calcula integrales con extremos infinitos.
+- Una función mal escrita da un error con una sugerencia, en lugar de un resultado falso.
+- Los resultados aproximados se marcan con ≈ en lugar de =.
 
-Corregido:
+**Todos los cambios: Jaiden 0.9.1**
 
-- **Ctrl+Z tras una acción sobre una celda**: justo después de eliminar, insertar, mover, duplicar o convertir una celda (o cambiar su aislamiento), Ctrl+Z deshace esa acción aunque el cursor haya quedado en otra celda en la que escribiste antes; antes deshacía el texto de esa celda. Igual con rehacer. En cuanto escribes, Ctrl+Z vuelve a deshacer tu texto.
-- **Números de ejecución**: ahora empiezan en [1]. Las celdas vacías ya no gastan un número al abrir o crear una hoja (no muestran ninguno).
+Los añadidos de Jaiden solo actúan cuando Nerdamer falla o no tiene la función. Si Nerdamer da un resultado correcto, ves ese resultado, como antes.
 
-### 0.8.1
+#### Añadido
 
-- **Logo oficial** del cuervo en la aplicación, la web y los iconos.
-- **Color de acento unificado** con el morado de la marca (antes era índigo) en la aplicación y en esta web, en tema claro y oscuro.
+- **Álgebra lineal**: `charpoly(M)`, `eigenvalues(M)` y `eigenvectors(M)`. Antes se convertían sin aviso en un producto con la matriz. Dan resultados exactos cuando Nerdamer los resuelve de forma legible (con multiplicidades, complejos y matrices con símbolos) y, si no, valores numéricos marcados como aproximados con una nota. Una matriz que no es cuadrada, o un argumento que no es una matriz, da un error claro. Ver [Matrices y complejos](https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos).
+- **Inecuaciones de una variable**: `solve(x^2 - 4 > 0, x)` o directamente `(x - 1)/(x + 2) >= 0`, con `<`, `<=`, `>` y `>=`, cadenas como `-1 < 2*x + 1 <= 5` y valores absolutos. La solución se muestra como `x < -2 ∨ x > 2` y excluye los polos. Los extremos sin forma exacta salen en decimal con una nota. Antes daban error.
+- **Integrales definidas exactas**: `defint` evalúa la primitiva en los extremos y comprueba el resultado contra el valor numérico. `defint(sin(x)^2, x, 0, 2*pi)` da `pi` en lugar de `3.14159…`, y las integrales con extremos infinitos, como `defint(e^(-x), x, 0, Infinity)`, ya se calculan. Si no hay forma exacta, ves el valor numérico con ≈ y una nota.
+- **Sumas infinitas**: las que Nerdamer no resuelve, como `sum(1/k^2, k, 1, Infinity)`, se estiman numéricamente cuando convergen, con ≈ y una nota.
+- **Alias**: `re`, `im`, `conj`, `ln`, `log2`, `sen`, `deg2rad` y `rad2deg` se traducen a `realpart`, `imagpart`, `conjugate`, `log`, `log(x, 2)`, `sin`, `radians` y `degrees`.
 
-### 0.8.0
+#### Corregido
 
-Novedades:
+- Llamar a una función que no existe se convertía sin aviso en una multiplicación: `re(3+4*i)` daba `re*(3+4*i)` y `normpdf(0)` daba 0. Ahora da un error en español, con una sugerencia si hay un nombre parecido. `a(b+c)`, `x(x+1)` y los nombres que tienen valor en la hoja siguen multiplicando.
+- `defint(1/x, x, -1, 1)` daba 0. Ahora avisa de que la integral no converge.
+- Los límites se comprueban numéricamente. Si el resultado de Nerdamer no concuerda (`limit(x - log(cosh(x)), x, Infinity)` daba ∞), ves la estimación numérica marcada como aproximada. Si Nerdamer no lo calcula y los valores se estabilizan, también. Si los límites laterales difieren, Jaiden avisa de que el límite no existe, y con parámetros un resultado contradicho da error (`limit((1 + x/n)^n, n, Infinity)` daba ∞).
+- `nintegrate` y los rangos de `plot` aceptan fracciones como `1/2` en los extremos.
+- La hoja de bienvenida indica el menú correcto (**Más opciones → Hoja de bienvenida**) y describe los permisos reales del asistente.
 
-- **Celda de gráfico**: un tercer tipo de celda, con el botón **+ Gráfico**, para dibujar funciones 2D o superficies 3D desde un formulario, sin escribir `plot(...)`. Escribes una o varias funciones (cada una con su color y una leyenda opcional), la variable y el rango —que aceptan `pi`, `-2*pi` o variables definidas más arriba—, y si quieres fijas el eje Y. El gráfico se actualiza solo y cada campo te avisa si algo no es válido. Usa las funciones de las celdas anteriores, como una celda de cálculo, y los controles se pliegan para ver solo el gráfico. Ver [Celda de gráfico](https://beresiartejuan.github.io/jaiden/guia/graficos#celda-de-grafico).
-- Desde el menú ⋯ conviertes una celda de gráfico en su comando `plot(...)` y una celda de cálculo con un solo `plot` o `plot3d` en celda de gráfico.
-- El [formato .jaiden](https://beresiartejuan.github.io/jaiden/referencia/formato-jaiden#celdas-de-grafico) guarda el formulario junto con el comando equivalente; Jaiden 0.7 muestra estas celdas de solo lectura y no las pierde. Al exportar a Markdown van como bloque `jaiden-plot` y se vuelven a importar.
-- El asistente también lee, inserta y edita celdas de gráfico.
-- **Constantes con deslizador** en la celda de gráfico: una letra que la hoja no define, como `a` en `a*sin(x)`, se vuelve una constante con su deslizador. Al moverlo el gráfico cambia al momento (también en 3D), ▶ la anima de un extremo al otro y ⚙ cambia su rango y su paso. Los deslizadores siguen a la vista con la celda plegada, soltar uno es un solo paso de deshacer, y el PDF indica los valores debajo del gráfico. **Convertir en cálculo** escribe el comando con los valores. Ver [Constantes con deslizador](https://beresiartejuan.github.io/jaiden/guia/graficos#constantes).
+#### Cambiado
 
-Correcciones:
+- Esta web tiene una página de [Privacidad](https://beresiartejuan.github.io/jaiden/privacidad): qué datos salen de tu equipo, adónde van y cómo evitarlo, comprobado contra el código.
+- Portada nueva, con una demo de gráfica con deslizadores, una sección sobre el asistente y sus permisos, y la descarga con su canal de actualización.
+- La documentación se reordenó en tutorial, guías por tarea, referencia y explicaciones. Los ejemplos se comprobaron con Nerdamer y se documentaron las funciones recientes.
 
+#### Interno
+
+- Los autovalores numéricos se calculan con la biblioteca ml-matrix, las inecuaciones con una tabla de signos, y `defint` tiene un respaldo numérico en Rust.
+- Pruebas de extremo a extremo para estos complementos.
+- La web ya no se despliega con el push de una versión que todavía no tiene release. GitHub Pages ignora un segundo despliegue del mismo commit, y el del push publicaba el repositorio APT sin la versión nueva.
+
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.9.0...v0.9.1) · [Release 0.9.1](https://github.com/beresiartejuan/jaiden/releases/tag/v0.9.1)
+
+### 0.9.0 (16 dic 2026)
+
+Jaiden avisa cuando hay una versión nueva y ya se puede instalar con apt. Es la primera versión beta.
+
+- El AppImage se actualiza desde la propia app y comprueba la firma de la descarga.
+- Repositorio APT para Debian, Ubuntu y derivadas: `sudo apt install jaiden`.
+- **Más → Acerca de Jaiden** muestra la versión y cómo está instalado.
+
+**Todos los cambios: Jaiden 0.9.0**
+
+#### Añadido
+
+- **Actualizaciones dentro de la app**: Jaiden busca una versión nueva al iniciar, como mucho una vez al día y sin interrumpirte, y cuando eliges **Más → Buscar actualizaciones**. Lo que hace después depende de cómo lo instalaste:
+  - Con el AppImage, **Actualizar** descarga la versión nueva, comprueba su firma y reemplaza el archivo, mostrando el progreso. Luego **Reiniciar ahora**, que antes te ofrece guardar la hoja.
+  - Con el repositorio APT, el aviso te da el comando `sudo apt update && sudo apt upgrade` para copiar.
+  - Con los demás paquetes, avisa y enlaza a la descarga. Nunca pide contraseña.
+
+  La búsqueda al iniciar se desactiva en [Ajustes → Actualizaciones](https://beresiartejuan.github.io/jaiden/guia/ajustes#actualizaciones), y la variable de entorno `JAIDEN_DISABLE_UPDATES=1` desactiva toda comprobación. Ver [Descargar → Actualizaciones](https://beresiartejuan.github.io/jaiden/guia/descargar#actualizaciones).
+- **Repositorio APT** firmado para Debian, Ubuntu y derivadas (amd64 y arm64), en `https://beresiartejuan.github.io/jaiden/apt`. Lo añades una vez, instalas con `sudo apt install jaiden` y las versiones nuevas llegan con `sudo apt upgrade`. Guarda las tres últimas versiones. Ver [Instalar con apt](https://beresiartejuan.github.io/jaiden/guia/descargar#instalar-con-apt-debian-ubuntu).
+- **Acerca de Jaiden** (menú **Más**): la versión, cómo está instalado y quién lo actualiza, enlaces a la web, la documentación y las novedades, **Informar un problema** con la versión y el sistema ya rellenados, y la licencia.
+
+#### Cambiado
+
+- [Descargar](https://beresiartejuan.github.io/jaiden/guia/descargar) explica cómo instalar, actualizar y quitar Jaiden con apt, y qué hace cada tipo de instalación con las actualizaciones. La portada y el README también ofrecen apt.
+- [Compilar desde el código](https://beresiartejuan.github.io/jaiden/guia/instalacion) explica cómo empaquetar sin la clave de firma del actualizador.
+
+#### Interno
+
+- La release firma el AppImage para el actualizador, publica la web junto con el repositorio APT y sube al final el manifiesto `latest.json`, que comprueba que cada firma corresponda al archivo y la versión correctos. Antes de empaquetar verifica los secretos de firma y la clave pública.
+- Guía para publicar una versión en `docs/RELEASING.md` y sección de actualizaciones en `docs/ARCHITECTURE.md`.
+- Las pruebas de extremo a extremo no hacen comprobaciones reales de actualizaciones; prueban el ajuste y el diálogo.
+
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.8.2...v0.9.0) · [Release 0.9.0](https://github.com/beresiartejuan/jaiden/releases/tag/v0.9.0)
+
+### 0.8.2 (15 dic 2026)
+
+Arregla Ctrl+Z después de tocar una celda y la numeración de las celdas.
+
+- Ctrl+Z justo después de eliminar, mover o duplicar una celda deshace esa acción.
+- Los números de ejecución empiezan en [1] y las celdas vacías no gastan número.
+
+**Todos los cambios: Jaiden 0.8.2**
+
+#### Corregido
+
+- Justo después de eliminar, insertar, mover, duplicar o convertir una celda (o cambiar su aislamiento), Ctrl+Z deshace esa acción aunque el cursor haya quedado en otra celda donde escribiste antes. Antes deshacía el texto de esa celda. Lo mismo vale para rehacer (Ctrl+Shift+Z o Ctrl+Y). En cuanto escribes o haces clic en un editor, Ctrl+Z vuelve a deshacer tu texto.
+- Los números de ejecución empiezan en [1]. Las celdas vacías ya no gastan un número al abrir o crear una hoja, y no muestran ninguno.
+
+#### Interno
+
+- Integración continua: las comprobaciones del frontend y de Rust corren en cada push y pull request, la web tiene su propia comprobación, y la release no empaqueta si fallan.
+- Pruebas de extremo a extremo del binario real con tauri-driver y WebdriverIO: pantalla de inicio, bienvenida, cálculo, gráficos, abrir y guardar, ajustes y tema. Corren en un flujo opcional que no bloquea la release.
+- Plantillas de issues y pull requests, guías de comunidad y README con insignias y una captura.
+
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.8.1...v0.8.2) · [Release 0.8.2](https://github.com/beresiartejuan/jaiden/releases/tag/v0.8.2)
+
+### 0.8.1 (15 dic 2026)
+
+Jaiden estrena logo y color.
+
+- Logo oficial del cuervo en la app, en esta web y en los iconos.
+- El acento pasa del índigo al morado de la marca, en tema claro y oscuro.
+
+**Todos los cambios: Jaiden 0.8.1**
+
+#### Cambiado
+
+- **Logo oficial del cuervo**: los iconos de la aplicación se regeneraron a partir de él (de 16 a 48 px usan una variante con el cuervo aclarado), la barra superior lo muestra como marca y la web tiene favicon, logo para tema claro y oscuro, icono para la pantalla de inicio de iOS e imagen para compartir en redes.
+- **Color de acento**: la aplicación y la web pasan del índigo al morado del logo, `#7B3CC8` en el tema claro y `#A877EA` en el oscuro, con un contraste de texto de 4,5:1 o más. El degradado de los gráficos 3D, la paleta de series, el resaltado de sintaxis y la portada acompañan el cambio.
+
+#### Interno
+
+- El logo original y sus variantes SVG (icono, icono pequeño y marca) están en el repositorio, con una nota sobre el uso de los activos de marca y el logo en el README.
+
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.8.0...v0.8.1) · [Release 0.8.1](https://github.com/beresiartejuan/jaiden/releases/tag/v0.8.1)
+
+### 0.8.0 (15 dic 2026)
+
+Llega la celda de gráfico: dibujas desde un formulario y ajustas constantes con deslizadores.
+
+- Nueva celda **Gráfico** para funciones 2D y superficies 3D, sin escribir `plot(...)`.
+- Constantes con deslizador: la `a` de `a*sin(x)` se mueve y se anima.
+- Hacer zoom en funciones que oscilan muy rápido, como `sin(1/x)`, ya no congela Jaiden.
+- El asistente también lee y edita celdas de gráfico.
+
+**Todos los cambios: Jaiden 0.8.0**
+
+#### Añadido
+
+- **Celda de gráfico**: un tercer tipo de celda, con el botón **+ Gráfico**, que dibuja funciones 2D o superficies 3D desde un formulario. Escribes una o varias funciones, cada una con su color y una leyenda opcional, la variable y el rango (aceptan `pi`, `-2*pi` o variables definidas más arriba), y eliges si el eje Y es automático o fijo. Cada campo avisa si algo no es válido y el gráfico se redibuja solo poco después de cada cambio; Enter en un campo o Ctrl+Enter lo dibujan al momento. Usa las funciones de las celdas anteriores, participa en **Ejecutar todo** y no define nada para las celdas de abajo. Los controles se pliegan para ver solo el gráfico (al abrir una hoja aparecen plegados) y en el PDF sale solo el gráfico. Ver [Celda de gráfico](https://beresiartejuan.github.io/jaiden/guia/graficos#celda-de-grafico).
+- **Constantes con deslizador**: en una celda de gráfico, un nombre que la hoja no define, como `a` en `a*sin(x)`, se vuelve una constante ajustable (también si aparece en un rango escrito como expresión). Cada una tiene un deslizador, un campo de valor, ▶ para animarla (unos 4 s por recorrido; se detiene con ⏸, al cambiar de ventana o al exportar) y ⚙ para su mínimo, máximo y paso (por defecto vale 1, va de -5 a 5 con paso 0.1). Mover un deslizador vuelve a dibujar el gráfico al momento sin ejecutar la celda, también en 3D, con el eje Y (o z) fijo mientras cambia. Soltarlo es un solo paso de deshacer. Los deslizadores siguen a la vista con la celda plegada y el PDF indica los valores debajo del gráfico. Ver [Constantes con deslizador](https://beresiartejuan.github.io/jaiden/guia/graficos#constantes).
+- **Convertir** desde el menú ⋯: **Convertir en cálculo** escribe el comando `plot` o `plot3d` equivalente, con las constantes sustituidas por su valor, y **Convertir en gráfico** pasa a formulario una celda de cálculo con un único `plot` o `plot3d`.
+- El [formato .jaiden](https://beresiartejuan.github.io/jaiden/referencia/formato-jaiden#celdas-de-grafico) guarda las celdas de gráfico con su formulario, sus constantes (`plot.params`) y el comando equivalente en `source` para otros programas. Jaiden 0.7 las muestra de solo lectura y las conserva. En Markdown se exportan como bloque `jaiden-plot` y se vuelven a importar.
+- El asistente lee, inserta y edita celdas de gráfico, ve sus constantes y las fija.
+- La hoja de bienvenida y la chuleta de funciones presentan la celda de gráfico y las constantes.
+
+#### Corregido
+
+- Hacer zoom en un gráfico de una función que oscila muy rápido, como `plot(sin(1/x), x)` cerca de 0, ya no congela Jaiden. Donde la curva oscila más rápido de lo que se puede dibujar, ves su envolvente (una banda rellena) con el aviso «Oscila más rápido de lo que se puede dibujar». Un fotograma de `sin(1/x)` a pantalla completa pasó de 108 ms a 7 ms. Ver [Funciones muy oscilantes](https://beresiartejuan.github.io/jaiden/guia/graficos#funciones-muy-oscilantes).
+- El zoom y el desplazamiento se redibujan como mucho una vez por fotograma, y cada gráfico hace un solo muestreo a la vez. Mientras llega el nuevo sigues viendo la curva anterior.
+- Con muchas muestras en los ajustes, el gráfico dejaba de actualizarse al hacer zoom porque pedía más puntos de los que el cálculo acepta. Ahora el número de muestras depende del ancho del gráfico en píxeles.
 - Volver a ejecutar una celda con un `plot3d` visible ya no deja el gráfico 3D sin actualizar por un error interno.
-- El menú ⋯ de una celda (y los demás menús) ya no se cierra solo cuando lo abres justo después de desplazar la hoja.
-- Hacer zoom en un gráfico de una función que oscila muy rápido, como `plot(sin(1/x), x)` cerca de 0, ya no congela Jaiden. Donde la curva oscila más rápido de lo que se puede dibujar, ves su envolvente, una banda rellena, con un aviso. Ver [Funciones muy oscilantes](https://beresiartejuan.github.io/jaiden/guia/graficos#funciones-muy-oscilantes).
+- Los menús desplegables, como ⋯ de una celda, ya no se cierran solos cuando los abres justo después de desplazar la hoja.
 
-### 0.7.1
+#### Interno
 
-Mejoras internas de código y documentación. La documentación se revisó entera para que coincida con la interfaz de la 0.7.0 y se añadió esta página.
+- Los gráficos 2D se dibujan en tiempo lineal: en cada columna de píxeles se conservan el primer punto, el más alto, el más bajo y el último, y solo se recorre el tramo visible de los datos.
+- Un benchmark del muestreo de `sin(1/x)` en ventanas de zoom hacia 0 (mostró que el cuello de botella era el dibujo, no el muestreo).
+- Especificación del formato y esquemas JSON al día con la celda de gráfico.
 
-Correcciones:
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.7.1...v0.8.0) · [Release 0.8.0](https://github.com/beresiartejuan/jaiden/releases/tag/v0.8.0)
 
-- Ctrl+Z justo después de eliminar (o insertar, mover, duplicar, convertir o aislar) una celda deshace esa acción aunque el cursor haya quedado en otra celda: el deshacer del editor gana mientras tenga algo que deshacer, y después actúa el de la hoja.
+### 0.7.1 (15 dic 2026)
+
+Versión de mantenimiento: arregla el deshacer y varios detalles, y ordena el código por dentro.
+
+- Ctrl+Z justo después de eliminar o mover una celda deshace esa acción.
+- Las fechas y las carpetas de los archivos recientes se muestran igual en todas partes.
+- La documentación coincide con la interfaz de la 0.7.0 y estrena esta página.
+
+**Todos los cambios: Jaiden 0.7.1**
+
+#### Corregido
+
+- Ctrl+Z justo después de eliminar (o insertar, mover, duplicar, convertir o aislar) una celda deshace esa acción aunque el cursor haya quedado en otra celda. El deshacer del editor tiene prioridad mientras tenga algo que deshacer, y después actúa el de la hoja.
 - Las fechas relativas («hace 3 días», «ayer», «hace 2 semanas», o la fecha completa si es antigua) son iguales en la pantalla de inicio y en el diálogo de recuperación.
-- Las carpetas de los archivos recientes se abrevian igual en el menú Archivo y en la pantalla de inicio (con «~» para tu carpeta personal), también con rutas que mezclan «/» y «\».
+- Las carpetas de los archivos recientes se abrevian igual en el menú **Archivo** y en la pantalla de inicio (con «~» para tu carpeta personal), también con rutas que mezclan «/» y «\».
 - Los nombres de archivo con separador final ya no dan títulos distintos según dónde se muestren.
-- El título de la ventana ya no se actualiza con cada tecla al escribir el título de la hoja.
-- En los menús contextuales de la pantalla de inicio, la flecha arriba sin nada enfocado va al último elemento, y se añaden Inicio y Fin.
+- El título de la ventana ya no se actualiza con cada tecla mientras escribes el título de la hoja.
+- En los menús contextuales de la pantalla de inicio, la flecha arriba sin nada enfocado va al último elemento, e Inicio y Fin funcionan.
 
-### 0.7.0
+#### Cambiado
 
-Rediseño de la interfaz.
+- La documentación se revisó para que coincida con la interfaz de la 0.7.0 (menús **Archivo** y **Más**, menú de acciones de la celda), con introducciones y enlaces entre páginas.
+- Nueva página de Novedades y archivo `CHANGELOG.md`, enlazados desde la barra lateral y el pie de la web. README renovado.
 
-- **Barra superior agrupada**: Inicio, título de la hoja con un punto de cambios sin guardar, menú **Archivo** (nueva, abrir, las 6 hojas recientes, guardar, guardar como y exportar a PDF o Markdown), **Guardar**, **Deshacer** y **Rehacer**, **Ejecutar todo**, **Asistente** y el menú **Más** (ajustes, tema, chuleta de funciones y hoja de bienvenida). Ver [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#barra-superior).
-- **Menús accesibles** con teclado y nombres que se ocultan en ventanas estrechas; por debajo de 720 px, Deshacer y Rehacer pasan a **Más**.
-- **Celdas con menos ruido visual**: al pasar el cursor aparecen **Subir**, **Bajar** y un menú ⋯ con **Convertir**, **Aislar celda**, **Duplicar** y **Eliminar**.
-- **Celdas aisladas**: una celda de cálculo puede correr en un contexto en blanco, sin ver ni modificar las variables de las demás. Se marcan con la insignia «Aislada». Ver [Celdas](https://beresiartejuan.github.io/jaiden/guia/celdas#celdas-aisladas).
-- **Indicadores de carga** al abrir, guardar y exportar («Exportando PDF…»).
-- El **Asistente**, los **ajustes**, la **pantalla de inicio** y los diálogos comparten el mismo estilo visual.
+#### Interno
+
+- La ventana principal se separó en módulos con pruebas propias: sesión de la hoja, ejecución de celdas, deshacer agrupado, flujos de archivo, recuperación, atajos, PDF y asistente. El comportamiento es el mismo.
+- Código compartido para copiar o guardar gráficos como PNG y para abrir enlaces externos; fuera código muerto y una dependencia sin usar.
+- Rust: pruebas que fijan el resultado bit a bit del muestreo de gráficos, de superficies y de la integración numérica, benchmarks opcionales y formato uniforme del código.
+- Las compilaciones de desarrollo ocupan mucho menos disco.
+
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.7.0...v0.7.1) · [Release 0.7.1](https://github.com/beresiartejuan/jaiden/releases/tag/v0.7.1)
+
+### 0.7.0 (15 dic 2026)
+
+Rediseño de la interfaz: menos botones a la vista y los mismos comandos agrupados.
+
+- Barra superior con los menús **Archivo** y **Más**.
+- Cada celda tiene un menú ⋯ para convertir, aislar, duplicar y eliminar.
+- Celdas aisladas, que no ven ni tocan las variables del resto de la hoja.
+- Indicadores de carga al abrir, guardar y exportar.
+
+**Todos los cambios: Jaiden 0.7.0**
+
+#### Añadido
+
+- **Celdas aisladas**: una celda de cálculo puede correr en un contexto en blanco, sin ver ni modificar las variables de las demás. Llevan la insignia «Aislada», se guardan en el `.jaiden` y en Markdown (` ```nerdamer isolated `), y el asistente también las entiende. Ver [Celdas](https://beresiartejuan.github.io/jaiden/guia/celdas#celdas-aisladas).
+- **Indicadores de carga** al abrir, guardar y exportar («Exportando PDF…»). Aparecen con un pequeño retraso para no parpadear en operaciones rápidas.
+- **Ejecutar todo** muestra el progreso (n/m) junto a **Detener**.
+- Un aviso con spinner mientras se prepara un gráfico 3D.
+
+#### Cambiado
+
+- **Barra superior agrupada**: Inicio, el título de la hoja con un punto si hay cambios sin guardar, el menú **Archivo** (nueva, abrir, las 6 hojas recientes, guardar, guardar como y exportar a PDF o Markdown), **Guardar**, **Deshacer** y **Rehacer**, **Ejecutar todo**, **Asistente** y el menú **Más** (ajustes, tema, chuleta de funciones y hoja de bienvenida). Por debajo de 720 px, Deshacer y Rehacer pasan a **Más**. Ver [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#barra-superior).
+- **Menús accesibles con teclado**: flechas, Inicio y Fin para moverse, y Esc cierra el menú y devuelve el foco al botón.
+- **Celdas con menos ruido visual**: al pasar el cursor aparecen **Subir**, **Bajar** y el menú ⋯ con **Convertir**, **Aislar celda**, **Duplicar** y **Eliminar** (separado, en rojo). El margen izquierdo es más estrecho y el icono de texto y la duración solo se ven al pasar el cursor o con la celda seleccionada.
+- Los mensajes de error usan la fuente de la interfaz, más fácil de leer cuando ocupan varias líneas.
+- El asistente, los ajustes, la pantalla de inicio y los diálogos comparten el mismo estilo de botones. En el asistente, los permisos y el aviso de privacidad van en una sola franja y «Pensando…» se anima; en Inicio, las vistas previas pendientes muestran un esqueleto; los diálogos tienen cabecera y pie fijos y solo se desplaza el contenido.
 - Al arrancar, la barra muestra la marca Jaiden en lugar de los controles de una hoja vacía.
-- El menú **Ayuda** desaparece como botón aparte: la **Chuleta de funciones** y la **Hoja de bienvenida** están ahora en **Más**.
+- La columna de la hoja es algo más ancha en pantallas grandes y tiene menos margen en las estrechas.
 
-### 0.6.0
+#### Corregido
 
-- **Asistente con herramientas**: puede insertar, editar, borrar y ejecutar celdas, evaluar expresiones y consultar páginas web, con **permisos** que decides tú (permitir, preguntar o bloquear cada herramienta). Ver [Asistente de IA](https://beresiartejuan.github.io/jaiden/guia/asistente).
-- **Pantalla de inicio**: hojas recientes con vista previa, hojas fijadas y grupos para reunir hojas de distintas carpetas. Ver [Pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio).
-- **Chuleta de funciones** con ejemplos verificados y buscador.
-- **PDF en modo oscuro**: el PDF sigue el tema de la aplicación.
+- Una celda vacía ya no deja debajo una franja de salida vacía con «<1 ms».
+- En ventanas estrechas, la barra superior ya no se superpone al título.
+- El texto atenuado tiene contraste suficiente (AA) en ambos temas.
 
-### 0.5.0
+#### Eliminado
 
-- **Formato `.jaiden` 2**: especificación estable, hojas más pequeñas y asociación de archivos para abrirlas con doble clic en Linux. Ver [Formato .jaiden](https://beresiartejuan.github.io/jaiden/referencia/formato-jaiden).
-- «Aprende Nerdamer» pasa a formar parte de la guía de uso.
-- La web tiene un único acceso a la documentación, con índice y barra lateral unificada.
+- El botón **Ayuda** como menú aparte: la chuleta de funciones y la hoja de bienvenida están en **Más**.
 
-### 0.3.0
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.6.0...v0.7.0) · [Release 0.7.0](https://github.com/beresiartejuan/jaiden/releases/tag/v0.7.0)
 
-(No hubo versión 0.4.0.)
+### 0.6.0 (14 dic 2026)
 
-- **El cálculo ya no congela la ventana**: corre en segundo plano y puedes **detenerlo** en cualquier momento.
-- **Errores en español** y notas cuando un resultado no se pudo evaluar del todo.
-- Ajuste **Nombres protegidos**, para evitar que un nombre de función de Nerdamer o una letra suelta se confundan con tus variables.
-- **Autoguardado y recuperación** de hojas, **deshacer y rehacer** en la hoja, **archivos recientes** y **hoja de bienvenida**.
-- Más fluidez en hojas largas y gráficos 3D.
-- Ajustes de la aplicación estables, hojas comprimidas con gzip y llaves del asistente en archivo local como opción.
+El asistente de IA pasa de sugerir a actuar sobre la hoja, con los permisos que tú decides.
 
-### 0.2.0
+- El asistente inserta, edita, borra y ejecuta celdas, y consulta páginas web.
+- Pantalla de inicio con hojas recientes, fijadas y grupos.
+- Chuleta de funciones con ejemplos y buscador.
+- El PDF sigue el tema oscuro de la aplicación.
 
-- **Gráficos 3D** con `plot3d`: superficies `z = f(x, y)` que puedes girar.
-- **Asistente de IA**: un chat lateral que lee tu hoja, compatible con servicios tipo OpenAI y Anthropic. Ver [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion).
-- **Zoom vertical** en los gráficos.
-- Diálogo de tres opciones (guardar, no guardar, cancelar) al crear o abrir una hoja con cambios.
-- Nueva portada de la web con descargas.
+**Todos los cambios: Jaiden 0.6.0**
 
-### 0.1.0
+#### Añadido
+
+- **Asistente con herramientas**: puede leer, insertar, editar, borrar y ejecutar celdas, evaluar una expresión sin tocar la hoja y consultar páginas web, con servicios compatibles con OpenAI y con Anthropic. Encadena hasta 8 rondas de herramientas por respuesta y puedes cancelarlo. Ver [Asistente de IA](https://beresiartejuan.github.io/jaiden/guia/asistente).
+- **Permisos**: para cada herramienta eliges permitir, preguntar o bloquear. Cuando pregunta, el chat muestra una tarjeta para aprobar. Cada perfil de conexión tiene el ajuste «Usar herramientas»; sin él, el asistente funciona como antes.
+- **Pantalla de inicio**: hojas recientes con vista previa (hasta 30), hojas fijadas y grupos para reunir hojas de distintas carpetas. Se abre con el botón Inicio o Ctrl+Shift+H, y la hoja abierta sigue en memoria. Ver [Pantalla de inicio](https://beresiartejuan.github.io/jaiden/guia/inicio).
+- **Chuleta de funciones** con ejemplos comprobados y buscador.
+
+#### Cambiado
+
+- El PDF sigue el tema oscuro de la aplicación, gráficos y fondo de página incluidos.
+- La hoja de bienvenida ya no muestra los archivos recientes, que ahora están en la pantalla de inicio.
+
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.5.0...v0.6.0) · [Release 0.6.0](https://github.com/beresiartejuan/jaiden/releases/tag/v0.6.0)
+
+### 0.5.0 (14 dic 2026)
+
+El formato `.jaiden` queda estable y las hojas se abren con doble clic.
+
+- Formato `.jaiden` 2, con especificación pública.
+- En Linux, un doble clic en un `.jaiden` lo abre en Jaiden.
+- La documentación se reorganizó en una sola sección.
+
+**Todos los cambios: Jaiden 0.5.0**
+
+#### Añadido
+
+- **Formato `.jaiden` 2**, con especificación y esquema JSON públicos. Las hojas ocupan menos: sin identificadores de celda y solo con los ajustes que difieren del valor por defecto. Las claves y los tipos de celda que Jaiden no conoce se conservan; esas celdas se muestran de solo lectura y en Markdown salen como un comentario HTML. Las hojas comprimidas dan siempre los mismos bytes para el mismo contenido, y Jaiden lee también las que empiezan con una marca BOM. Ver [Formato .jaiden](https://beresiartejuan.github.io/jaiden/referencia/formato-jaiden).
+- **Asociación de archivos** en Linux: los paquetes registran el tipo `.jaiden`, así que un doble clic abre la hoja en Jaiden, igual que pasarle la ruta al arrancar.
+
+#### Cambiado
+
+- La web tiene un único acceso a la documentación, con página índice y barra lateral unificada. «Aprende Nerdamer» pasa a formar parte de la guía de uso; sus direcciones antiguas redirigen a las nuevas.
+
+#### Interno
+
+- Hojas de ejemplo de las versiones 1 y 2 y pruebas de conformidad con la especificación.
+
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.3.0...v0.5.0) · [Release 0.5.0](https://github.com/beresiartejuan/jaiden/releases/tag/v0.5.0)
+
+### 0.3.0 (14 dic 2026)
+
+Llegan los gráficos 3D, y el cálculo deja de congelar la ventana. No hubo versión 0.4.0: después de esta vino la 0.5.0.
+
+- Superficies 3D con `plot3d`.
+- El cálculo corre en segundo plano y se puede detener.
+- Errores en español.
+- Autoguardado, deshacer y rehacer, y archivos recientes.
+
+**Todos los cambios: Jaiden 0.3.0**
+
+#### Añadido
+
+- **Gráficos 3D** con `plot3d(expr, x, y)` o `plot3d(expr, x, xmin, xmax, y, ymin, ymax)`: superficies `z = f(x, y)` coloreadas por altura, con malla opcional y ejes con etiquetas, que puedes girar, acercar y desplazar. Se exportan a PNG, Markdown y PDF. Ver [Gráficos 3D](https://beresiartejuan.github.io/jaiden/guia/graficos#graficos-3d).
+- **Cálculo en segundo plano**: la ventana ya no se congela mientras Nerdamer calcula. El botón **Detener** aparece en la celda en ejecución y en la barra, con un aviso a los 5 segundos; detener descarta lo pendiente y marca las salidas como desactualizadas.
+- **Errores en español** y una nota cuando un límite, una integral, una suma o un `solve` quedan sin evaluar.
+- Ajuste **[Nombres protegidos](https://beresiartejuan.github.io/jaiden/guia/ajustes#nombres-protegidos)**: evita asignar por error un nombre de función de Nerdamer, una letra suelta o los nombres de tu propia lista.
+- **Autoguardado y recuperación**: cada 5 segundos se guarda una copia, y si Jaiden se cierra de golpe te ofrece recuperarla al arrancar.
+- **Deshacer y rehacer** en la hoja, con un aviso para deshacer al eliminar una celda.
+- **Abrir reciente**, con los archivos que ya no existen atenuados.
+- **Hoja de bienvenida**: un tutorial que se abre en el primer arranque.
+- Hojas comprimidas con gzip (Jaiden detecta solo si una hoja está comprimida) y, como opción, llaves del asistente en un archivo local o en la variable `JAIDEN_AI_KEY`.
+
+#### Cambiado
+
+- Más rendimiento en hojas largas: solo los gráficos 3D cercanos a la vista están activos (como mucho 6) y el resto muestra una imagen con «Haz clic para activar»; los editores se cargan al usarlos.
+- La configuración de la aplicación lleva versión: se migra sola, valida cada campo y, si un archivo está dañado, lo recupera con un aviso y guarda una copia.
+- El tema, la compresión y los valores por defecto de las hojas nuevas pasan a ser ajustes de la aplicación.
+- El límite de memoria por defecto es de 1 GB.
+- El asistente te trata de tú.
+- Esta web suma el tutorial «Aprende Nerdamer» y las versiones para IA (`llms.txt` y `llms-full.txt`).
+
+#### Corregido
+
+- El autocompletado ofrecía `solveSystem`, que no existe en Nerdamer; ahora ofrece `solveEquations`.
+
+#### Interno
+
+- Banco de pruebas de rendimiento con Chromium sin interfaz.
+
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.2.0...v0.3.0) · [Release 0.3.0](https://github.com/beresiartejuan/jaiden/releases/tag/v0.3.0)
+
+### 0.2.0 (14 dic 2026)
+
+Llega el asistente de IA, un chat al lado de la hoja.
+
+- Asistente compatible con servicios tipo OpenAI y Anthropic, también locales.
+- Zoom vertical en los gráficos.
+- Al crear o abrir una hoja con cambios sin guardar, puedes guardar, descartar o cancelar.
+
+**Todos los cambios: Jaiden 0.2.0**
+
+#### Añadido
+
+- **Asistente de IA**: un panel lateral de chat (Ctrl+Shift+A) que responde a partir de tu hoja. Se conecta a servicios compatibles con OpenAI o con Anthropic y trae plantillas para OpenRouter, OpenAI, Anthropic, Ollama, LM Studio, DeepSeek, Groq, Mistral, Gemini, Kimi y GLM. Las llaves se guardan en el llavero del sistema. En esta versión el asistente no ejecuta nada: propone bloques que insertas con un clic. Ver [Conectar un servicio de IA](https://beresiartejuan.github.io/jaiden/guia/asistente-configuracion).
+- **Zoom vertical** en los gráficos: Mayús+rueda acerca en Y y Ctrl+rueda (o pellizcar) en ambos ejes. Arrastrar en vertical fija el eje Y, y el botón «Y auto» vuelve al ajuste automático. El PNG, la copia y la impresión respetan el rango elegido.
+- **Diálogo de tres opciones** (Guardar, No guardar, Cancelar) al crear o abrir una hoja, cerrar la ventana o reiniciar con cambios sin guardar.
+- Esta web estrena portada con una superficie 3D animada y descargas por distribución y arquitectura, y la página [Descargar](https://beresiartejuan.github.io/jaiden/guia/descargar).
+
+#### Interno
+
+- El flujo de publicación le indica a `gh` el repositorio, que no encontraba al crear la release.
+
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.1.0...v0.2.0) · [Release 0.2.0](https://github.com/beresiartejuan/jaiden/releases/tag/v0.2.0)
+
+### 0.1.0 (14 dic 2026)
 
 Primera versión pública.
 
-- Cuaderno de escritorio con celdas de cálculo y de texto sobre **Nerdamer**.
-- **Gráficos 2D** y **integración numérica** calculados en Rust.
-- Hojas `.jaiden`, exportación a **Markdown** y **PDF**.
-- Paquetes para Linux (`.deb`, `.rpm`, AppImage y Arch).
+- Cuaderno de escritorio con celdas de cálculo y de texto sobre Nerdamer.
+- Gráficos 2D e integración numérica calculados en Rust.
+- Hojas `.jaiden` y exportación a Markdown y PDF.
+- Paquetes para Linux, con licencia GPL-3.0-or-later.
+
+**Todos los cambios: Jaiden 0.1.0**
+
+#### Añadido
+
+- Celdas de texto en Markdown, con LaTeX, y celdas de cálculo sobre Nerdamer 2.1: derivadas, integrales, `solve`, definición de funciones con `f(x) = ...`, `plot` y `nintegrate`.
+- Gráficos 2D con muestreo adaptativo y detección de discontinuidades, e integración numérica Gauss-Kronrod con límites infinitos, calculados en Rust.
+- Hojas `.jaiden`, importación y exportación a Markdown (con los gráficos en PNG) y exportación a PDF, que funciona también con el sistema en otro idioma que el inglés.
+- Unidad imaginaria configurable, límite de memoria y confirmación al cerrar con cambios sin guardar.
+- Paquetes `.deb`, `.rpm`, AppImage y Arch (`jaiden-bin`) para x86_64 y aarch64, con sumas SHA-256.
+- Esta web de documentación.
 - Licencia GPL-3.0-or-later.
+
+[Release 0.1.0](https://github.com/beresiartejuan/jaiden/releases/tag/v0.1.0)

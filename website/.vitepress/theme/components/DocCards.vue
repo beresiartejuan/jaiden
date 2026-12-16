@@ -21,16 +21,16 @@ const cards = [
     p: 'M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9zM19 15l.7 2.1 2.1.7-2.1.7L19 20.6l-.7-2.1-2.1-.7 2.1-.7z',
   },
   {
-    t: 'Referencia',
-    d: 'Funciones, atajos de teclado y la estructura del formato .jaiden.',
-    l: '/referencia/funciones',
-    p: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
-  },
-  {
     t: 'Desarrollo',
     d: 'Arquitectura, cómo contribuir y cómo compilar Jaiden desde el código.',
     l: '/desarrollo/arquitectura',
     p: 'M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12',
+  },
+  {
+    t: 'Sobre Jaiden',
+    d: 'Novedades de cada versión, privacidad y consulta rápida: funciones, atajos de teclado y formato .jaiden.',
+    l: '/novedades',
+    p: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
   },
 ]
 </script>

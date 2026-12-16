@@ -40,15 +40,6 @@ const DOCS_SIDEBAR = [
     ],
   },
   {
-    text: 'Referencia',
-    collapsed: true,
-    items: [
-      { text: 'Funciones', link: '/referencia/funciones' },
-      { text: 'Atajos de teclado', link: '/referencia/atajos' },
-      { text: 'Formato .jaiden', link: '/referencia/formato-jaiden' },
-    ],
-  },
-  {
     text: 'Desarrollo',
     collapsed: true,
     items: [
@@ -63,6 +54,9 @@ const DOCS_SIDEBAR = [
     items: [
       { text: 'Novedades', link: '/novedades' },
       { text: 'Privacidad', link: '/privacidad' },
+      { text: 'Funciones', link: '/referencia/funciones' },
+      { text: 'Atajos de teclado', link: '/referencia/atajos' },
+      { text: 'Formato .jaiden', link: '/referencia/formato-jaiden' },
     ],
   },
 ]

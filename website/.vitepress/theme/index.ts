@@ -14,6 +14,7 @@ import LandingFooter from './landing/Footer.vue'
 import SampleCell from './components/SampleCell.vue'
 import ArchDiagram from './components/ArchDiagram.vue'
 import DocCards from './components/DocCards.vue'
+import ReleaseNotes from './components/ReleaseNotes.vue'
 
 export default {
   extends: DefaultTheme,
@@ -29,5 +30,6 @@ export default {
     app.component('SampleCell', SampleCell)
     app.component('ArchDiagram', ArchDiagram)
     app.component('DocCards', DocCards)
+    app.component('ReleaseNotes', ReleaseNotes)
   },
 } satisfies Theme
