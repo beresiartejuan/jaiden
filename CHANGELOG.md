@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes para quien usa Jaiden. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/). La versión con enlaces está en las [Novedades](https://beresiartejuan.github.io/jaiden/novedades) de la documentación.
 
+## [Sin publicar]
+
+### Añadido
+
+- Actualizaciones dentro de la app: Jaiden busca una versión nueva al iniciar (como mucho una vez al día, sin interrumpir; se desactiva en Ajustes → Actualizaciones) y desde Más → Buscar actualizaciones. El AppImage descarga la versión nueva, comprueba su firma y se reemplaza, con progreso y «Reiniciar ahora» (antes ofrece guardar la hoja). Con el repositorio APT el aviso da el comando `sudo apt update && sudo apt upgrade` para copiar; con los demás paquetes avisa y enlaza a la descarga, sin pedir contraseña. `JAIDEN_DISABLE_UPDATES=1` desactiva toda comprobación.
+- Repositorio APT firmado para Debian, Ubuntu y derivadas (amd64 y arm64), en `https://beresiartejuan.github.io/jaiden/apt`: `sudo apt install jaiden` y las versiones nuevas llegan con `sudo apt upgrade`.
+- Más → Acerca de Jaiden: versión, cómo está instalado y quién lo actualiza, enlaces a la web, la documentación y las novedades, «Informar un problema» con la versión y el sistema ya rellenados, y la licencia.
+
 ## [0.8.2] - 2026-12-15
 
 ### Corregido
@@ -118,6 +126,7 @@ No hubo versión 0.4.0.
 
 - Primera versión: celdas de cálculo y de texto sobre Nerdamer, gráficos 2D, integración numérica en Rust, hojas `.jaiden`, exportación a Markdown y PDF, paquetes para Linux.
 
+[Sin publicar]: https://github.com/beresiartejuan/jaiden/compare/v0.8.2...HEAD
 [0.8.2]: https://github.com/beresiartejuan/jaiden/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/beresiartejuan/jaiden/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/beresiartejuan/jaiden/compare/v0.7.1...v0.8.0

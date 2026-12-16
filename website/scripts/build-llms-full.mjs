@@ -17,6 +17,7 @@ const BASE = 'https://beresiartejuan.github.io/jaiden'
 const SOURCES = [
   'documentacion/index.md',
   'guia/introduccion.md',
+  'guia/descargar.md',
   'guia/primeros-pasos.md',
   'guia/celdas.md',
   'guia/sintaxis.md',

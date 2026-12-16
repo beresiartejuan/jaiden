@@ -120,6 +120,12 @@ Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la 
 - Si falta `systemd-run` o `systemctl --user` no funciona, Jaiden arranca normalmente y el diálogo muestra el motivo.
 - El límite vale para toda la aplicación, no por hoja.
 
+### Actualizaciones {#actualizaciones}
+
+**Buscar actualizaciones al iniciar** (activado por defecto): al abrir Jaiden, como mucho una vez cada 24 horas y unos segundos después de que aparezca la ventana, Jaiden consulta si hay una versión nueva. Si la hay, aparece un aviso abajo a la izquierda; si no hay red, no dice nada. Lo que ofrece el aviso depende de cómo lo instalaste: con el AppImage puedes **Actualizar** desde la app; con el repositorio APT te da el comando de apt; con otros paquetes, los enlaces para descargarla. Ver [Descargar → Actualizaciones](/guia/descargar#actualizaciones).
+
+Puedes buscar cuando quieras desde **Más → Buscar actualizaciones** o **Más → Acerca de Jaiden**, que además muestra la versión y cómo está instalado Jaiden. La variable de entorno `JAIDEN_DISABLE_UPDATES=1` desactiva toda comprobación.
+
 ### Asistente de IA
 
 También está en **Ajustes**, al final del diálogo, en la sección **Asistente de IA**. Aquí eliges el servicio de IA que usa el [asistente](/guia/asistente), guardas sus perfiles y su llave de API, y decides qué puede hacer con tu hoja (sección **Permisos**). Es un ajuste de la **aplicación**: no se guarda en la hoja. Cómo configurarlo, paso a paso, está en [Conectar un servicio de IA](/guia/asistente-configuracion).
@@ -136,7 +142,7 @@ La configuración de la aplicación vive en la carpeta de configuración de Jaid
 
 Dentro hay varios archivos:
 
-- **`config.json`**: los ajustes de la aplicación (tema, compresión, límite de memoria, predeterminados para hojas nuevas, y las hojas recientes, fijadas y grupos de la [pantalla de inicio](/guia/inicio)).
+- **`config.json`**: los ajustes de la aplicación (tema, compresión, límite de memoria, predeterminados para hojas nuevas, las hojas recientes, fijadas y grupos de la [pantalla de inicio](/guia/inicio), y si buscar actualizaciones al iniciar: `checkUpdates`, con la fecha de la última comprobación en `lastUpdateCheck`).
 - **`ai.json`**: los perfiles del asistente. No contiene llaves.
 - **`keys.json`**: solo existe si activas «Guardar en archivo local» para las llaves de IA. Ver [Conectar un servicio de IA](/guia/asistente-configuracion#seguridad-y-privacidad).
 

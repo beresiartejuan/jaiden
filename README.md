@@ -39,7 +39,16 @@
 
 ## Descargar
 
-Descarga el paquete de tu distribución desde la [última release](https://github.com/beresiartejuan/jaiden/releases/latest) (Linux, x86_64 y aarch64):
+En Debian, Ubuntu y derivadas, lo más cómodo es el repositorio APT de Jaiden (x86_64 y arm64); las versiones nuevas llegan con `sudo apt upgrade`:
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://beresiartejuan.github.io/jaiden/apt/jaiden.gpg | sudo tee /etc/apt/keyrings/jaiden.gpg >/dev/null
+echo "deb [signed-by=/etc/apt/keyrings/jaiden.gpg] https://beresiartejuan.github.io/jaiden/apt stable main" | sudo tee /etc/apt/sources.list.d/jaiden.list
+sudo apt update && sudo apt install jaiden
+```
+
+Si no, descarga el paquete de tu distribución desde la [última release](https://github.com/beresiartejuan/jaiden/releases/latest) (Linux, x86_64 y aarch64):
 
 | Formato | Distribuciones | Archivo |
 |---|---|---|
@@ -48,7 +57,7 @@ Descarga el paquete de tu distribución desde la [última release](https://githu
 | AppImage | Cualquiera (portable, sin instalación) | `Jaiden_<versión>_amd64.AppImage` |
 | `.tar.gz` + `PKGBUILD` | Arch Linux y derivadas (`makepkg`) | `Jaiden_<versión>_x86_64.tar.gz` y `PKGBUILD-x86_64` |
 
-En Debian/Ubuntu:
+En Debian/Ubuntu, sin el repositorio:
 
 ```bash
 sudo apt install ./Jaiden_*_amd64.deb
@@ -83,6 +92,8 @@ chmod +x Jaiden_*_amd64.AppImage
 Para comprobar la integridad de los archivos descargados, usa el `SHA256SUMS-<arquitectura>.txt` de la misma release: `sha256sum -c SHA256SUMS-x86_64.txt`.
 
 En las versiones `aarch64` (ARM de 64 bits) los nombres de archivo cambian a la arquitectura correspondiente.
+
+**Actualizaciones.** Jaiden avisa cuando hay una versión nueva (al iniciar, como mucho una vez al día; se desactiva en Ajustes). El AppImage se actualiza desde la propia app (descarga firmada y verificada); con el repositorio APT se actualiza con `sudo apt update && sudo apt upgrade`; con los demás paquetes, la app solo avisa. Detalles en [Descargar → Actualizaciones](https://beresiartejuan.github.io/jaiden/guia/descargar#actualizaciones).
 
 ## Compilar desde el código
 

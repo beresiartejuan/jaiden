@@ -6,6 +6,14 @@ description: Qué cambió en cada versión de Jaiden, de la más reciente a la m
 
 Aquí tienes los cambios de cada versión de Jaiden, escritos desde el punto de vista de quien lo usa. La más reciente va primero. La lista completa de cambios técnicos está en el [historial del repositorio](https://github.com/beresiartejuan/jaiden/commits/main).
 
+## Sin publicar
+
+Añadido:
+
+- **Actualizaciones dentro de la app**: Jaiden te avisa cuando hay una versión nueva, al iniciar (como mucho una vez al día y sin interrumpir) o cuando eliges **Más → Buscar actualizaciones**. Con el AppImage, **Actualizar** la descarga, comprueba su firma y la instala; luego **Reiniciar ahora**, ofreciéndote antes guardar la hoja. Con apt, el aviso te da el comando para copiar; con otros paquetes, el enlace de descarga. Se desactiva en [Ajustes → Actualizaciones](/guia/ajustes#actualizaciones). Ver [Descargar → Actualizaciones](/guia/descargar#actualizaciones).
+- **Repositorio APT** para Debian, Ubuntu y derivadas: lo añades una vez y Jaiden se instala con `sudo apt install jaiden` y se actualiza con el resto del sistema. Ver [Instalar con apt](/guia/descargar#instalar-con-apt-debian-ubuntu).
+- **Acerca de Jaiden** (menú **Más**): la versión, cómo está instalado, enlaces a esta web y a las novedades, **Informar un problema** con la versión y el sistema ya rellenados, y la licencia.
+
 ## 0.8.2
 
 Corregido:

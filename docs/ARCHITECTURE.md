@@ -26,7 +26,11 @@ jaiden/
 │       ├── ui/                   # Estado de UI, editor, gráficos, Markdown, PDF
 │       └── components/           # Componentes Svelte
 ├── e2e/                          # Pruebas E2E del binario real (paquete aparte; ver «Pruebas»)
-├── scripts/e2e.sh                # Compila y ejecuta las pruebas E2E (pnpm e2e)
+├── scripts/
+│   ├── e2e.sh                    # Compila y ejecuta las pruebas E2E (pnpm e2e)
+│   ├── build-apt-repo.sh         # Arma el repositorio APT (lo usa pages.yml)
+│   ├── latest-json.mjs           # Genera latest.json para el updater (lo usa release.yml)
+│   └── set-updater-pubkey.sh     # Escribe la clave pública del updater en tauri.conf.json
 └── src-tauri/                    # Backend Rust
     └── src/                      # Ver «Backend (Rust)» más abajo
 ```
@@ -65,6 +69,8 @@ suscripciones de Tauri y el layout. La lógica vive en `lib/sheet` y `lib/app`.
 | `printPdf.ts` | `exportSheetPdf`: prepara la hoja para imprimir y llama a `export_pdf` |
 | `aiHost.svelte.ts` | `createAiHost`: `ToolHost` del asistente sobre la sesión y un motor auxiliar; `sheetView`, `sheetContext`, `insertProposedCell`, `revealCell` |
 | `tauri.ts` | `subscribe()`: suscripciones a eventos de Tauri que no hacen nada fuera de Tauri; `loadHomeDir()` |
+| `updates.ts` | Reglas puras de las actualizaciones (con tests): cada cuánto se comprueba (`shouldAutoCheck`), orden de versiones, acciones por canal (`channelActions`), textos, enlaces y el formulario de errores prellenado (`issueUrl`) |
+| `updater.svelte.ts` | `Updates`: comprobación automática y manual, descarga con progreso, «Reiniciar ahora» (vía `FileActions.restart`) |
 
 **`lib/engine/`** — intérprete de celdas (ver «Motor en un Web Worker»).
 
@@ -111,7 +117,8 @@ en caché por ruta y fecha de modificación).
 | Ventana y comunes | `TopBar` (barra y menús), `Menu` (menú desplegable accesible), `Modal`, `Toasts`, `BusyIndicator`, `Icon` |
 | Hoja | `Cell` (celda), `Editor` (CodeMirror, carga diferida; también de una línea), `Outputs` (salidas), `Inserter` (+ Cálculo / + Texto / + Gráfico), `PlotCell` (formulario y gráfico de una celda de gráfico), `MarkdownBody`, `Latex`, `Plot`, `Plot3D` |
 | Inicio | `Home`, `SheetCard`, `GroupDialog` |
-| Diálogos | `SettingsModal`, `CheatsheetModal`, `ConfirmDialog`, `RecoveryDialog` |
+| Diálogos | `SettingsModal`, `CheatsheetModal`, `ConfirmDialog`, `RecoveryDialog`, `AboutDialog` (Acerca de Jaiden) |
+| Actualizaciones | `UpdateBanner` (aviso «Jaiden X.Y.Z está disponible», según el canal) |
 | Asistente | `AiPanel`, `AiMessage`, `AiToolCard`, `AiSettings` |
 
 ### Backend (Rust)
@@ -132,6 +139,7 @@ src-tauri/src/
 ├── recovery.rs          # Instantáneas de recuperación (autoguardado)
 ├── config.rs            # config.json v2, copias .bak y .corrupt-<ts>
 ├── memory.rs            # Límite de memoria (cgroups / systemd-run) y monitor
+├── updates.rs           # Canal de actualización e instalación con tauri-plugin-updater
 ├── pdf.rs               # Exportación a PDF (WebKitGTK en Linux)
 ├── pdf_background.rs    # Fondo oscuro en el PDF exportado (lopdf)
 └── ai/
@@ -344,8 +352,8 @@ export_pdf(args: { path: string; background?: string }): { direct: boolean }
 ```
 
 Otros comandos: `sheet_preview(path)` (vista previa para la pantalla de inicio),
-`get_launch_path()` (hoja pasada al lanzar la app), y los de configuración, memoria, recuperación
-e IA descritos en sus secciones.
+`get_launch_path()` (hoja pasada al lanzar la app), y los de configuración, memoria, recuperación,
+actualizaciones e IA descritos en sus secciones.
 
 Errores: los comandos devuelven `Result<_, String>`; el mensaje se muestra en la celda.
 Los diálogos de abrir/guardar usan `@tauri-apps/plugin-dialog` desde el frontend.
@@ -438,7 +446,9 @@ Rust (`src-tauri/src/config.rs`); el frontend la carga al arrancar en `src/lib/a
   "recentFiles": [],            // máx. 30 rutas, la más reciente primero
   "welcomeShown": false,        // ya se mostró la hoja de bienvenida
   "groups": [],                 // grupos de la pantalla de inicio (colecciones virtuales de rutas)
-  "pinned": []                  // rutas fijadas en la pantalla de inicio
+  "pinned": [],                 // rutas fijadas en la pantalla de inicio
+  "checkUpdates": true,         // buscar actualizaciones al iniciar (como mucho cada 24 h)
+  "lastUpdateCheck": null       // ms de la última comprobación automática (null = nunca)
 }
 ```
 
@@ -464,6 +474,50 @@ Rust (`src-tauri/src/config.rs`); el frontend la carga al arrancar en `src/lib/a
 - `recentFiles` se actualiza al abrir/guardar y se muestra en "Abrir reciente" (ver más abajo).
 - `welcomeShown` (bool, por defecto `false`): la hoja de bienvenida ya se mostró. El frontend lo
   pone a `true` la primera vez; mientras la config no cargó vale `true` para no mostrarla por error.
+
+## Actualizaciones
+
+`src-tauri/src/updates.rs` (Rust), `src/lib/app/updates.ts` (reglas puras) y
+`src/lib/app/updater.svelte.ts` (`Updates`); el aviso es `UpdateBanner.svelte` y el diálogo
+`AboutDialog.svelte`. La publicación (claves, `latest.json`, repositorio APT) está en
+[RELEASING.md](RELEASING.md).
+
+**Canal.** Quién actualiza depende de cómo se instaló, para no chocar nunca con el gestor de paquetes.
+El empaquetador de Tauri graba el tipo de paquete en el binario (`tauri::utils::platform::bundle_type()`:
+AppImage, Deb, Rpm, Pacman o nada). `updates::decide_channel` (pura, con tests sobre entradas inyectadas):
+
+| Instalación | Canal | La app |
+|---|---|---|
+| AppImage (con `APPIMAGE` en el entorno y la clave pública real) | `updater` | descarga, verifica, instala; ofrece reiniciar |
+| `.deb` y existe `/etc/apt/sources.list.d/jaiden.list` (o `.sources`) | `apt` | solo avisa: `sudo apt update && sudo apt upgrade` (copiar) |
+| `.deb`/`.rpm` sueltos, Arch, tar.gz, compilado, desconocido | `manual` | solo avisa: novedades y página de descarga (nunca pkexec) |
+| Windows/macOS (futuro), con clave real | `updater` | — |
+
+Sin la clave pública real en `tauri.conf.json` (marcador `PENDIENTE: …`) ningún paquete es `updater`.
+
+**Comandos.** `update_channel()` → `{channel, bundle, disabled, version, os}`; `update_check()` →
+`{status: "disabled" | "upToDate" | "available", version?, notes?, date?}` (usa el plugin con el mismo
+`latest.json` para todos los canales: en un .deb el plugin cae a la entrada `linux-<arch>` del
+AppImage, que solo sirve para saber la versión) y guarda la actualización encontrada;
+`update_install(onEvent)` la descarga e instala **solo en el canal `updater`** (en los demás devuelve un
+error explicativo) y emite `progress {downloaded, total}` e `installing`. No reinicia: el frontend
+llama a `restart_app` a través de `FileActions.restart()`, que antes ofrece guardar la hoja. Los
+errores del plugin se traducen (`updates::error_message`: sin conexión, firma inválida, sin descarga
+para este sistema…). El plugin **no** tiene permisos en las capabilities: el webview solo usa estos
+tres comandos. `tauri-plugin-process` no hace falta (`restart_app` ya existe).
+
+**Cuándo.** `Updates.autoCheck()` corre 4 s después de mostrar la primera pantalla, si
+`checkUpdates` (Ajustes → Actualizaciones) y han pasado 24 h desde `lastUpdateCheck` (se anota al
+intentarlo, aunque falle); sus errores no se muestran. Más → Buscar actualizaciones y el botón de Acerca
+de Jaiden comprueban siempre y muestran el resultado o el error. `JAIDEN_DISABLE_UPDATES=1` desactiva
+toda comprobación (las E2E lo usan).
+
+**Seguridad.** `plugins.updater` en `tauri.conf.json`: endpoint
+`https://github.com/beresiartejuan/jaiden/releases/latest/download/latest.json`, `pubkey` y
+`requireSignedVersion: true` (la firma minisign lleva la versión en el comentario de confianza; un
+`latest.json` manipulado no puede emparejar un número nuevo con un AppImage viejo).
+`bundle.createUpdaterArtifacts: true` hace que `tauri build` firme el AppImage (`.AppImage.sig`): por
+eso empaquetar exige `TAURI_SIGNING_PRIVATE_KEY`; `--no-bundle` y `cargo` no.
 
 ## Autoguardado y recuperación
 
@@ -639,7 +693,8 @@ ai/
     `tauri-driver` con `XDG_CONFIG_HOME`/`XDG_DATA_HOME`/`XDG_CACHE_HOME`/`XDG_STATE_HOME`/`HOME`
     dentro de ella (así `app_config_dir`/`app_data_dir`, la caché de WebKit y `memory.rs` usan esa
     carpeta) y `DBUS_SESSION_BUS_ADDRESS` apuntando a un socket inexistente (sin llavero del SO: el
-    almacén de claves cae a memoria). Quita `JAIDEN_AI_KEY` del entorno.
+    almacén de claves cae a memoria). Quita `JAIDEN_AI_KEY` del entorno y pone
+    `JAIDEN_DISABLE_UPDATES=1` (ninguna comprobación de actualizaciones real).
   - `e2e/scenarios.js`: `config.json` sembrado por archivo (`memoryLimitMb: null` para no relanzar
     bajo `systemd-run`; `welcomeShown` decide Inicio o bienvenida) y argumentos de la app. Abrir y
     guardar se prueban sin diálogos nativos: la hoja (`e2e/fixtures/ejemplo.jaiden`, copiada a la

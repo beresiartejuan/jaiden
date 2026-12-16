@@ -15,7 +15,7 @@ De izquierda a derecha:
 | **Deshacer** / **Rehacer** | Revierten o repiten cambios de la hoja. En ventanas de menos de 720 px pasan al menú **Más**. |
 | **Ejecutar todo** | Reinicia el estado y ejecuta todas las celdas de cálculo. Mientras corre se convierte en **Detener** y muestra cuántas celdas van (por ejemplo `3/8`). |
 | **Asistente** | Abre o cierra el [Asistente de IA](/guia/asistente). |
-| **Más** (⋯) | **Ajustes…**, **Tema claro / Tema oscuro**, **Chuleta de funciones** y **Hoja de bienvenida**. |
+| **Más** (⋯) | **Ajustes…**, **Tema claro / Tema oscuro**, **Chuleta de funciones**, **Hoja de bienvenida**, **Buscar actualizaciones** y **Acerca de Jaiden** (versión, cómo está instalado, enlaces y licencia). |
 
 En ventanas estrechas, los nombres de **Archivo** y **Ejecutar todo** se ocultan y solo quedan los iconos. Mientras exportas o abres una hoja, un indicador de carga (por ejemplo «Exportando PDF…») avisa de que Jaiden está trabajando.
 

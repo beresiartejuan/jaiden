@@ -12,7 +12,7 @@ Versión completa en texto plano para modelos: https://beresiartejuan.github.io/
 ## Guía
 
 - [Introducción](https://beresiartejuan.github.io/jaiden/guia/introduccion): qué es Jaiden, para qué sirve y qué no es.
-- [Descargar](https://beresiartejuan.github.io/jaiden/guia/descargar): paquetes para Linux (x86_64 y ARM64).
+- [Descargar](https://beresiartejuan.github.io/jaiden/guia/descargar): paquetes para Linux (x86_64 y ARM64), el repositorio APT para Debian/Ubuntu (`sudo apt install jaiden`, con la clave en https://beresiartejuan.github.io/jaiden/apt/jaiden.gpg) y cómo se actualiza cada tipo de instalación (el AppImage desde la propia app; apt con `sudo apt upgrade`; los demás solo avisan).
 - [Primeros pasos](https://beresiartejuan.github.io/jaiden/guia/primeros-pasos): recorrido de una hoja de bienvenida, celda por celda.
 - [Celdas](https://beresiartejuan.github.io/jaiden/guia/celdas): celdas de cálculo, de texto Markdown y de gráfico, ejecución, estado compartido, celdas aisladas y el menú de acciones de la celda.
 - [Sintaxis](https://beresiartejuan.github.io/jaiden/guia/sintaxis): qué es Nerdamer (simbólico frente a numérico) y cada línea de una celda de cálculo: expresiones, variables, funciones, plot, plot3d y nintegrate. Incluye dónde está la chuleta de funciones (Más → Chuleta de funciones).

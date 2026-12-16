@@ -3,11 +3,18 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { observeReveal } from './reveal'
 
 const REL = 'https://github.com/beresiartejuan/jaiden/releases/latest'
+const APT = 'https://beresiartejuan.github.io/jaiden/apt'
+const APT_CMD = [
+  'sudo install -d -m 0755 /etc/apt/keyrings',
+  `curl -fsSL ${APT}/jaiden.gpg | sudo tee /etc/apt/keyrings/jaiden.gpg >/dev/null`,
+  `echo "deb [signed-by=/etc/apt/keyrings/jaiden.gpg] ${APT} stable main" | sudo tee /etc/apt/sources.list.d/jaiden.list`,
+  'sudo apt update && sudo apt install jaiden',
+].join('\n')
 type Arch = 'x86_64' | 'arm64'
 interface Asset { name: string; browser_download_url: string; size: number }
 
 const arch = ref<Arch>('x86_64')
-const tab = ref('deb')
+const tab = ref('apt')
 const state = ref<'loading' | 'ok' | 'error'>('loading')
 const version = ref('')
 const date = ref('')
@@ -35,7 +42,9 @@ const tabs = computed(() => {
   const f = files.value
   const deb = x ? 'amd64' : 'arm64', rpm = x ? 'x86_64' : 'aarch64', ai = x ? 'amd64' : 'aarch64'
   return [
-    { id: 'deb', label: 'Debian / Ubuntu', note: 'Incluye derivados como Linux Mint y Pop!_OS.', dl: [f.deb], cmd: `sudo apt install ./Jaiden_*_${deb}.deb` },
+    { id: 'apt', label: 'apt (Debian / Ubuntu)', note: 'Recomendado en Debian, Ubuntu, Linux Mint y Pop!_OS: añade el repositorio de Jaiden y las versiones nuevas llegan con sudo apt upgrade. apt elige x86_64 o ARM64 solo.', dl: [],
+      cmd: APT_CMD },
+    { id: 'deb', label: '.deb suelto', note: 'Sin añadir el repositorio. Jaiden te avisará cuando haya una versión nueva.', dl: [f.deb], cmd: `sudo apt install ./Jaiden_*_${deb}.deb` },
     { id: 'fedora', label: 'Fedora', note: 'También RHEL, Rocky y AlmaLinux recientes.', dl: [f.rpm], cmd: `sudo dnf install ./Jaiden-*.${rpm}.rpm` },
     { id: 'suse', label: 'openSUSE', note: 'Tumbleweed y Leap.', dl: [f.rpm], cmd: `sudo zypper install ./Jaiden-*.${rpm}.rpm` },
     { id: 'arch', label: 'Arch', note: 'Descarga el tar.gz y el PKGBUILD en la misma carpeta; se instala como jaiden-bin.', dl: [f.tar, f.pkgbuild],
@@ -120,7 +129,7 @@ onBeforeUnmount(() => { off(); clearTimeout(timer) })
 
       <div :id="'pn-' + cur.id" class="body" role="tabpanel" :aria-labelledby="'tab-' + cur.id">
         <p class="note">{{ cur.note }}</p>
-        <div class="dls">
+        <div v-if="cur.dl.length" class="dls">
           <template v-if="state === 'ok'">
             <a v-for="a in cur.dl.filter(Boolean) as Asset[]" :key="a.name" class="dl" :href="a.browser_download_url">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16" /></svg>
@@ -134,7 +143,7 @@ onBeforeUnmount(() => { off(); clearTimeout(timer) })
           <span v-else class="dl skel">Buscando archivos…</span>
         </div>
         <div class="cmd">
-          <code><span class="pr">$</span> {{ cur.cmd }}</code>
+          <code><span v-for="(l, i) in cur.cmd.split('\n')" :key="i" class="ln"><span class="pr">$</span> {{ l }}</span></code>
           <button type="button" class="copy" :aria-label="'Copiar comando: ' + cur.cmd" @click="copy(cur.cmd, cur.id)">
             <svg v-if="copied !== cur.id" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
             <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
@@ -175,6 +184,7 @@ a.dl:hover { border-color: var(--jd-c2); transform: translateY(-1px); }
 .dl small { color: var(--vp-c-text-3); font-weight: 500; }
 .cmd { display: flex; align-items: stretch; border-radius: 12px; background: #0e0f14; border: 1px solid var(--jd-glass-border); overflow: hidden; }
 .cmd code { flex: 1; min-width: 0; padding: 14px 16px; overflow-x: auto; white-space: nowrap; font-family: var(--vp-font-family-mono); font-size: 13.5px; color: #e8e9f0 !important; background: none !important; }
+.ln { display: block; }
 .pr { color: #6fd3a5; user-select: none; margin-right: 6px; }
 .copy { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; font-size: 13px; font-weight: 600; color: #b9baff; border-left: 1px solid rgba(255,255,255,.08); transition: background .2s; }
 .copy:hover { background: rgba(168,119,234,.16); }
