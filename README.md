@@ -107,8 +107,10 @@ sudo apt install pkg-config build-essential libwebkit2gtk-4.1-dev \
 ```bash
 pnpm install
 pnpm tauri dev      # modo desarrollo
-pnpm tauri build    # genera los paquetes (por defecto, todos los formatos configurados)
+pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'   # genera los paquetes
 ```
+
+Sin ese `--config`, `pnpm tauri build` firma el AppImage para el updater y pide la clave privada del proyecto (`TAURI_SIGNING_PRIVATE_KEY`); ver [docs/RELEASING.md](docs/RELEASING.md).
 
 Otros scripts: `pnpm test` (Vitest), `pnpm check` (svelte-check) y, en `src-tauri/`, `cargo test` y `cargo clippy`. Más detalle en [Compilar desde el código](https://beresiartejuan.github.io/jaiden/guia/instalacion) y en [Contribuir](https://beresiartejuan.github.io/jaiden/desarrollo/contribuir).
 

@@ -114,8 +114,10 @@ solo avisa, como un paquete instalado a mano) y `release.yml` se niega a publica
 
 Compilar sin la clave: `pnpm tauri dev`, `pnpm tauri build --no-bundle`, `cargo test`, `pnpm e2e` y
 `checks.yml` no la necesitan. `pnpm tauri build` **con** empaquetado sí, porque
-`createUpdaterArtifacts` firma el AppImage: en local, exporta `TAURI_SIGNING_PRIVATE_KEY` (ruta o
-contenido) y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, o usa `--no-bundle`.
+`createUpdaterArtifacts` firma el AppImage (sin clave termina con «A public key has been found, but
+no private key»): en local, exporta `TAURI_SIGNING_PRIVATE_KEY` (ruta o contenido) y
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, o desactiva la firma con
+`pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'`.
 
 ### 2. Clave del repositorio APT (GPG)
 

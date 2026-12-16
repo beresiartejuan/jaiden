@@ -20,7 +20,7 @@ Desde la raíz del repositorio:
 | Comando | Qué hace |
 | --- | --- |
 | `pnpm tauri dev` | Aplicación de escritorio en modo desarrollo |
-| `pnpm tauri build` | Compila los instaladores |
+| `pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'` | Compila los instaladores sin firmar el AppImage para el updater (la firma necesita la clave privada del proyecto; ver `docs/RELEASING.md`) |
 | `pnpm dev` | Solo el frontend en el navegador (sin comandos de Rust) |
 | `pnpm build` | Comprueba tipos (`tsc`) y compila el frontend con Vite |
 | `pnpm test` | Tests del frontend con Vitest |

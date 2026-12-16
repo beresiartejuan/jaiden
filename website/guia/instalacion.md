@@ -67,10 +67,10 @@ Abre la aplicación con recarga en caliente del frontend. La primera vez tarda m
 ### Generar el instalador
 
 ```bash
-pnpm tauri build
+pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
 
-Compila en modo *release* y genera los paquetes de tu sistema operativo dentro de `src-tauri/target/release/bundle/`.
+Compila en modo *release* y genera los paquetes de tu sistema operativo dentro de `src-tauri/target/release/bundle/`. El `--config` desactiva la firma de actualizaciones, que necesita la clave privada del proyecto: sin él, `pnpm tauri build` termina con «A public key has been found, but no private key». Un Jaiden compilado por ti te avisa de las versiones nuevas, pero no se actualiza solo.
 
 ## Solo el frontend (sin Rust)
 
