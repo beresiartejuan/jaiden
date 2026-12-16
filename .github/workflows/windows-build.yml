@@ -1,0 +1,141 @@
+name: Instalador de Windows
+
+# Construye el instalador NSIS (x86_64, sin firma Authenticode) y su firma del updater.
+# - workflow_call (release.yml): con publish=true sube el instalador, el .sig y las sumas a la release.
+# - workflow_dispatch (prueba): construye desde la rama elegida y lo deja como artifact de Actions.
+#   No crea ni toca ninguna release ni latest.json. Sin el secreto de firma construye igual, sin .sig.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Ref a compilar'
+        required: false
+        type: string
+        default: ''
+      tag:
+        description: 'Tag de la release (obligatorio si publish)'
+        required: false
+        type: string
+        default: ''
+      publish:
+        description: 'Subir los archivos a la release del tag'
+        required: false
+        type: boolean
+        default: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Instalador NSIS (x86_64)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    # write solo se usa en el paso de subida (publish=true); en las pruebas no se ejecuta.
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      PUBLISH: ${{ inputs.publish && 'true' || 'false' }}
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Caché de Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Instalar dependencias del frontend
+        run: pnpm install --frozen-lockfile
+
+      # En una release, sin clave de firma no hay actualizaciones para Windows: se aborta.
+      # En una prueba manual se construye igual, sin artefactos del updater.
+      - name: Comprobar la firma del updater
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            if [ "$PUBLISH" = true ]; then
+              echo "::error title=Firma del updater::Falta el secreto TAURI_SIGNING_PRIVATE_KEY (y TAURI_SIGNING_PRIVATE_KEY_PASSWORD si la clave tiene contraseña). Ver docs/RELEASING.md."
+              exit 1
+            fi
+            echo "::warning title=Firma del updater::Sin TAURI_SIGNING_PRIVATE_KEY: se construye sin .sig (solo prueba)."
+            echo "SIGN=false" >> "$GITHUB_ENV"
+          else
+            echo "SIGN=true" >> "$GITHUB_ENV"
+          fi
+          if [ "$PUBLISH" = true ]; then
+            pubkey="$(node -p 'require("./src-tauri/tauri.conf.json").plugins.updater.pubkey')"
+            case "$pubkey" in
+              *PENDIENTE*|"")
+                echo "::error title=Firma del updater::src-tauri/tauri.conf.json aún no tiene la clave pública del updater. Ver docs/RELEASING.md."
+                exit 1 ;;
+            esac
+            version="$(node -p 'require("./src-tauri/tauri.conf.json").version')"
+            if [ "v$version" != "$TAG" ]; then
+              echo "::error title=Versión::El tag $TAG no coincide con la versión de tauri.conf.json ($version)."
+              exit 1
+            fi
+          fi
+
+      - name: Compilar el instalador
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ "$SIGN" = true ]; then
+            pnpm tauri build --bundles nsis
+          else
+            pnpm tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          fi
+
+      - name: Preparar artefactos y sumas de control
+        run: |
+          set -euo pipefail
+          B=src-tauri/target/release/bundle/nsis
+          OUT="$RUNNER_TEMP/release-assets"
+          mkdir -p "$OUT"
+          cp "$B"/Jaiden_*_x64-setup.exe "$OUT/"
+          # Firma del updater: el instalador NSIS es lo que descarga y ejecuta la app.
+          if [ "$SIGN" = true ]; then cp "$B"/Jaiden_*_x64-setup.exe.sig "$OUT/"; fi
+          cd "$OUT"
+          sha256sum -- * > "SHA256SUMS-windows-x86_64.txt"
+          ls -l "$OUT"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+
+      - name: Guardar como artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: jaiden-windows-x86_64
+          path: ${{ env.OUT }}/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Subir artefactos a la release
+        if: env.PUBLISH == 'true'
+        run: gh release upload "$TAG" "$OUT"/* --clobber

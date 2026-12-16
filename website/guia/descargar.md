@@ -1,16 +1,59 @@
 # Descargar
 
-Esta página explica cómo instalar Jaiden en Linux y cómo se actualiza cada tipo de instalación. Los paquetes están en [Releases](https://github.com/beresiartejuan/jaiden/releases/latest), para x86_64 y ARM64 (aarch64). También puedes elegir el paquete con los botones de la [portada](/#descargar).
+Esta página explica cómo instalar Jaiden en Windows y en Linux, y cómo se actualiza cada tipo de instalación. Los archivos están en [Releases](https://github.com/beresiartejuan/jaiden/releases/latest): un instalador para Windows (64 bits) y paquetes para Linux x86_64 y ARM64 (aarch64). También puedes elegir el archivo con los botones de la [portada](/#descargar), que detecta tu sistema.
 
-Los paquetes se compilan sobre Ubuntu 22.04 y requieren glibc 2.35 o superior, algo que cumple cualquier distribución de 2022 en adelante.
+Los paquetes de Linux se compilan sobre Ubuntu 22.04 y requieren glibc 2.35 o superior, algo que cumple cualquier distribución de 2022 en adelante.
 
 | Si usas… | Instala con… | Se actualiza con… |
 | --- | --- | --- |
+| Windows 10 u 11 (64 bits) | [Instalador `.exe`](#windows) | La propia app |
 | Debian, Ubuntu, Mint, Pop!_OS | [Repositorio APT](#instalar-con-apt-debian-ubuntu) (recomendado) | `sudo apt upgrade` |
 | Debian, Ubuntu y derivadas, sin repositorio | [Archivo `.deb`](#deb-suelto) | Tú, descargando el nuevo `.deb` |
 | Cualquier distribución | [AppImage](#appimage) | La propia app |
 | Fedora, openSUSE | [`.rpm`](#fedora-y-opensuse) | Tú, descargando el nuevo `.rpm` |
 | Arch Linux | [`PKGBUILD`](#arch-linux) | Tú, repitiendo `makepkg` |
+
+## Windows {#windows}
+
+Jaiden para Windows es un instalador que se ejecuta para tu usuario, sin pedir permisos de administrador.
+
+**Requisitos:** Windows 10 u 11 de 64 bits (x64). Jaiden usa WebView2, el componente de Microsoft que dibuja la interfaz. Viene incluido en Windows 11 y en las versiones recientes de Windows 10; si falta, el instalador lo descarga solo, así que necesitas conexión durante la instalación en ese caso. Windows en ARM no tiene instalador propio.
+
+1. Descarga `Jaiden_<versión>_x64-setup.exe` desde [Releases](https://github.com/beresiartejuan/jaiden/releases/latest) o desde los botones de la [portada](/#descargar).
+2. Ábrelo. Si Windows muestra **«Windows protegió tu PC»** (SmartScreen), pulsa **Más información** y luego **Ejecutar de todas formas**. Abajo se explica por qué aparece.
+3. Sigue el instalador. Se instala en tu carpeta de usuario y crea un acceso directo en el menú Inicio.
+4. Abre Jaiden desde el menú Inicio. Debe aparecer la pantalla de inicio o, la primera vez, la hoja de bienvenida.
+
+Los archivos `.jaiden` quedan asociados a Jaiden: con doble clic en uno se abre la hoja.
+
+### Por qué aparece el aviso de SmartScreen {#smartscreen}
+
+El instalador no lleva firma de código (Authenticode). Los certificados de firma son de pago y, sin la reputación que da firmar durante meses, SmartScreen avisa de cualquier programa poco descargado. Jaiden es software libre: el código está en [GitHub](https://github.com/beresiartejuan/jaiden) y el instalador lo compila la propia automatización del repositorio. Si prefieres no fiarte solo del aviso, comprueba que el archivo es el publicado, como se explica a continuación.
+
+### Verificar el instalador {#verificar-windows}
+
+Cada release incluye `SHA256SUMS-windows-x86_64.txt`. En PowerShell, en la carpeta de la descarga:
+
+```powershell
+Get-FileHash .\Jaiden_*_x64-setup.exe -Algorithm SHA256
+```
+
+Compara el valor de `Hash` con la línea de `Jaiden_<versión>_x64-setup.exe` en `SHA256SUMS-windows-x86_64.txt`. Si coinciden, el archivo es el de la release.
+
+### Actualizar y desinstalar en Windows {#desinstalar-windows}
+
+Jaiden se actualiza solo desde la app (ver [Actualizaciones](#actualizaciones)): comprueba la firma de la versión nueva, la instala y se reinicia. <!-- WINDOWS-PENDIENTE: ver nota de la tabla de Actualizaciones. -->
+
+Para desinstalarlo, abre **Configuración → Aplicaciones → Aplicaciones instaladas**, busca Jaiden y elige **Desinstalar**. Tus hojas no se borran: son archivos tuyos. Quedan estas carpetas con tu configuración, por si vuelves a instalarlo (bórralas a mano si no las quieres):
+
+| Carpeta | Qué contiene |
+| --- | --- |
+| `%APPDATA%\com.jaiden.app` | Ajustes, perfiles del asistente y copias de recuperación |
+| `%LOCALAPPDATA%\com.jaiden.app` | Caché del motor web (WebView2) |
+
+Las llaves de API guardadas en el llavero quedan en el Administrador de credenciales de Windows; bórralas desde los ajustes de Jaiden (eliminando cada perfil) antes de desinstalar. Qué guarda cada ruta, en [Privacidad](/privacidad#datos-locales).
+
+## Linux {#linux}
 
 En los comandos de abajo, `*` representa la versión y debes ejecutarlos en la carpeta donde descargaste el archivo. Para ARM64 cambia `amd64` por `arm64` y `x86_64` por `aarch64`.
 
@@ -105,7 +148,7 @@ Guarda el archivo en una carpeta donde tu usuario pueda escribir: al actualizar,
 
 ## Verificar la descarga
 
-Cada release incluye `SHA256SUMS-x86_64.txt` y `SHA256SUMS-aarch64.txt`. Con los archivos y la lista en la misma carpeta:
+Cada release incluye `SHA256SUMS-x86_64.txt` y `SHA256SUMS-aarch64.txt` para Linux (para Windows, ver [Verificar el instalador](#verificar-windows)). Con los archivos y la lista en la misma carpeta:
 
 ```bash
 sha256sum --ignore-missing -c SHA256SUMS-x86_64.txt
@@ -117,13 +160,14 @@ Jaiden busca una versión nueva al iniciar, como mucho una vez al día y sin int
 
 | Cómo lo instalaste | Quién lo actualiza | Qué verás |
 |---|---|---|
+| Instalador de Windows | Jaiden | «Actualizar» descarga la versión nueva, comprueba su firma y ejecuta el instalador por ti; Jaiden se reinicia con la versión nueva (antes te ofrece guardar la hoja). No pide permisos de administrador. <!-- WINDOWS-PENDIENTE: confirmar el flujo real del updater en Windows (instalación silenciosa/pasiva y reinicio automático) y el texto de los botones. --> |
 | AppImage | Jaiden | «Actualizar» descarga la versión nueva, comprueba su firma y reemplaza el AppImage; luego «Reiniciar ahora» (antes te ofrece guardar la hoja). |
 | `.deb` desde el repositorio APT | apt | Un aviso con el comando `sudo apt update && sudo apt upgrade` y un botón para copiarlo. Jaiden nunca instala nada por su cuenta. |
 | `.deb` o `.rpm` sueltos, Arch, `.tar.gz`, compilado | Tú | Un aviso con enlaces a las novedades y a la descarga. Nunca pide contraseña. |
 
 **Más → Acerca de Jaiden** muestra la versión y cómo está instalado. Para desactivar toda comprobación, lanza Jaiden con la variable de entorno `JAIDEN_DISABLE_UPDATES=1`.
 
-Las actualizaciones del AppImage están firmadas: Jaiden solo instala un archivo firmado con la clave del proyecto y para la versión anunciada. El repositorio APT está firmado con su propia clave GPG. La comprobación consulta un archivo público de GitHub; qué datos salen del equipo se explica en [Privacidad](/privacidad).
+Las actualizaciones del AppImage y del instalador de Windows están firmadas: Jaiden solo instala un archivo firmado con la clave del proyecto y para la versión anunciada. El repositorio APT está firmado con su propia clave GPG. La comprobación consulta un archivo público de GitHub; qué datos salen del equipo se explica en [Privacidad](/privacidad).
 
 ## Compilar desde el código fuente
 

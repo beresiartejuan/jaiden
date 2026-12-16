@@ -71,6 +71,8 @@ describe("channel → actions", () => {
     expect(channelDescription({ channel: "manual", bundle: "deb" })).toMatch(/^Paquete \.deb instalado a mano\. .*avisa/);
     expect(channelDescription({ channel: "manual", bundle: "rpm" })).toMatch(/^Paquete \.rpm/);
     expect(channelDescription({ channel: "manual", bundle: "none" })).toMatch(/^Compilado desde el código/);
+    expect(channelDescription({ channel: "updater", bundle: "nsis" })).toMatch(/^Instalador de Windows\. .*propia aplicación/);
+    expect(channelDescription({ channel: "manual", bundle: "portable" })).toMatch(/^Ejecutable de Windows sin instalar.*avisa/);
   });
 });
 
@@ -81,6 +83,8 @@ describe("issue form", () => {
     expect(issueInstallOption("appimage")).toBe("AppImage");
     expect(issueInstallOption("none")).toBe("Compilado desde el código");
     expect(issueInstallOption("pacman")).toBe("Otro");
+    expect(issueInstallOption("nsis")).toBe("Instalador de Windows (NSIS)");
+    expect(issueInstallOption("portable")).toBe("Exe portable de Windows");
   });
 
   it("prefills version, install type and OS", () => {

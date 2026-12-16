@@ -29,7 +29,8 @@
       "deb",
       "rpm",
       "appimage",
-      "pacman"
+      "pacman",
+      "nsis"
     ],
     "icon": [
       "icons/32x32.png",
@@ -57,6 +58,20 @@
     "homepage": "https://beresiartejuan.github.io/jaiden/",
     "publisher": "Juan Beresiarte",
     "copyright": "© 2026 Juan Beresiarte — GPL-3.0-or-later",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "Spanish",
+          "English"
+        ],
+        "displayLanguageSelector": false
+      }
+    },
     "linux": {
       "deb": {
         "section": "science",

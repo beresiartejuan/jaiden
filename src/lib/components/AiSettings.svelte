@@ -4,8 +4,10 @@
   import { AI_PRESETS, hostOf, profileFromPreset } from "../ai/presets";
   import type { AiAuthStyle, AiPermissionMode, AiPermissions, AiProfile, AiProtocol, AiTestResult } from "../ai/types";
   import { errMsg, showToast } from "../ui/state.svelte";
+  import { isWindows } from "../platform";
 
   const config = $derived(aiState.config);
+  const win = isWindows();
 
   // ---------- permissions (global) ----------
   const perms = $derived(currentPermissions(config));
@@ -226,14 +228,14 @@
       {#if config.keyStorage === "keyring"}
         Las llaves se guardan en el llavero del sistema.
       {:else if config.keyStorage === "file"}
-        Las llaves se guardan en un archivo local (<code>keys.json</code> en la carpeta de configuración). <b>No está cifrado</b>: solo lo protegen los permisos del archivo (0600, únicamente tu usuario). Cualquiera con acceso a tu cuenta o a una copia de seguridad podría leerlas.
+        Las llaves se guardan en un archivo local (<code>keys.json</code> en la carpeta de configuración). <b>No está cifrado</b>: solo lo protegen {win ? "los permisos de tu perfil de usuario" : "los permisos del archivo (0600, únicamente tu usuario)"}. Cualquiera con acceso a tu cuenta o a una copia de seguridad podría leerlas.
       {:else}
         Las llaves viven solo en memoria: no hay llavero disponible y se pierden al cerrar Jaiden.
       {/if}
     </p>
     {#if config.keyStorage === "memory"}
       <p class="store warn">
-        Si prefieres no volver a escribirlas, puedes guardarlas en un archivo local <b>sin cifrar</b> (solo protegido por permisos 0600). Úsalo únicamente en un equipo que controles.
+        Si prefieres no volver a escribirlas, puedes guardarlas en un archivo local <b>sin cifrar</b> (solo protegido por {win ? "los permisos de tu perfil de usuario" : "permisos 0600"}). Úsalo únicamente en un equipo que controles.
         <button class="btn sm" onclick={() => setFileStorage(true)}>Guardar en archivo local</button>
       </p>
     {:else if config.keyStorage === "file"}

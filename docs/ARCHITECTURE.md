@@ -151,6 +151,29 @@ src-tauri/src/
     └── webfetch.rs      # Herramienta web_fetch
 ```
 
+## Plataformas
+
+Linux y Windows 10/11 (x64) se publican; macOS compila pero no se distribuye. El frontend y el motor
+(Nerdamer en un Web Worker) son idénticos; lo que cambia es el webview y unas pocas piezas de Rust.
+
+| Aspecto | Linux | Windows |
+|---|---|---|
+| Webview | WebKitGTK (`webkit2gtk`, `gtk` solo en `target_os = "linux"`) | WebView2 (instalador con `downloadBootstrapper`, silencioso) |
+| Paquetes | deb, rpm, AppImage, pacman, tar.gz (x86_64 y aarch64) | NSIS `Jaiden_<v>_x64-setup.exe`, instalación por usuario, sin firma Authenticode |
+| Actualizaciones | `updater` (AppImage), `apt` o `manual` | `updater` con el instalador NSIS; misma firma minisign y `latest.json` |
+| Carpetas | `~/.config/com.jaiden.app` y `~/.local/share/com.jaiden.app` | `%APPDATA%\com.jaiden.app` (config y recuperación) y `%LOCALAPPDATA%\com.jaiden.app` (datos de WebView2) |
+| Llaves de IA | Secret Service (D-Bus) | Administrador de credenciales (crate `keyring`) |
+| `keys.json` | permisos `0600` | sin `0600`: permisos heredados del perfil de usuario |
+| PDF | directo con `PrintOperation` + fondo oscuro (`pdf_background.rs`) | <!-- WINDOWS-PENDIENTE: PrintToPdf de WebView2 con fondo oscuro, o diálogo del sistema (`direct: false`) --> |
+| Límite de memoria | cgroups con `systemd-run` | <!-- WINDOWS-PENDIENTE: Job Objects, o ajuste oculto (`supported: false`) --> |
+| «Informar un problema» | `/etc/os-release` | <!-- WINDOWS-PENDIENTE: versión de Windows (`updates.rs`) --> |
+| Recuperación (pid vivo) | `/proc/<pid>` | rama `not(unix)`: se asume caído |
+| Pruebas E2E | `pnpm e2e` (tauri-driver + WebKitWebDriver) | no hay; el CI compila el instalador en `windows-build.yml` |
+
+Rutas: el frontend acepta `/`, `\`, mezclas, unidades (`C:\`) y UNC (`\\servidor\carpeta`); todo el
+tratamiento de nombres, carpetas y títulos está en `src/lib/paths.ts` (puro y con tests). Los textos de la UI
+que dependen del sistema usan `src/lib/platform.ts` (`isWindows()`, por el *user agent* del webview).
+
 ## Sintaxis de una celda de cálculo
 
 Una celda contiene varias líneas. Cada línea no vacía es una instrucción. No es un
@@ -352,6 +375,7 @@ write_binary(body: Uint8Array, header "x-path": encodeURIComponent(path)): void 
 export_pdf(args: { path: string; background?: string }): { direct: boolean }
 // Linux: PDF directo vía webkit2gtk PrintOperation ("Print to File"), sin diálogo.
 // Otros SO: abre el diálogo de impresión del sistema (direct = false).
+// <!-- WINDOWS-PENDIENTE: ajustar si Windows imprime directo con WebView2. -->
 // background: #rrggbb de la hoja oscura; se pinta bajo cada página (pdf_background.rs).
 ```
 
@@ -495,7 +519,8 @@ AppImage, Deb, Rpm, Pacman o nada). `updates::decide_channel` (pura, con tests s
 | AppImage (con `APPIMAGE` en el entorno y la clave pública real) | `updater` | descarga, verifica, instala; ofrece reiniciar |
 | `.deb` y existe `/etc/apt/sources.list.d/jaiden.list` (o `.sources`) | `apt` | solo avisa: `sudo apt update && sudo apt upgrade` (copiar) |
 | `.deb`/`.rpm` sueltos, Arch, tar.gz, compilado, desconocido | `manual` | solo avisa: novedades y página de descarga (nunca pkexec) |
-| Windows/macOS (futuro), con clave real | `updater` | — |
+| Instalador NSIS de Windows, con clave real | `updater` | descarga, verifica la firma minisign y ejecuta el instalador; ofrece reiniciar <!-- WINDOWS-PENDIENTE: confirmar el flujo real --> |
+| macOS (futuro), con clave real | `updater` | — |
 
 Sin la clave pública real en `tauri.conf.json` (marcador `PENDIENTE: …`) ningún paquete es `updater`.
 
@@ -587,7 +612,7 @@ o campo ausente) el límite es 1024 MB, salvo que la RAM total sea < 1536 MB (en
 `null` explícito significa "sin límite". Lo gestiona `src-tauri/src/memory.rs` (el archivo,
 `config.rs`).
 
-- **Aplicación (solo Linux)**: `memory::startup()` corre antes de Tauri. Si el límite
+- **Aplicación (Linux)**: `memory::startup()` corre antes de Tauri. Si el límite
   configurado difiere del marcador `JAIDEN_MEM_SCOPE` (`none` o MB) con que se lanzó el
   proceso, hace `exec` de
   `systemd-run --user --scope --quiet -p MemoryHigh=<90%>M -p MemoryMax=<N>M -- <exe> <args>`
@@ -601,6 +626,7 @@ o campo ausente) el límite es 1024 MB, salvo que la RAM total sea < 1536 MB (en
   del proceso y descendientes. Un hilo emite el evento `memory-usage` cada 2 s; el frontend
   avisa una vez al 85 % (se rearma por debajo del 75 %).
 - Si se alcanza el límite, el kernel puede matar el proceso web y la pantalla queda en blanco.
+- **Windows**: <!-- WINDOWS-PENDIENTE: describir el mecanismo implementado (Job Object) o que el ajuste está oculto. -->
 
 ## Asistente de IA
 

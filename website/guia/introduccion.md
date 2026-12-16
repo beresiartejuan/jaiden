@@ -4,7 +4,7 @@ description: Qué es Jaiden, cómo está construido, para quién es y qué lími
 
 # Introducción
 
-Jaiden es un cuaderno de matemáticas para Linux. Una hoja es una lista de celdas: en unas escribes expresiones y las ejecutas, y en otras escribes texto con fórmulas. Los resultados salen en LaTeX, exactos, y los gráficos 2D y 3D aparecen en la misma hoja.
+Jaiden es un cuaderno de matemáticas para Linux y Windows. Una hoja es una lista de celdas: en unas escribes expresiones y las ejecutas, y en otras escribes texto con fórmulas. Los resultados salen en LaTeX, exactos, y los gráficos 2D y 3D aparecen en la misma hoja.
 
 <SampleCell code="f(x) = x^3 - 3*x
 diff(f(x), x)

@@ -6,21 +6,40 @@ description: Qué cambió en cada versión de Jaiden, de la más reciente a la m
 
 Cada versión de Jaiden, de la más reciente a la más antigua, con un resumen de lo que trae. **Ver todos los cambios** abre la lista completa: lo añadido, lo cambiado, lo corregido y los cambios internos. El mismo registro, en texto plano, está en [CHANGELOG.md](https://github.com/beresiartejuan/jaiden/blob/main/CHANGELOG.md).
 
-## Próxima versión <Badge type="warning" text="sin publicar" /> {#proxima-version}
+## 0.10.0 <Badge type="tip" text="FECHA-0.10.0" /> {#_0-10-0}
 
-Corrige dos problemas del repositorio APT.
+Jaiden llega a Windows 10 y 11.
 
-- `apt upgrade` ya no falla justo después de publicarse una versión nueva.
-- Desaparece el aviso sobre la arquitectura i386 en sistemas que la tienen como extra.
+- Instalador `.exe` para Windows de 64 bits, por usuario y sin permisos de administrador.
+- Se actualiza solo desde la app, con la misma firma que el AppImage.
+- Las rutas de Windows (`C:\Users\Ana\hoja.jaiden`, mezcla de barras y carpetas de red) funcionan en toda la interfaz.
+- `apt upgrade` ya no falla justo después de publicarse una versión nueva, y desaparece el aviso de i386.
 
-<ReleaseNotes version="proxima" title="Próxima versión">
+<ReleaseNotes version="0.10.0" date="FECHA-0.10.0">
+
+El instalador de Windows no tiene firma de código, así que Windows puede mostrar «Windows protegió tu PC». La guía de [Descargar](/guia/descargar#windows) explica el motivo y cómo comprobar la descarga con `Get-FileHash`.
+
+### Añadido {.ignore-header}
+
+- **Jaiden para Windows 10 y 11 (x64)**: instalador `Jaiden_<versión>_x64-setup.exe`, que se instala para tu usuario, asocia los archivos `.jaiden` y descarga WebView2 si tu sistema no lo tiene. Cada release incluye `SHA256SUMS-windows-x86_64.txt` para verificarlo. Ver [Descargar → Windows](/guia/descargar#windows).
+- **Actualizaciones automáticas en Windows**: **Actualizar** descarga el instalador nuevo, comprueba su firma con la clave del proyecto y lo ejecuta. <!-- WINDOWS-PENDIENTE: confirmar el flujo real del updater en Windows. -->
+- La portada y la descarga detectan tu sistema y destacan el instalador de Windows o los paquetes de Linux.
+- Guía para compilar en Windows (Rust MSVC, Visual Studio Build Tools, WebView2) y para generar el instalador sin la clave del updater. Ver [Compilar desde el código](/guia/instalacion).
+- <!-- WINDOWS-PENDIENTE: límite de memoria (Job Objects) y PDF directo con fondo oscuro en Windows: añadir o quitar estas dos viñetas según lo que se implemente. --> **Límite de memoria y PDF directo en Windows**, como en Linux. Ver [Ajustes](/guia/ajustes#limite-de-memoria) y [Hojas y exportación](/guia/hojas-y-exportacion#exportar-a-pdf).
+
+### Cambiado {.ignore-header}
+
+- Los nombres de archivo, carpetas, títulos de ventana y listas de recientes entienden rutas de Windows: letras de unidad, barras mixtas y rutas de red (`\\servidor\carpeta`). La carpeta personal se muestra como `~` sin distinguir mayúsculas, como hace Windows.
+- Al proponer un nombre para guardar, Jaiden evita nombres que Windows no admite (`CON`, `NUL`, nombres que terminan en punto o espacio).
+- Los textos sobre `keys.json` dicen que en Windows lo protegen los permisos de tu perfil de usuario, no `0600`.
+- La web y el README presentan Jaiden para Linux y Windows. [Privacidad](/privacidad) añade las carpetas de Windows, el Administrador de credenciales y qué datos incluye «Informar un problema» en Windows.
 
 ### Corregido {.ignore-header}
 
 - `apt upgrade` podía fallar, sugiriendo `--fix-missing`, justo después de publicarse una versión. GitHub Pages guarda cada archivo en caché unos 10 minutos y apt podía recibir un `InRelease` nuevo junto a un `Packages` viejo. Ahora los índices se publican también por su hash (`Acquire-By-Hash`, con SHA512 y SHA256) y se conservan los del despliegue anterior.
 - La línea del repositorio lleva `arch=amd64,arm64`, así que en sistemas con i386 como arquitectura extra ya no aparece el aviso «no admite la arquitectura i386», que era inofensivo. Si ya habías añadido el repositorio, [Problemas con apt](/guia/descargar#problemas-con-apt) explica cómo quitarlo.
 
-[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.9.1...main)
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.9.1...v0.10.0)
 
 </ReleaseNotes>
 

@@ -206,7 +206,8 @@ pub async fn ai_set_key(
     .await?
 }
 
-/// Activa/desactiva el archivo local de claves (`keys.json`, sin cifrar, permisos 0600).
+/// Activa/desactiva el archivo local de claves (`keys.json`, sin cifrar; permisos 0600 en Unix,
+/// ACL del perfil en Windows).
 #[tauri::command]
 pub async fn ai_set_key_file_storage(
     app: tauri::AppHandle,

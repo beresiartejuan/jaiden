@@ -13,7 +13,7 @@ Al participar aceptas el [Código de conducta](CODE_OF_CONDUCT.md).
 
 ## Preparar el entorno
 
-Necesitas Node.js 24, [pnpm](https://pnpm.io), [Rust](https://www.rust-lang.org/tools/install) y las [dependencias de sistema de Tauri 2](https://v2.tauri.app/start/prerequisites/).
+Necesitas Node.js 24, [pnpm](https://pnpm.io), [Rust](https://www.rust-lang.org/tools/install) y las [dependencias de sistema de Tauri 2](https://v2.tauri.app/start/prerequisites/). En Windows hace falta además el toolchain MSVC de Rust, Visual Studio Build Tools con la carga «Desarrollo para el escritorio con C++» y WebView2; ver [Compilar desde el código](https://beresiartejuan.github.io/jaiden/guia/instalacion).
 
 ```bash
 git clone https://github.com/beresiartejuan/jaiden.git

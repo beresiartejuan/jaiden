@@ -80,3 +80,27 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
 
       - run: cargo test
+
+  # El código tiene ramas por sistema (cfg): se comprueba también en Windows. El frontend no se repite.
+  rust-windows:
+    name: Rust en Windows (clippy, test)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - run: cargo clippy --all-targets -- -D warnings
+
+      - run: cargo test

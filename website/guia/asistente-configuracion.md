@@ -17,7 +17,7 @@ Un **perfil** es una conexión guardada con:
 
 Puedes tener varios perfiles y cambiar entre ellos. Solo uno está **activo** a la vez: el que marca el botón de radio de la lista. El asistente usa siempre el perfil activo. Cada perfil de la lista muestra su modelo, su host y si tiene llave (`llave ✓`).
 
-Los perfiles se guardan en `ai.json`, dentro del directorio de configuración de Jaiden (en Linux, `~/.config/com.jaiden.app/ai.json`). Ese archivo **no contiene llaves**; ver [Seguridad y privacidad](#seguridad-y-privacidad).
+Los perfiles se guardan en `ai.json`, dentro del directorio de configuración de Jaiden (en Linux, `~/.config/com.jaiden.app/ai.json`; en Windows, `%APPDATA%\com.jaiden.app\ai.json`). Ese archivo **no contiene llaves**; ver [Seguridad y privacidad](#seguridad-y-privacidad).
 
 Para crear un perfil, elige una plantilla en **Nuevo perfil desde plantilla…**. Se rellenan la URL, el protocolo y la autenticación, y tú completas la llave y el modelo. Para borrar un perfil usa **Eliminar perfil** dentro de su formulario; también borra su llave.
 
@@ -163,11 +163,11 @@ Cada permiso (salvo la lectura) puede estar en **Permitir**, **Preguntar** o **B
 Jaiden guarda cada llave en uno de estos tres sitios:
 
 1. **Llavero del sistema** (principal): GNOME Keyring o KWallet a través de Secret Service en Linux, el Llavero de macOS (Keychain) y el Administrador de credenciales de Windows.
-2. **Archivo local** (opcional, solo si no hay llavero): si el sistema no tiene llavero, Ajustes te ofrece **Guardar en archivo local**. Las llaves quedan en `keys.json`, dentro de la carpeta de configuración (ver [Archivos de configuración](/guia/ajustes#archivos-de-configuracion)), con permisos **0600**: solo tu usuario puede leerlo. Desactivar la opción devuelve las llaves al llavero o a la memoria y borra el archivo.
+2. **Archivo local** (opcional, solo si no hay llavero): si el sistema no tiene llavero, Ajustes te ofrece **Guardar en archivo local**. Las llaves quedan en `keys.json`, dentro de la carpeta de configuración (ver [Archivos de configuración](/guia/ajustes#archivos-de-configuracion)), con permisos **0600** en Linux y macOS (solo tu usuario puede leerlo). En Windows no hay 0600: lo protegen los permisos de tu perfil de usuario, que impiden que otras cuentas lo lean. Desactivar la opción devuelve las llaves al llavero o a la memoria y borra el archivo.
 3. **Memoria de la sesión** (último recurso): si no hay llavero ni archivo local, las llaves viven solo mientras Jaiden está abierto.
 
 ::: danger El archivo local NO está cifrado
-`keys.json` guarda las llaves **en texto plano**. Lo único que las protege son los permisos del archivo. Cualquiera con acceso a tu cuenta de usuario, o a una copia de seguridad que incluya la carpeta de configuración, puede leerlas. Actívalo solo en un equipo que controles, y prefiere el llavero siempre que sea posible.
+`keys.json` guarda las llaves **en texto plano**. Lo único que las protege son los permisos del archivo (en Windows, los de tu perfil de usuario). Cualquiera con acceso a tu cuenta de usuario, o a una copia de seguridad que incluya la carpeta de configuración, puede leerlas. Actívalo solo en un equipo que controles, y prefiere el llavero siempre que sea posible.
 :::
 
 Reglas que valen en todos los casos:

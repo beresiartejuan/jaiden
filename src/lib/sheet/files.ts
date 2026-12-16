@@ -2,11 +2,10 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { readSheet, writeBinary, writeSheet } from "../api";
 import { isRunnableCell, type CellOutput, type Sheet } from "../types";
-import { titleFromPath } from "../paths";
+import { sanitizeFileName, titleFromPath } from "../paths";
 import { parseSheet, serializeSheet } from "./model";
 import { exportMarkdown, importMarkdown } from "./markdown";
 
-const DEFAULT_TITLE = "Sin título";
 const JAIDEN_EXT = ".jaiden";
 const MARKDOWN_EXT_RE = /\.(md|markdown)$/i;
 
@@ -121,8 +120,4 @@ export async function pickPdfPath(title: string): Promise<string | null> {
 
 function withExtension(path: string, ext: string): string {
   return path.toLowerCase().endsWith(ext) ? path : path + ext;
-}
-
-function sanitizeFileName(name: string): string {
-  return name.replace(/[\\/:*?"<>|]/g, "_").trim() || DEFAULT_TITLE;
 }

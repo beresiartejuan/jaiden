@@ -87,6 +87,9 @@ pub fn write_bytes(path: &str, contents: &[u8]) -> Result<(), String> {
 }
 
 /// Como [`write_bytes`] pero el archivo se crea con permisos 0600 (solo el dueño) en Unix.
+/// En Windows no hay modo 0600: el archivo hereda la ACL de su carpeta, que para
+/// `%APPDATA%\com.jaiden.app` (dentro del perfil) da acceso solo al usuario, a SYSTEM y a los
+/// administradores. No se cambia esa ACL.
 pub fn write_private(path: &str, contents: &[u8]) -> Result<(), String> {
     write_impl(path, contents, true)
 }
@@ -153,8 +156,10 @@ pub fn launch_path_from<I: IntoIterator<Item = std::ffi::OsString>>(args: I) -> 
         if arg.starts_with('-') {
             continue;
         }
+        // Los accesos directos de Windows pueden dejar comillas o espacios sobrantes.
+        let arg = arg.trim().trim_matches('"');
         let candidate = match arg.strip_prefix("file://") {
-            Some(rest) => percent_decode(rest).ok()?,
+            Some(rest) => uri_path(&percent_decode(rest).ok()?),
             None => arg.to_string(),
         };
         let lower = candidate.to_lowercase();
@@ -162,14 +167,34 @@ pub fn launch_path_from<I: IntoIterator<Item = std::ffi::OsString>>(args: I) -> 
             .iter()
             .any(|e| lower.ends_with(e));
         if known && Path::new(&candidate).is_file() {
-            return Some(
-                fs::canonicalize(&candidate)
-                    .map(|p| p.to_string_lossy().into_owned())
-                    .unwrap_or(candidate),
-            );
+            return Some(absolute_path(&candidate));
         }
     }
     None
+}
+
+/// Ruta de una URI `file://` ya decodificada: `/C:/x/a.jaiden` → `C:/x/a.jaiden` (en Windows la
+/// letra de unidad viene tras la barra); `localhost/x` → `/x`.
+fn uri_path(rest: &str) -> String {
+    let rest = rest.strip_prefix("localhost").unwrap_or(rest);
+    let b = rest.as_bytes();
+    if b.len() >= 3 && b[0] == b'/' && b[1].is_ascii_alphabetic() && b[2] == b':' {
+        rest[1..].to_string()
+    } else {
+        rest.to_string()
+    }
+}
+
+/// Ruta absoluta para mostrar y recordar. En Unix resuelve enlaces (`canonicalize`); en Windows
+/// no, porque `canonicalize` devuelve rutas `\\?\C:\...` que el frontend no reconoce como las
+/// del diálogo de archivos ni las de «Abrir reciente».
+fn absolute_path(p: &str) -> String {
+    #[cfg(windows)]
+    let abs = std::path::absolute(p);
+    #[cfg(not(windows))]
+    let abs = fs::canonicalize(p);
+    abs.map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| p.to_string())
 }
 
 /// Hoja pasada como primer argumento al lanzar la app (asociación de archivos, `jaiden hoja.jaiden`).
@@ -368,7 +393,21 @@ mod tests {
         assert_eq!(launch_path_from(args(&[])), None);
         assert_eq!(launch_path_from(args(&["/no/existe.jaiden"])), None);
         assert_eq!(launch_path_from(args(&[d.to_str().unwrap()])), None);
+        // Comillas sobrantes (accesos directos / asociaciones de Windows).
+        let quoted = format!("\"{ps}\"");
+        assert_eq!(launch_path_from(args(&[&quoted])), Some(ps.clone()));
         fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn file_uri_paths() {
+        assert_eq!(
+            uri_path("/C:/Users/Ana/hoja.jaiden"),
+            "C:/Users/Ana/hoja.jaiden"
+        );
+        assert_eq!(uri_path("/home/ana/hoja.jaiden"), "/home/ana/hoja.jaiden");
+        assert_eq!(uri_path("localhost/home/a.md"), "/home/a.md");
+        assert_eq!(uri_path("/"), "/");
     }
 
     #[test]

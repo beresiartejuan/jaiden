@@ -3,6 +3,13 @@
 //! Config global en `<app_config_dir>/config.json` (módulo `config`; no va en la hoja). En Linux el
 //! límite se aplica relanzando el proceso dentro de un scope de systemd con cgroup v2
 //! (`MemoryMax`); los procesos hijos (WebKitWebProcess, etc.) heredan el cgroup.
+//!
+//! Windows: el límite NO se aplica (`supported: false`, la UI oculta el ajuste); solo se informa el
+//! uso (suma del conjunto de trabajo de Jaiden y sus procesos de WebView2). Un Job Object con
+//! `JOB_OBJECT_LIMIT_JOB_MEMORY` lo heredarían también los programas que Jaiden lanza sin
+//! `CREATE_BREAKAWAY_FROM_JOB` (p. ej. el navegador al abrir un enlace si no estaba abierto, o el
+//! instalador de una actualización), que quedarían limitados a 1 GB por defecto incluso después de
+//! cerrar Jaiden; y al alcanzar el tope WebView2 falla de forma poco predecible. No compensa.
 
 use crate::config;
 use serde::Serialize;
@@ -65,6 +72,24 @@ pub fn parse_memory_max(text: &str) -> Option<u64> {
     if t == "max" { None } else { t.parse().ok() }
 }
 
+/// `root` y todos sus descendientes a partir de pares `(pid, padre)` (sin repetir; tolera ciclos).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn descendants(pairs: &[(u32, u32)], root: u32) -> Vec<u32> {
+    let mut out = vec![root];
+    let mut i = 0;
+    while i < out.len() {
+        let parent = out[i];
+        for &(pid, ppid) in pairs {
+            if ppid == parent && pid != parent && !out.contains(&pid) {
+                out.push(pid);
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 fn parse_vmrss_kb(status: &str) -> u64 {
     status
         .lines()
@@ -160,10 +185,13 @@ pub fn startup() {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
+    #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
     let mut status = StartupStatus {
         applied_limit_mb: marker.flatten(),
         reason: None,
     };
+    #[cfg(not(target_os = "linux"))]
+    let _ = hops;
 
     #[cfg(target_os = "linux")]
     {
@@ -285,7 +313,18 @@ pub fn usage() -> MemoryUsage {
     {
         cgroup_usage().unwrap_or_else(rss_usage)
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        // Jaiden + msedgewebview2.exe (el proceso del navegador es hijo de Jaiden y los de
+        // renderizado, GPU, etc. son hijos de este).
+        let pids = descendants(&crate::win::process_parents(), std::process::id());
+        let bytes: u64 = pids.iter().map(|&p| crate::win::working_set_bytes(p)).sum();
+        MemoryUsage {
+            current_mb: bytes as f64 / 1048576.0,
+            limit_mb: None,
+        }
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         MemoryUsage {
             current_mb: 0.0,
@@ -295,10 +334,17 @@ pub fn usage() -> MemoryUsage {
 }
 
 pub fn total_ram_mb() -> u64 {
-    std::fs::read_to_string("/proc/meminfo")
-        .ok()
-        .and_then(|t| parse_meminfo_total_mb(&t))
-        .unwrap_or(0)
+    #[cfg(windows)]
+    {
+        crate::win::total_ram_mb()
+    }
+    #[cfg(not(windows))]
+    {
+        std::fs::read_to_string("/proc/meminfo")
+            .ok()
+            .and_then(|t| parse_meminfo_total_mb(&t))
+            .unwrap_or(0)
+    }
 }
 
 fn config_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -313,7 +359,12 @@ pub fn get_memory_config(app: tauri::AppHandle) -> Result<MemoryConfigInfo, Stri
     let supported = cfg!(target_os = "linux");
     let st = status();
     Ok(MemoryConfigInfo {
-        limit_mb: configured_limit(&config_dir(&app)?),
+        // Sin soporte no hay límite que mostrar (el de 1 GB por defecto no se aplicaría).
+        limit_mb: if supported {
+            configured_limit(&config_dir(&app)?)
+        } else {
+            None
+        },
         supported,
         applied: supported && st.reason.is_none(),
         applied_limit_mb: st.applied_limit_mb,
@@ -341,8 +392,12 @@ pub fn get_memory_usage() -> MemoryUsage {
     usage()
 }
 
+/// Reinicia la app. El frontend la llama después de ofrecer guardar (nuevo límite de memoria o
+/// actualización lista). En Windows, si hay una actualización descargada, en lugar de reiniciar se
+/// lanza su instalador, que cierra Jaiden y la vuelve a abrir al terminar.
 #[tauri::command]
-pub fn restart_app(app: tauri::AppHandle) {
+pub fn restart_app(app: tauri::AppHandle) -> Result<(), String> {
+    crate::updates::install_downloaded(&app)?;
     app.restart();
 }
 
@@ -416,6 +471,28 @@ mod tests {
         );
         assert_eq!(parse_meminfo_total_mb("nada"), None);
         assert_eq!(parse_vmrss_kb("Name: x\nVmRSS:\t  2048 kB\n"), 2048);
+    }
+
+    #[test]
+    fn process_tree() {
+        // 10 = Jaiden; 20 = msedgewebview2 (hijo); 30, 31 = renderizado/GPU (nietos); 99 ajeno.
+        let pairs = [
+            (4, 0),
+            (10, 4),
+            (20, 10),
+            (30, 20),
+            (31, 20),
+            (99, 4),
+            (10, 10),
+        ];
+        let mut t = descendants(&pairs, 10);
+        t.sort();
+        assert_eq!(t, vec![10, 20, 30, 31]);
+        assert_eq!(descendants(&[], 7), vec![7]);
+        // Ciclo por reutilización de PID: no se cuelga.
+        let mut c = descendants(&[(1, 2), (2, 1)], 1);
+        c.sort();
+        assert_eq!(c, vec![1, 2]);
     }
 
     #[test]

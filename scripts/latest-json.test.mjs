@@ -20,6 +20,7 @@ function sig(file, version, { trusted } = {}) {
 const both = (v) => ({
   "linux-x86_64": sig(`Jaiden_${v}_amd64.AppImage`, v),
   "linux-aarch64": sig(`Jaiden_${v}_aarch64.AppImage`, v),
+  "windows-x86_64": sig(`Jaiden_${v}_x64-setup.exe`, v),
 });
 
 describe("latest.json", () => {
@@ -29,7 +30,7 @@ describe("latest.json", () => {
     expect(j.version).toBe("0.9.0");
     expect(j.pub_date).toBe("2026-12-20T10:11:12Z");
     expect(j.notes).toMatch(/^Jaiden 0\.9\.0\. Novedades: https:\/\/beresiartejuan\.github\.io\/jaiden\/novedades$/);
-    expect(Object.keys(j.platforms)).toEqual(["linux-x86_64", "linux-aarch64"]);
+    expect(Object.keys(j.platforms)).toEqual(["linux-x86_64", "linux-aarch64", "windows-x86_64"]);
     expect(j.platforms["linux-x86_64"]).toEqual({
       signature: both("0.9.0")["linux-x86_64"],
       url: "https://github.com/beresiartejuan/jaiden/releases/download/v0.9.0/Jaiden_0.9.0_amd64.AppImage",
@@ -37,6 +38,21 @@ describe("latest.json", () => {
     expect(j.platforms["linux-aarch64"].url).toBe(
       "https://github.com/beresiartejuan/jaiden/releases/download/v0.9.0/Jaiden_0.9.0_aarch64.AppImage",
     );
+    expect(j.platforms["windows-x86_64"]).toEqual({
+      signature: both("0.9.0")["windows-x86_64"],
+      url: "https://github.com/beresiartejuan/jaiden/releases/download/v0.9.0/Jaiden_0.9.0_x64-setup.exe",
+    });
+  });
+
+  it("fails clearly when the Windows installer signature is missing", () => {
+    const { "windows-x86_64": _w, ...sinWindows } = both("0.9.0");
+    expect(() => buildLatestJson({ version: "0.9.0", pubDate: "2026-12-20T10:00:00Z", signatures: sinWindows })).toThrow(
+      /Falta la firma de Jaiden_0\.9\.0_x64-setup\.exe \(windows-x86_64\)/,
+    );
+    // A signature made for the AppImage cannot stand in for the installer.
+    expect(() =>
+      buildLatestJson({ version: "0.9.0", pubDate: "2026-12-20T10:00:00Z", signatures: { ...both("0.9.0"), "windows-x86_64": sig("Jaiden_0.9.0_amd64.AppImage", "0.9.0") } }),
+    ).toThrow(/otro archivo/);
   });
 
   it("refuses missing or wrong signatures", () => {
@@ -59,12 +75,13 @@ describe("latest.json", () => {
     expect(() => buildLatestJson({ version: "0.9.0", pubDate: "ayer", signatures: both("0.9.0") })).toThrow(/Fecha inválida/);
   });
 
-  it("reads the .sig files next to the AppImages", () => {
+  it("reads the .sig files next to the AppImages and the installer", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "latest-json-"));
     try {
       const s = both("0.9.0");
       fs.writeFileSync(path.join(dir, "Jaiden_0.9.0_amd64.AppImage.sig"), s["linux-x86_64"]);
       fs.writeFileSync(path.join(dir, "Jaiden_0.9.0_aarch64.AppImage.sig"), s["linux-aarch64"]);
+      fs.writeFileSync(path.join(dir, "Jaiden_0.9.0_x64-setup.exe.sig"), s["windows-x86_64"]);
       fs.writeFileSync(path.join(dir, "Jaiden_0.9.0_amd64.deb.sig"), "ignorada");
       expect(readSignatures(dir, "0.9.0")).toEqual(s);
     } finally {

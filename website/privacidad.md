@@ -13,7 +13,7 @@ Hay pocos casos en los que Jaiden se conecta a internet, y esta página los list
 | Qué sale | Adónde | Cuándo | Cómo evitarlo |
 |---|---|---|---|
 | Una consulta del archivo `latest.json` | `github.com` (GitHub Releases) | Al iniciar, como mucho una vez cada 24 horas, y cuando eliges **Más → Buscar actualizaciones** | Desactiva **Ajustes → Actualizaciones** o lanza Jaiden con `JAIDEN_DISABLE_UPDATES=1` |
-| La descarga de la versión nueva (solo AppImage) | `github.com` (GitHub Releases) | Cuando pulsas **Actualizar** | No pulses **Actualizar** |
+| La descarga de la versión nueva (solo AppImage e instalador de Windows) | `github.com` (GitHub Releases) | Cuando pulsas **Actualizar** | No pulses **Actualizar** |
 | Tu hoja, tus preguntas y los resultados de las herramientas del asistente | El servicio de IA del perfil activo | Cada vez que envías un mensaje al asistente | No configures ningún perfil, o usa un modelo en tu equipo (Ollama, LM Studio) |
 | Una petición a una página web | La URL que pide el modelo | Cuando el asistente descarga una página; el permiso viene bloqueado | Deja **Acceder a internet** en **Bloquear** |
 | Una petición a otro servidor | El servidor de la imagen | Al mostrar una celda de texto con una imagen remota, `![](https://…)` | No uses imágenes con URL en las celdas de texto |
@@ -34,6 +34,7 @@ La búsqueda automática se hace al iniciar, unos segundos después de que apare
 Qué pasa después depende de cómo instalaste Jaiden:
 
 - **AppImage**: si pulsas **Actualizar**, Jaiden descarga la versión nueva de GitHub Releases, comprueba su firma con la clave pública del proyecto y reemplaza el AppImage.
+- **Instalador de Windows**: si pulsas **Actualizar**, Jaiden descarga el instalador nuevo de GitHub Releases, comprueba su firma con la misma clave pública y lo ejecuta. Aunque el instalador no tenga firma de código de Windows, esta firma impide instalar un archivo que no sea del proyecto. Si a tu Windows le falta WebView2, el instalador lo descarga de Microsoft al instalar; lo hace el instalador, no Jaiden.
 - **Repositorio APT**: Jaiden solo te muestra el comando `sudo apt update && sudo apt upgrade`. Jaiden nunca se conecta al repositorio; lo hace `apt` cuando lo ejecutas, y entonces descarga los índices y paquetes de `beresiartejuan.github.io/jaiden/apt`.
 - **`.deb` o `.rpm` sueltos, Arch, `.tar.gz` o compilado**: Jaiden muestra un aviso con enlaces a las novedades y a la descarga. No descarga nada.
 
@@ -91,8 +92,8 @@ El texto de la página se manda después al servicio de IA, como el resto de la 
 
 La llave nunca se guarda en la hoja ni en `ai.json`, y la interfaz de Jaiden no la vuelve a leer después de guardarla. Se guarda en el primero de estos sitios que esté disponible:
 
-1. **El llavero del sistema** (Secret Service en Linux: GNOME Keyring o KWallet), con el servicio `com.jaiden.app`.
-2. **`keys.json`** en la carpeta de configuración, solo si activas **Guardar en archivo local**. Este archivo no está cifrado; solo lo protegen sus permisos `0600`, que impiden leerlo a otros usuarios del equipo.
+1. **El llavero del sistema**, con el servicio `com.jaiden.app`: Secret Service en Linux (GNOME Keyring o KWallet) y el Administrador de credenciales de Windows.
+2. **`keys.json`** en la carpeta de configuración, solo si activas **Guardar en archivo local**. Este archivo no está cifrado; solo lo protegen los permisos del sistema de archivos. En Linux son `0600`, que impiden leerlo a otros usuarios del equipo. En Windows no existe `0600`: lo protegen los permisos de tu perfil de usuario, que por defecto solo tu cuenta (y los administradores) puede leer. <!-- WINDOWS-PENDIENTE: confirmar que en Windows no se aplica ningún ACL adicional a keys.json. -->
 3. **La memoria** de la sesión, si no hay ninguno de los anteriores. La llave se pierde al cerrar Jaiden.
 
 La variable de entorno `JAIDEN_AI_KEY` sirve como llave del perfil activo cuando ese perfil no tiene una guardada.
@@ -101,11 +102,11 @@ La variable de entorno `JAIDEN_AI_KEY` sirve como llave del perfil activo cuando
 
 Los enlaces de **Más → Acerca de Jaiden**, los avisos de actualización, la chuleta de funciones y los enlaces que escribes en las celdas de texto se abren en tu navegador. Jaiden no hace ninguna petición por su cuenta: la hace el navegador cuando pulsas el enlace.
 
-**Informar un problema** abre el formulario de errores de GitHub con tres campos ya rellenados en la propia URL: la versión de Jaiden, el tipo de instalación (por ejemplo `.deb` o AppImage) y el sistema, leído de `/etc/os-release` con la arquitectura (por ejemplo «Ubuntu 24.04.1 LTS (x86_64)»). Puedes ver y cambiar esos datos en el formulario antes de enviarlo, y nada se publica hasta que lo envías desde tu cuenta de GitHub.
+**Informar un problema** abre el formulario de errores de GitHub con tres campos ya rellenados en la propia URL: la versión de Jaiden, el tipo de instalación (por ejemplo `.deb` o AppImage) y el sistema con la arquitectura. En Linux se lee de `/etc/os-release` (por ejemplo «Ubuntu 24.04.1 LTS (x86_64)»); en Windows es la versión de Windows (por ejemplo «Windows 11 (x86_64)»). <!-- WINDOWS-PENDIENTE: ajustar el ejemplo al formato real que devuelva updates.rs en Windows. --> Puedes ver y cambiar esos datos en el formulario antes de enviarlo, y nada se publica hasta que lo envías desde tu cuenta de GitHub.
 
 ## Datos en tu equipo {#datos-locales}
 
-Jaiden guarda estos archivos en Linux (las rutas siguen `XDG_CONFIG_HOME` y `XDG_DATA_HOME` si las tienes definidas):
+Jaiden guarda estos archivos en Linux (las rutas siguen `XDG_CONFIG_HOME` y `XDG_DATA_HOME` si las tienes definidas). En Windows, las carpetas equivalentes se indican debajo de la tabla.
 
 | Qué | Dónde |
 |---|---|
@@ -118,6 +119,13 @@ Jaiden guarda estos archivos en Linux (las rutas siguen `XDG_CONFIG_HOME` y `XDG
 
 Junto a `config.json` y `ai.json` puede haber copias `.bak` del último archivo válido.
 
+En Windows, los mismos archivos están en estas carpetas:
+
+| Qué | Dónde |
+|---|---|
+| `config.json`, `ai.json`, `keys.json` y las copias de recuperación (`recovery\`) | `%APPDATA%\com.jaiden.app\` (`C:\Users\<tu usuario>\AppData\Roaming\com.jaiden.app\`) |
+| Datos del motor web (WebView2: caché y el ancho del panel del asistente) | `%LOCALAPPDATA%\com.jaiden.app\` (`C:\Users\<tu usuario>\AppData\Local\com.jaiden.app\`) |
+
 ### Borrar tus datos
 
 1. En **Ajustes → Asistente de IA**, borra cada perfil. Al borrar un perfil, Jaiden borra también su llave del llavero.
@@ -125,6 +133,12 @@ Junto a `config.json` y `ai.json` puede haber copias `.bak` del último archivo 
 
 ```bash
 rm -rf ~/.config/com.jaiden.app ~/.local/share/com.jaiden.app
+```
+
+En Windows, en PowerShell:
+
+```powershell
+Remove-Item -Recurse -Force "$env:APPDATA\com.jaiden.app", "$env:LOCALAPPDATA\com.jaiden.app"
 ```
 
 Tus hojas `.jaiden` no se tocan: bórralas a mano si quieres. Desinstalar el paquete tampoco borra estas carpetas; ver [Descargar](/guia/descargar).

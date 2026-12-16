@@ -117,7 +117,8 @@ pub fn list(
         .collect()
 }
 
-/// ¿Sigue vivo el proceso `pid`? Sin dependencias extra: /proc en Linux, `kill -0` en otros Unix.
+/// ¿Sigue vivo el proceso `pid`? /proc en Linux, `kill -0` en otros Unix y `OpenProcess` +
+/// `GetExitCodeProcess` en Windows (con dos ventanas abiertas, una no ofrece «recuperar» la otra).
 pub fn pid_alive(pid: u32) -> bool {
     if pid == std::process::id() {
         return true;
@@ -135,7 +136,11 @@ pub fn pid_alive(pid: u32) -> bool {
             .map(|s| s.success())
             .unwrap_or(false)
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        crate::win::pid_alive(pid)
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         // Sin una forma barata de consultarlo: se asume caído (se prefiere ofrecer recuperar).
         false

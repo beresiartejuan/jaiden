@@ -2,8 +2,11 @@
 //!
 //! Linux: se usa `PrintOperation` de WebKitGTK con la impresora virtual
 //! "Print to File" (buscada por capacidades, no por nombre, porque GTK la
-//! traduce al idioma del usuario), sin diálogo. Otros sistemas: se abre el
-//! diálogo de impresión del sistema (donde se puede elegir "Guardar como PDF").
+//! traduce al idioma del usuario), sin diálogo. Windows: `PrintToPdf` de WebView2
+//! (`ICoreWebView2_7`), sin diálogo; si el runtime no lo admite o falla, se abre el
+//! diálogo de impresión. Otros sistemas: el diálogo de impresión del sistema (donde
+//! se puede elegir "Guardar como PDF"). En los modos directos, el fondo de la hoja
+//! oscura se completa después con `pdf_background.rs`.
 
 use serde::Serialize;
 
@@ -146,7 +149,7 @@ pub(crate) fn find_file_printer() -> Option<String> {
 }
 
 /// Pinta el fondo oscuro en el PDF ya escrito. Si falla, el PDF sin fondo se conserva.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 async fn paint_background(path: String, rgb: [u8; 3]) {
     let result = tokio::task::spawn_blocking(move || {
         paint_page_backgrounds(std::path::Path::new(&path), rgb)
@@ -255,7 +258,99 @@ pub async fn export_pdf(
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+/// Márgenes de la página (como en Linux: A4 vertical, 8 mm), en pulgadas para WebView2.
+#[cfg(windows)]
+const MM_PER_INCH: f64 = 25.4;
+
+/// Imprime la página del webview a `path` con `PrintToPdf` de WebView2. `Err` si el runtime no
+/// lo admite o la impresión falla (el llamador cae al diálogo del sistema).
+#[cfg(windows)]
+async fn print_to_pdf_webview2(webview: &tauri::WebviewWindow, path: &str) -> Result<(), String> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT, ICoreWebView2_7, ICoreWebView2Environment6,
+    };
+    use webview2_com::PrintToPdfCompletedHandler;
+    use windows::core::{HSTRING, Interface};
+
+    let (tx, rx) = tokio::sync::oneshot::channel::<Result<(), String>>();
+    let target = HSTRING::from(path);
+    webview
+        .with_webview(move |wv| {
+            let start = || -> windows::core::Result<()> {
+                // SAFETY: llamadas COM en el hilo de la interfaz (donde corre este cierre) sobre
+                // objetos vivos que entrega Tauri.
+                unsafe {
+                    let core = wv.controller().CoreWebView2()?;
+                    let core7: ICoreWebView2_7 = core.cast()?;
+                    let env6: ICoreWebView2Environment6 = wv.environment().cast()?;
+                    let ps = env6.CreatePrintSettings()?;
+                    ps.SetOrientation(COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT)?;
+                    ps.SetPageWidth(210.0 / MM_PER_INCH)?;
+                    ps.SetPageHeight(297.0 / MM_PER_INCH)?;
+                    let m = 8.0 / MM_PER_INCH;
+                    ps.SetMarginTop(m)?;
+                    ps.SetMarginBottom(m)?;
+                    ps.SetMarginLeft(m)?;
+                    ps.SetMarginRight(m)?;
+                    ps.SetScaleFactor(1.0)?;
+                    // Sin fondos impresos la hoja oscura saldría blanca.
+                    ps.SetShouldPrintBackgrounds(true)?;
+                    ps.SetShouldPrintHeaderAndFooter(false)?;
+                    let handler = PrintToPdfCompletedHandler::create(Box::new(move |hr, ok| {
+                        let r = match hr {
+                            Ok(()) if ok => Ok(()),
+                            Ok(()) => Err("WebView2 no pudo escribir el PDF".to_string()),
+                            Err(e) => Err(format!("WebView2 no pudo escribir el PDF: {e}")),
+                        };
+                        let _ = tx.send(r);
+                        Ok(())
+                    }));
+                    core7.PrintToPdf(&target, &ps, &handler)
+                }
+            };
+            if let Err(e) = start() {
+                // `tx` se movió al manejador: si este no llega a llamarse, `rx` recibe el cierre
+                // del canal y se informa como interrupción.
+                eprintln!("[pdf] PrintToPdf no disponible: {e}");
+            }
+        })
+        .map_err(|e| format!("No se pudo acceder al visor web: {e}"))?;
+    match rx.await {
+        Ok(r) => r,
+        Err(_) => Err("PrintToPdf no está disponible en este WebView2".to_string()),
+    }
+}
+
+/// Windows: PDF directo con WebView2; si no se puede, el diálogo de impresión del sistema.
+#[cfg(windows)]
+#[tauri::command]
+pub async fn export_pdf(
+    webview: tauri::WebviewWindow,
+    path: String,
+    background: Option<String>,
+) -> Result<ExportPdfResult, String> {
+    if !std::path::Path::new(&path).is_absolute() {
+        return Err(format!("La ruta '{path}' no es absoluta"));
+    }
+    let background = background.as_deref().map(parse_hex_color).transpose()?;
+    match print_to_pdf_webview2(&webview, &path).await {
+        Ok(()) => {
+            if let Some(rgb) = background {
+                paint_background(path, rgb).await;
+            }
+            Ok(ExportPdfResult { direct: true })
+        }
+        Err(e) => {
+            eprintln!("[pdf] sin PDF directo ({e}); se abre el diálogo de impresión");
+            webview
+                .print()
+                .map_err(|e| format!("No se pudo abrir el diálogo de impresión: {e}"))?;
+            Ok(ExportPdfResult { direct: false })
+        }
+    }
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
 #[tauri::command]
 pub async fn export_pdf(
     webview: tauri::WebviewWindow,

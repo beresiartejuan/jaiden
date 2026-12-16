@@ -5,9 +5,10 @@
 // Uso:
 //   node scripts/latest-json.mjs --version 0.9.0 --assets <carpeta> [--repo dueño/repo] [--pub-date <RFC 3339>] > latest.json
 //
-// <carpeta> tiene los AppImage firmados de la release y sus .sig (los genera `tauri build` con
-// createUpdaterArtifacts): Jaiden_<v>_amd64.AppImage(.sig) y Jaiden_<v>_aarch64.AppImage(.sig).
-// Solo el AppImage se actualiza desde la app; los .deb/.rpm solo avisan (ver docs/RELEASING.md).
+// <carpeta> tiene los .sig de la release (los genera `tauri build` con createUpdaterArtifacts):
+// Jaiden_<v>_amd64.AppImage.sig, Jaiden_<v>_aarch64.AppImage.sig y Jaiden_<v>_x64-setup.exe.sig.
+// Solo el AppImage y el instalador NSIS de Windows se actualizan desde la app; los .deb/.rpm solo
+// avisan (ver docs/RELEASING.md). Si falta alguno, el script falla: toda versión los lleva.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,10 +16,12 @@ import { fileURLToPath } from "node:url";
 export const DEFAULT_REPO = "beresiartejuan/jaiden";
 export const NOVEDADES_URL = "https://beresiartejuan.github.io/jaiden/novedades";
 
-/** Plataformas del updater → nombre del AppImage de la release. */
+/** Plataformas del updater → nombre del archivo que instala el updater en la release. */
 export const PLATFORMS = {
   "linux-x86_64": (v) => `Jaiden_${v}_amd64.AppImage`,
   "linux-aarch64": (v) => `Jaiden_${v}_aarch64.AppImage`,
+  // Instalador NSIS (sin firma Authenticode); el updater lo ejecuta en modo silencioso.
+  "windows-x86_64": (v) => `Jaiden_${v}_x64-setup.exe`,
 };
 
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -67,7 +70,7 @@ export function buildLatestJson({ version, pubDate, signatures, repo = DEFAULT_R
   for (const [platform, assetName] of Object.entries(PLATFORMS)) {
     const file = assetName(version);
     const sig = signatures[platform];
-    if (!sig) throw new Error(`Falta la firma de ${file} (${platform}).`);
+    if (!sig) throw new Error(`Falta la firma de ${file} (${platform}): no está ${file}.sig entre los activos de la release.`);
     checkSignature(sig, { file, version });
     platforms[platform] = {
       signature: sig.trim(),

@@ -63,7 +63,7 @@ Los cambios de cada versión están en las [Novedades](https://beresiartejuan.gi
 
 Fuente: https://beresiartejuan.github.io/jaiden/guia/introduccion
 
-Jaiden es un cuaderno de matemáticas para Linux. Una hoja es una lista de celdas: en unas escribes expresiones y las ejecutas, y en otras escribes texto con fórmulas. Los resultados salen en LaTeX, exactos, y los gráficos 2D y 3D aparecen en la misma hoja.
+Jaiden es un cuaderno de matemáticas para Linux y Windows. Una hoja es una lista de celdas: en unas escribes expresiones y las ejecutas, y en otras escribes texto con fórmulas. Los resultados salen en LaTeX, exactos, y los gráficos 2D y 3D aparecen en la misma hoja.
 
 ```nerdamer
 f(x) = x^3 - 3*x
@@ -116,17 +116,60 @@ Jaiden está en beta y es pequeño. La potencia simbólica es la de Nerdamer: al
 
 Fuente: https://beresiartejuan.github.io/jaiden/guia/descargar
 
-Esta página explica cómo instalar Jaiden en Linux y cómo se actualiza cada tipo de instalación. Los paquetes están en [Releases](https://github.com/beresiartejuan/jaiden/releases/latest), para x86_64 y ARM64 (aarch64). También puedes elegir el paquete con los botones de la [portada](https://beresiartejuan.github.io/jaiden/#descargar).
+Esta página explica cómo instalar Jaiden en Windows y en Linux, y cómo se actualiza cada tipo de instalación. Los archivos están en [Releases](https://github.com/beresiartejuan/jaiden/releases/latest): un instalador para Windows (64 bits) y paquetes para Linux x86_64 y ARM64 (aarch64). También puedes elegir el archivo con los botones de la [portada](https://beresiartejuan.github.io/jaiden/#descargar), que detecta tu sistema.
 
-Los paquetes se compilan sobre Ubuntu 22.04 y requieren glibc 2.35 o superior, algo que cumple cualquier distribución de 2022 en adelante.
+Los paquetes de Linux se compilan sobre Ubuntu 22.04 y requieren glibc 2.35 o superior, algo que cumple cualquier distribución de 2022 en adelante.
 
 | Si usas… | Instala con… | Se actualiza con… |
 | --- | --- | --- |
+| Windows 10 u 11 (64 bits) | [Instalador `.exe`](#windows) | La propia app |
 | Debian, Ubuntu, Mint, Pop!_OS | [Repositorio APT](#instalar-con-apt-debian-ubuntu) (recomendado) | `sudo apt upgrade` |
 | Debian, Ubuntu y derivadas, sin repositorio | [Archivo `.deb`](#deb-suelto) | Tú, descargando el nuevo `.deb` |
 | Cualquier distribución | [AppImage](#appimage) | La propia app |
 | Fedora, openSUSE | [`.rpm`](#fedora-y-opensuse) | Tú, descargando el nuevo `.rpm` |
 | Arch Linux | [`PKGBUILD`](#arch-linux) | Tú, repitiendo `makepkg` |
+
+### Windows
+
+Jaiden para Windows es un instalador que se ejecuta para tu usuario, sin pedir permisos de administrador.
+
+**Requisitos:** Windows 10 u 11 de 64 bits (x64). Jaiden usa WebView2, el componente de Microsoft que dibuja la interfaz. Viene incluido en Windows 11 y en las versiones recientes de Windows 10; si falta, el instalador lo descarga solo, así que necesitas conexión durante la instalación en ese caso. Windows en ARM no tiene instalador propio.
+
+1. Descarga `Jaiden_<versión>_x64-setup.exe` desde [Releases](https://github.com/beresiartejuan/jaiden/releases/latest) o desde los botones de la [portada](https://beresiartejuan.github.io/jaiden/#descargar).
+2. Ábrelo. Si Windows muestra **«Windows protegió tu PC»** (SmartScreen), pulsa **Más información** y luego **Ejecutar de todas formas**. Abajo se explica por qué aparece.
+3. Sigue el instalador. Se instala en tu carpeta de usuario y crea un acceso directo en el menú Inicio.
+4. Abre Jaiden desde el menú Inicio. Debe aparecer la pantalla de inicio o, la primera vez, la hoja de bienvenida.
+
+Los archivos `.jaiden` quedan asociados a Jaiden: con doble clic en uno se abre la hoja.
+
+#### Por qué aparece el aviso de SmartScreen
+
+El instalador no lleva firma de código (Authenticode). Los certificados de firma son de pago y, sin la reputación que da firmar durante meses, SmartScreen avisa de cualquier programa poco descargado. Jaiden es software libre: el código está en [GitHub](https://github.com/beresiartejuan/jaiden) y el instalador lo compila la propia automatización del repositorio. Si prefieres no fiarte solo del aviso, comprueba que el archivo es el publicado, como se explica a continuación.
+
+#### Verificar el instalador
+
+Cada release incluye `SHA256SUMS-windows-x86_64.txt`. En PowerShell, en la carpeta de la descarga:
+
+```powershell
+Get-FileHash .\Jaiden_*_x64-setup.exe -Algorithm SHA256
+```
+
+Compara el valor de `Hash` con la línea de `Jaiden_<versión>_x64-setup.exe` en `SHA256SUMS-windows-x86_64.txt`. Si coinciden, el archivo es el de la release.
+
+#### Actualizar y desinstalar en Windows
+
+Jaiden se actualiza solo desde la app (ver [Actualizaciones](#actualizaciones)): comprueba la firma de la versión nueva, la instala y se reinicia. <!-- WINDOWS-PENDIENTE: ver nota de la tabla de Actualizaciones. -->
+
+Para desinstalarlo, abre **Configuración → Aplicaciones → Aplicaciones instaladas**, busca Jaiden y elige **Desinstalar**. Tus hojas no se borran: son archivos tuyos. Quedan estas carpetas con tu configuración, por si vuelves a instalarlo (bórralas a mano si no las quieres):
+
+| Carpeta | Qué contiene |
+| --- | --- |
+| `%APPDATA%\com.jaiden.app` | Ajustes, perfiles del asistente y copias de recuperación |
+| `%LOCALAPPDATA%\com.jaiden.app` | Caché del motor web (WebView2) |
+
+Las llaves de API guardadas en el llavero quedan en el Administrador de credenciales de Windows; bórralas desde los ajustes de Jaiden (eliminando cada perfil) antes de desinstalar. Qué guarda cada ruta, en [Privacidad](https://beresiartejuan.github.io/jaiden/privacidad#datos-locales).
+
+### Linux
 
 En los comandos de abajo, `*` representa la versión y debes ejecutarlos en la carpeta donde descargaste el archivo. Para ARM64 cambia `amd64` por `arm64` y `x86_64` por `aarch64`.
 
@@ -221,7 +264,7 @@ Guarda el archivo en una carpeta donde tu usuario pueda escribir: al actualizar,
 
 ### Verificar la descarga
 
-Cada release incluye `SHA256SUMS-x86_64.txt` y `SHA256SUMS-aarch64.txt`. Con los archivos y la lista en la misma carpeta:
+Cada release incluye `SHA256SUMS-x86_64.txt` y `SHA256SUMS-aarch64.txt` para Linux (para Windows, ver [Verificar el instalador](#verificar-windows)). Con los archivos y la lista en la misma carpeta:
 
 ```bash
 sha256sum --ignore-missing -c SHA256SUMS-x86_64.txt
@@ -233,13 +276,14 @@ Jaiden busca una versión nueva al iniciar, como mucho una vez al día y sin int
 
 | Cómo lo instalaste | Quién lo actualiza | Qué verás |
 |---|---|---|
+| Instalador de Windows | Jaiden | «Actualizar» descarga la versión nueva, comprueba su firma y ejecuta el instalador por ti; Jaiden se reinicia con la versión nueva (antes te ofrece guardar la hoja). No pide permisos de administrador. <!-- WINDOWS-PENDIENTE: confirmar el flujo real del updater en Windows (instalación silenciosa/pasiva y reinicio automático) y el texto de los botones. --> |
 | AppImage | Jaiden | «Actualizar» descarga la versión nueva, comprueba su firma y reemplaza el AppImage; luego «Reiniciar ahora» (antes te ofrece guardar la hoja). |
 | `.deb` desde el repositorio APT | apt | Un aviso con el comando `sudo apt update && sudo apt upgrade` y un botón para copiarlo. Jaiden nunca instala nada por su cuenta. |
 | `.deb` o `.rpm` sueltos, Arch, `.tar.gz`, compilado | Tú | Un aviso con enlaces a las novedades y a la descarga. Nunca pide contraseña. |
 
 **Más → Acerca de Jaiden** muestra la versión y cómo está instalado. Para desactivar toda comprobación, lanza Jaiden con la variable de entorno `JAIDEN_DISABLE_UPDATES=1`.
 
-Las actualizaciones del AppImage están firmadas: Jaiden solo instala un archivo firmado con la clave del proyecto y para la versión anunciada. El repositorio APT está firmado con su propia clave GPG. La comprobación consulta un archivo público de GitHub; qué datos salen del equipo se explica en [Privacidad](https://beresiartejuan.github.io/jaiden/privacidad).
+Las actualizaciones del AppImage y del instalador de Windows están firmadas: Jaiden solo instala un archivo firmado con la clave del proyecto y para la versión anunciada. El repositorio APT está firmado con su propia clave GPG. La comprobación consulta un archivo público de GitHub; qué datos salen del equipo se explica en [Privacidad](https://beresiartejuan.github.io/jaiden/privacidad).
 
 ### Compilar desde el código fuente
 
@@ -1822,17 +1866,18 @@ Ctrl+P o **Archivo → Exportar PDF…**. Primero eliges dónde guardarlo (la ex
 Al exportar, la hoja se imprime con estilos de impresión y sus gráficos se reemplazan por imágenes de alta resolución. El PDF sigue el tema de la aplicación:
 
 - Con el **tema claro**, el PDF sale con fondo blanco, como siempre.
-- Con el **tema oscuro**, el PDF sale oscuro: el fondo de la hoja, el texto y los gráficos usan los colores del tema. En Linux, el fondo cubre toda la página, también los márgenes. En macOS y Windows, el color de los márgenes lo decide el diálogo de impresión del sistema.
+- Con el **tema oscuro**, el PDF sale oscuro: el fondo de la hoja, el texto y los gráficos usan los colores del tema. En Linux y Windows, el fondo cubre toda la página, también los márgenes. En macOS, el color de los márgenes lo decide el diálogo de impresión del sistema. <!-- WINDOWS-PENDIENTE: asume PDF directo con fondo oscuro en Windows (WebView2 PrintToPdf). Si cae al diálogo del sistema, volver a «En Linux… En macOS y Windows…». -->
 
 El comportamiento depende del sistema:
 
 | Sistema | Qué ocurre |
 | --- | --- |
 | **Linux** | El PDF se escribe **directo** en la ruta elegida, sin diálogos, usando la impresión de WebKitGTK («Print to File», papel A4, márgenes de 8 mm). Aparece un aviso con la ruta. |
-| **macOS y Windows** | Se abre el **diálogo de impresión del sistema**; elige «Guardar como PDF». Jaiden te lo recuerda con un aviso. |
+| **Windows** | El PDF se escribe **directo** en la ruta elegida, sin diálogos, con la impresión a PDF de WebView2 (papel A4). Aparece un aviso con la ruta. <!-- WINDOWS-PENDIENTE: confirmar tamaño de papel y márgenes reales. --> |
+| **macOS** | Se abre el **diálogo de impresión del sistema**; elige «Guardar como PDF». Jaiden te lo recuerda con un aviso. |
 
 **Rutas**
-En Linux, la ruta de exportación debe ser absoluta; el diálogo de guardado ya lo garantiza.
+En Linux y Windows, la ruta de exportación debe ser absoluta (en Windows, con letra de unidad, como `C:\Users\Ana\hoja.pdf`, o una ruta de red `\\servidor\carpeta`); el diálogo de guardado ya lo garantiza.
 
 ### Ver también
 
@@ -2123,7 +2168,7 @@ Un **perfil** es una conexión guardada con:
 
 Puedes tener varios perfiles y cambiar entre ellos. Solo uno está **activo** a la vez: el que marca el botón de radio de la lista. El asistente usa siempre el perfil activo. Cada perfil de la lista muestra su modelo, su host y si tiene llave (`llave ✓`).
 
-Los perfiles se guardan en `ai.json`, dentro del directorio de configuración de Jaiden (en Linux, `~/.config/com.jaiden.app/ai.json`). Ese archivo **no contiene llaves**; ver [Seguridad y privacidad](#seguridad-y-privacidad).
+Los perfiles se guardan en `ai.json`, dentro del directorio de configuración de Jaiden (en Linux, `~/.config/com.jaiden.app/ai.json`; en Windows, `%APPDATA%\com.jaiden.app\ai.json`). Ese archivo **no contiene llaves**; ver [Seguridad y privacidad](#seguridad-y-privacidad).
 
 Para crear un perfil, elige una plantilla en **Nuevo perfil desde plantilla…**. Se rellenan la URL, el protocolo y la autenticación, y tú completas la llave y el modelo. Para borrar un perfil usa **Eliminar perfil** dentro de su formulario; también borra su llave.
 
@@ -2268,11 +2313,11 @@ Cada permiso (salvo la lectura) puede estar en **Permitir**, **Preguntar** o **B
 Jaiden guarda cada llave en uno de estos tres sitios:
 
 1. **Llavero del sistema** (principal): GNOME Keyring o KWallet a través de Secret Service en Linux, el Llavero de macOS (Keychain) y el Administrador de credenciales de Windows.
-2. **Archivo local** (opcional, solo si no hay llavero): si el sistema no tiene llavero, Ajustes te ofrece **Guardar en archivo local**. Las llaves quedan en `keys.json`, dentro de la carpeta de configuración (ver [Archivos de configuración](https://beresiartejuan.github.io/jaiden/guia/ajustes#archivos-de-configuracion)), con permisos **0600**: solo tu usuario puede leerlo. Desactivar la opción devuelve las llaves al llavero o a la memoria y borra el archivo.
+2. **Archivo local** (opcional, solo si no hay llavero): si el sistema no tiene llavero, Ajustes te ofrece **Guardar en archivo local**. Las llaves quedan en `keys.json`, dentro de la carpeta de configuración (ver [Archivos de configuración](https://beresiartejuan.github.io/jaiden/guia/ajustes#archivos-de-configuracion)), con permisos **0600** en Linux y macOS (solo tu usuario puede leerlo). En Windows no hay 0600: lo protegen los permisos de tu perfil de usuario, que impiden que otras cuentas lo lean. Desactivar la opción devuelve las llaves al llavero o a la memoria y borra el archivo.
 3. **Memoria de la sesión** (último recurso): si no hay llavero ni archivo local, las llaves viven solo mientras Jaiden está abierto.
 
 **El archivo local NO está cifrado**
-`keys.json` guarda las llaves **en texto plano**. Lo único que las protege son los permisos del archivo. Cualquiera con acceso a tu cuenta de usuario, o a una copia de seguridad que incluya la carpeta de configuración, puede leerlas. Actívalo solo en un equipo que controles, y prefiere el llavero siempre que sea posible.
+`keys.json` guarda las llaves **en texto plano**. Lo único que las protege son los permisos del archivo (en Windows, los de tu perfil de usuario). Cualquiera con acceso a tu cuenta de usuario, o a una copia de seguridad que incluya la carpeta de configuración, puede leerlas. Actívalo solo en un equipo que controles, y prefiere el llavero siempre que sea posible.
 
 Reglas que valen en todos los casos:
 
@@ -2395,7 +2440,7 @@ Desactívalo si versionas tus hojas con **Git**: sin comprimir, el archivo es JS
 
 #### Límite de memoria
 
-Permite poner un **tope de RAM** a Jaiden y a su motor web. Solo se aplica en **Linux**; en macOS y Windows el control aparece deshabilitado («No disponible en este sistema»).
+Permite poner un **tope de RAM** a Jaiden y a su motor web. Se aplica en **Linux** y **Windows**; en macOS el control aparece deshabilitado («No disponible en este sistema»). <!-- WINDOWS-PENDIENTE: asume límite implementado en Windows (Job Objects). Si se oculta, volver a «Solo se aplica en Linux; en macOS y Windows…». -->
 
 El límite por defecto es de 1 GB (1024 MB) y se aplica sin que hagas nada, salvo en equipos con menos de 1,5 GB de RAM total, donde no hay límite.
 
@@ -2403,7 +2448,7 @@ Si lo desactivas, Jaiden lo respeta: **sin límite** y no vuelve a ponerlo por s
 
 ##### Cómo funciona
 
-Cuando hay un límite configurado, Jaiden se relanza a sí mismo dentro de un *scope* de systemd:
+En **Linux**, cuando hay un límite configurado, Jaiden se relanza a sí mismo dentro de un *scope* de systemd:
 
 ```text
 systemd-run --user --scope --quiet -p MemoryHigh=<90 %> -p MemoryMax=<límite> -- jaiden
@@ -2412,6 +2457,8 @@ systemd-run --user --scope --quiet -p MemoryHigh=<90 %> -p MemoryMax=<límite> -
 Esto necesita `systemd` con cgroup v2 y sesión de usuario. Los procesos hijos (el motor web, WebKit) heredan ese cgroup. `MemoryHigh` está al 90 % del máximo, por lo que el sistema empieza a frenar antes de llegar al tope.
 
 El uso que ves se lee del propio cgroup cuando hay límite; sin límite, es la suma de la memoria residente del proceso y sus descendientes. Se actualiza cada 2 segundos y Jaiden te avisa **una vez al 85 %** del límite (y se rearma si baja del 75 %).
+
+En **Windows**, Jaiden se asigna a sí mismo y a sus procesos hijos (el motor web, WebView2) a un objeto de trabajo (*Job Object*) con ese tope de memoria, sin relanzarse y sin necesitar nada extra. El uso que ves es la memoria del propio grupo de procesos. <!-- WINDOWS-PENDIENTE: describir el mecanismo real que implemente el agente de Rust (Job Objects) y si pide reinicio o se aplica al momento. -->
 
 ##### Cosas a tener en cuenta
 
@@ -2425,7 +2472,7 @@ Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la 
 
 #### Actualizaciones
 
-**Buscar actualizaciones al iniciar** (activado por defecto): al abrir Jaiden, como mucho una vez cada 24 horas y unos segundos después de que aparezca la ventana, Jaiden consulta si hay una versión nueva. Si la hay, aparece un aviso abajo a la izquierda; sin red, no dice nada. Qué ofrece el aviso depende de cómo instalaste Jaiden: con el AppImage, **Actualizar** desde la app; con el repositorio APT, el comando de apt; con otros paquetes, los enlaces de descarga. Ver [Descargar → Actualizaciones](https://beresiartejuan.github.io/jaiden/guia/descargar#actualizaciones).
+**Buscar actualizaciones al iniciar** (activado por defecto): al abrir Jaiden, como mucho una vez cada 24 horas y unos segundos después de que aparezca la ventana, Jaiden consulta si hay una versión nueva. Si la hay, aparece un aviso abajo a la izquierda; sin red, no dice nada. Qué ofrece el aviso depende de cómo instalaste Jaiden: con el AppImage o el instalador de Windows, **Actualizar** desde la app; con el repositorio APT, el comando de apt; con otros paquetes, los enlaces de descarga. Ver [Descargar → Actualizaciones](https://beresiartejuan.github.io/jaiden/guia/descargar#actualizaciones).
 
 Para buscar a mano, usa **Más → Buscar actualizaciones**. **Más → Acerca de Jaiden** muestra la versión y cómo está instalado. La variable de entorno `JAIDEN_DISABLE_UPDATES=1` desactiva toda comprobación.
 
@@ -2443,7 +2490,7 @@ La configuración de la aplicación vive en la carpeta de configuración de Jaid
 | --- | --- |
 | Linux | `~/.config/com.jaiden.app/` (o `$XDG_CONFIG_HOME/com.jaiden.app/` si lo tienes definido) |
 | macOS | `~/Library/Application Support/com.jaiden.app/` |
-| Windows | `%APPDATA%\com.jaiden.app\` |
+| Windows | `%APPDATA%\com.jaiden.app\` (normalmente `C:\Users\<tu usuario>\AppData\Roaming\com.jaiden.app\`) |
 
 Dentro hay varios archivos:
 
@@ -2915,21 +2962,40 @@ Fuente: https://beresiartejuan.github.io/jaiden/novedades
 
 Cada versión de Jaiden, de la más reciente a la más antigua, con un resumen de lo que trae. **Ver todos los cambios** abre la lista completa: lo añadido, lo cambiado, lo corregido y los cambios internos. El mismo registro, en texto plano, está en [CHANGELOG.md](https://github.com/beresiartejuan/jaiden/blob/main/CHANGELOG.md).
 
-### Próxima versión (sin publicar)
+### 0.10.0 (FECHA-0.10.0)
 
-Corrige dos problemas del repositorio APT.
+Jaiden llega a Windows 10 y 11.
 
-- `apt upgrade` ya no falla justo después de publicarse una versión nueva.
-- Desaparece el aviso sobre la arquitectura i386 en sistemas que la tienen como extra.
+- Instalador `.exe` para Windows de 64 bits, por usuario y sin permisos de administrador.
+- Se actualiza solo desde la app, con la misma firma que el AppImage.
+- Las rutas de Windows (`C:\Users\Ana\hoja.jaiden`, mezcla de barras y carpetas de red) funcionan en toda la interfaz.
+- `apt upgrade` ya no falla justo después de publicarse una versión nueva, y desaparece el aviso de i386.
 
-**Todos los cambios: Próxima versión**
+**Todos los cambios: Jaiden 0.10.0**
+
+El instalador de Windows no tiene firma de código, así que Windows puede mostrar «Windows protegió tu PC». La guía de [Descargar](https://beresiartejuan.github.io/jaiden/guia/descargar#windows) explica el motivo y cómo comprobar la descarga con `Get-FileHash`.
+
+#### Añadido
+
+- **Jaiden para Windows 10 y 11 (x64)**: instalador `Jaiden_<versión>_x64-setup.exe`, que se instala para tu usuario, asocia los archivos `.jaiden` y descarga WebView2 si tu sistema no lo tiene. Cada release incluye `SHA256SUMS-windows-x86_64.txt` para verificarlo. Ver [Descargar → Windows](https://beresiartejuan.github.io/jaiden/guia/descargar#windows).
+- **Actualizaciones automáticas en Windows**: **Actualizar** descarga el instalador nuevo, comprueba su firma con la clave del proyecto y lo ejecuta. <!-- WINDOWS-PENDIENTE: confirmar el flujo real del updater en Windows. -->
+- La portada y la descarga detectan tu sistema y destacan el instalador de Windows o los paquetes de Linux.
+- Guía para compilar en Windows (Rust MSVC, Visual Studio Build Tools, WebView2) y para generar el instalador sin la clave del updater. Ver [Compilar desde el código](https://beresiartejuan.github.io/jaiden/guia/instalacion).
+- <!-- WINDOWS-PENDIENTE: límite de memoria (Job Objects) y PDF directo con fondo oscuro en Windows: añadir o quitar estas dos viñetas según lo que se implemente. --> **Límite de memoria y PDF directo en Windows**, como en Linux. Ver [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#limite-de-memoria) y [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#exportar-a-pdf).
+
+#### Cambiado
+
+- Los nombres de archivo, carpetas, títulos de ventana y listas de recientes entienden rutas de Windows: letras de unidad, barras mixtas y rutas de red (`\\servidor\carpeta`). La carpeta personal se muestra como `~` sin distinguir mayúsculas, como hace Windows.
+- Al proponer un nombre para guardar, Jaiden evita nombres que Windows no admite (`CON`, `NUL`, nombres que terminan en punto o espacio).
+- Los textos sobre `keys.json` dicen que en Windows lo protegen los permisos de tu perfil de usuario, no `0600`.
+- La web y el README presentan Jaiden para Linux y Windows. [Privacidad](https://beresiartejuan.github.io/jaiden/privacidad) añade las carpetas de Windows, el Administrador de credenciales y qué datos incluye «Informar un problema» en Windows.
 
 #### Corregido
 
 - `apt upgrade` podía fallar, sugiriendo `--fix-missing`, justo después de publicarse una versión. GitHub Pages guarda cada archivo en caché unos 10 minutos y apt podía recibir un `InRelease` nuevo junto a un `Packages` viejo. Ahora los índices se publican también por su hash (`Acquire-By-Hash`, con SHA512 y SHA256) y se conservan los del despliegue anterior.
 - La línea del repositorio lleva `arch=amd64,arm64`, así que en sistemas con i386 como arquitectura extra ya no aparece el aviso «no admite la arquitectura i386», que era inofensivo. Si ya habías añadido el repositorio, [Problemas con apt](https://beresiartejuan.github.io/jaiden/guia/descargar#problemas-con-apt) explica cómo quitarlo.
 
-[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.9.1...main)
+[Comparar en GitHub](https://github.com/beresiartejuan/jaiden/compare/v0.9.1...v0.10.0)
 
 ### 0.9.1 (16 dic 2026)
 

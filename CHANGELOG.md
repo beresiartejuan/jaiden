@@ -4,8 +4,24 @@ Todos los cambios relevantes para quien usa Jaiden. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+### Añadido
+
+- Web y README: Jaiden para Linux y Windows. La descarga detecta el sistema y destaca el instalador `Jaiden_<versión>_x64-setup.exe`; la guía de descarga explica la instalación en Windows, el aviso de SmartScreen, la verificación con `Get-FileHash` y la desinstalación. Privacidad, ajustes y compilación documentan las rutas y diferencias de Windows.
+
+- Windows: la app instalada con el instalador se actualiza sola (descarga y verifica la firma; el instalador se lanza al pulsar «Reiniciar ahora», después de ofrecer guardar). Un `.exe` suelto o compilado solo avisa.
+- Windows: «Exportar PDF» escribe el archivo directamente con WebView2 (A4, márgenes de 8 mm, fondo oscuro completo en las hojas oscuras); si el WebView2 instalado no lo permite, se abre el diálogo de impresión como antes.
+- Windows: «Informar un problema» rellena la versión de Windows (Windows 11 se reconoce aunque el sistema diga «Windows 10»), la arquitectura y si es el instalador o un exe portable. Los ajustes muestran el uso de memoria de Jaiden y su motor web.
+
+### Cambiado
+
+- Windows: el límite de memoria no se ofrece (solo Linux con systemd); el ajuste se oculta y solo se muestra el uso.
+- Las rutas de Windows (unidades, barras mixtas, carpetas de red `\\servidor\carpeta`) se entienden en nombres, carpetas, títulos y recientes; la carpeta personal se abrevia a `~` sin distinguir mayúsculas en Windows. Los nombres propuestos al guardar evitan nombres reservados de Windows.
+- Los textos sobre `keys.json` dicen que en Windows lo protegen los permisos del perfil de usuario, no `0600`.
+
 ### Corregido
 
+- Windows: abrir una hoja con doble clic o desde «Abrir con» la recuerda con su ruta normal (sin el prefijo `\\?\`), y se aceptan rutas entre comillas y URI `file:///C:/...`.
+- Windows: con dos ventanas de Jaiden abiertas, una ya no ofrece «recuperar» la hoja de la otra como si se hubiera cerrado inesperadamente.
 - Repositorio APT: `apt upgrade` podía fallar (con la sugerencia `--fix-missing`) justo después de publicar una versión, porque la caché de GitHub Pages mezclaba un `InRelease` nuevo con un `Packages` viejo. Ahora el repositorio usa `Acquire-By-Hash` y conserva los índices del despliegue anterior.
 - La línea del repositorio APT lleva `arch=amd64,arm64`, para que quien tiene i386 como arquitectura extra no vea el aviso «no admite la arquitectura i386» (inofensivo); la guía de descarga explica cómo quitarlo si ya añadiste el repositorio.
 

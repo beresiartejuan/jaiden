@@ -1,4 +1,4 @@
-name: Release (Linux)
+name: Release
 
 on:
   push:
@@ -169,6 +169,19 @@ jobs:
           cd "$RUNNER_TEMP/release-assets"
           gh release upload "$TAG" ./* --clobber
 
+  # Instalador de Windows (NSIS, sin firma Authenticode) y su firma del updater.
+  build-windows:
+    name: Instalador Windows (x86_64)
+    needs: create-release
+    uses: ./.github/workflows/windows-build.yml
+    with:
+      ref: ${{ inputs.tag || github.ref }}
+      tag: ${{ inputs.tag || github.ref_name }}
+      publish: true
+    secrets: inherit
+    permissions:
+      contents: write
+
   # Después de subir los paquetes: la web y el repositorio APT (/apt) con los .deb nuevos.
   apt-repo:
     name: Repositorio APT y web
@@ -186,7 +199,7 @@ jobs:
   # todos los paquetes y el repositorio APT, para que ningún aviso apunte a algo que aún no existe.
   latest-json:
     name: Publicar latest.json
-    needs: [build-linux, apt-repo]
+    needs: [build-linux, build-windows, apt-repo]
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -208,7 +221,7 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/sigs"
           mkdir -p "$dir"
-          gh release download "$TAG" --pattern '*.AppImage.sig' --dir "$dir"
+          gh release download "$TAG" --pattern '*.AppImage.sig' --pattern '*-setup.exe.sig' --dir "$dir"
           node scripts/latest-json.mjs \
             --version "${TAG#v}" \
             --assets "$dir" \

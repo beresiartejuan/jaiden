@@ -7,7 +7,7 @@ import HeroScene from './HeroScene.vue'
     <ClientOnly><HeroScene /></ClientOnly>
     <div class="veil" aria-hidden="true" />
     <div class="inner">
-      <p class="kicker">Cuaderno de matemáticas libre para Linux</p>
+      <p class="kicker">Cuaderno de matemáticas libre para Linux y Windows</p>
       <h1>
         Derivadas, integrales y gráficas<br />{{ " " }}
         <span class="grad">en la misma hoja</span>
@@ -20,13 +20,13 @@ import HeroScene from './HeroScene.vue'
       <div class="cta">
         <a class="btn primary" href="#descargar">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16" /></svg>
-          Descargar para Linux
+          Descargar para Linux o Windows
         </a>
         <a class="btn ghost" href="/jaiden/guia/primeros-pasos">Ver los primeros pasos
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6" /></svg>
         </a>
       </div>
-      <p class="meta">x86_64 y ARM64 · apt, .deb, .rpm, Arch y AppImage · <a href="https://github.com/beresiartejuan/jaiden/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a></p>
+      <p class="meta">Windows 10 y 11 (x64) · Linux x86_64 y ARM64: apt, .deb, .rpm, Arch y AppImage · <a href="https://github.com/beresiartejuan/jaiden/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a></p>
       <p class="formula" aria-hidden="true">z = sin(x)·cos(y)</p>
     </div>
     <a class="scroll" href="#asi-se-ve" aria-label="Seguir bajando"><span /></a>

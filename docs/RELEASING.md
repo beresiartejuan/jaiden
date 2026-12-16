@@ -21,8 +21,9 @@ Se dispara con un tag `v*` (o a mano, con `workflow_dispatch` y un tag existente
 | 1 | `checks` | Reutiliza `checks.yml`: `pnpm check`, `pnpm test`, `pnpm build`, `cargo fmt --check`, `cargo clippy`, `cargo test`. |
 | 2 | `create-release` | Crea la release de GitHub (publicada, no borrador) si no existe. |
 | 3 | `build-linux` (x86_64 y aarch64) | Comprueba que existen los secretos de firma, que `tauri.conf.json` tiene la clave pública real y que el tag coincide con la versión; compila `.deb`, `.rpm`, AppImage y `.tar.gz` + `PKGBUILD`, firma el AppImage para el updater (`.AppImage.sig`) y sube todo con `SHA256SUMS-<arch>.txt`. |
+| 3 | `build-windows` (x86_64) | En paralelo a `build-linux`: llama a `windows-build.yml` con `publish: true` (ver «Windows»). Sube `Jaiden_<v>_x64-setup.exe`, su `.sig` y `SHA256SUMS-windows-x86_64.txt`. |
 | 4 | `apt-repo` | Llama a `pages.yml` (flujo reutilizable): compila la web y arma el repositorio APT con los `.deb` recién subidos, y despliega GitHub Pages. Falla si falta la clave GPG. |
-| 5 | `latest-json` | Descarga los `.AppImage.sig`, genera `latest.json` con `scripts/latest-json.mjs` y lo sube a la release. |
+| 5 | `latest-json` | Espera también a `build-windows`. Descarga los `.AppImage.sig` y el `-setup.exe.sig`, genera `latest.json` con `scripts/latest-json.mjs` y lo sube a la release. |
 
 **Por qué este orden.** `latest.json` es lo que ven las apps instaladas
 (`https://github.com/beresiartejuan/jaiden/releases/latest/download/latest.json`), así que va
@@ -35,6 +36,40 @@ se pueden repetir (`--clobber`).
 
 El repositorio APT conserva los `.deb` de las **3 últimas** releases publicadas (`APT_KEEP_RELEASES`
 en `scripts/build-apt-repo.sh`), así que `apt install jaiden=<versión>` permite volver atrás un poco.
+
+## Windows
+
+`windows-build.yml` (runner `windows-latest`, x86_64) compila con `pnpm tauri build --bundles nsis`
+un instalador **NSIS** por usuario (`installMode: currentUser`, sin permisos de administrador),
+en español e inglés (según el idioma del sistema), que registra la asociación `.jaiden` y descarga
+el bootstrapper de WebView2 si hace falta. `Jaiden_<v>_x64-setup.exe` y su `.exe.sig` (clave del
+updater, los mismos secretos `TAURI_SIGNING_PRIVATE_KEY(_PASSWORD)`) salen de `createUpdaterArtifacts`.
+`tauri.conf.json` lista `nsis` junto a los destinos de Linux: cada sistema solo construye los
+suyos (el bundler ignora los demás con un aviso) y los jobs de Linux pasan `--bundles` explícito.
+
+**Sin firma Authenticode.** El `.exe` no lleva certificado de código: Windows SmartScreen mostrará
+«Windows protegió su PC» y el usuario debe elegir «Más información → Ejecutar de todas formas».
+Se reduce con reputación (descargas) o comprando un certificado; no hay nada que configurar hoy.
+Las sumas están en `SHA256SUMS-windows-x86_64.txt`.
+
+**Updater en Windows.** `latest.json` incluye la plataforma `windows-x86_64` con el `-setup.exe`
+y la firma minisign de su `.sig` (`scripts/latest-json.mjs`; si falta, falla y no se publica nada).
+Tauri descarga el instalador, verifica la firma y lo ejecuta en modo pasivo; al ser por usuario no
+pide elevación. Esa firma (minisign) es independiente de Authenticode: la app solo instala lo firmado
+con la clave del updater, aunque SmartScreen no lo conozca.
+
+**Modo de prueba.** Actions → «Instalador de Windows» → Run workflow, eligiendo la rama:
+construye el instalador y lo deja como artifact `jaiden-windows-x86_64` (14 días). No crea la
+release, no sube nada a ninguna release ni toca `latest.json`. Sin el secreto de firma construye
+igual, sin `.sig`. Úsalo antes de crear el tag de una versión que cambie el empaquetado.
+
+`checks.yml` también ejecuta `cargo clippy -D warnings` y `cargo test` en `windows-latest`
+(`rust-windows`); es parte de `checks`, así que un fallo ahí bloquea la release igual que en Linux.
+
+**E2E en Windows: pendiente.** `e2e.yml` solo corre en Linux. Para Windows haría falta `tauri-driver`
+con `msedgedriver` de la versión de la WebView2 del runner, y adaptar `e2e/wdio.conf.js` y
+`scripts/e2e.sh` (binario `jaiden.exe`, aislamiento por `APPDATA`/`LOCALAPPDATA` en vez de `XDG_*`/`HOME`,
+sin `xvfb` ni D-Bus, y las rutas `JAIDEN_E2E_*_DIR` de los specs). No es requisito de release.
 
 ## `pages.yml`: la web y el repositorio APT
 
@@ -109,7 +144,7 @@ repositorio: solo a los secretos de GitHub y a tu copia de seguridad.
 
 ### 1. Clave del updater (minisign, Tauri)
 
-Firma los AppImage. La app instalada lleva la parte pública (`plugins.updater.pubkey` en
+Firma los AppImage y el instalador de Windows. La app instalada lleva la parte pública (`plugins.updater.pubkey` en
 `tauri.conf.json`) y solo instala un archivo firmado con la privada **y para la versión anunciada**
 (`requireSignedVersion`: la firma incluye la versión, así un `latest.json` manipulado no puede
 ofrecer una versión vieja con un número nuevo).
@@ -175,7 +210,7 @@ Para rotarla (por ejemplo, si se filtró):
 
 | Secreto | Para qué | Obligatorio |
 |---|---|---|
-| `TAURI_SIGNING_PRIVATE_KEY` | Firmar el AppImage (contenido de `~/.tauri/jaiden.key`) | Sí, para cada release |
+| `TAURI_SIGNING_PRIVATE_KEY` | Firmar el AppImage y el instalador de Windows (contenido de `~/.tauri/jaiden.key`) | Sí, para cada release |
 | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Contraseña de esa clave | Si la clave tiene contraseña |
 | `APT_GPG_PRIVATE_KEY` | Firmar el repositorio APT (clave armada) | Sí, para cada release y cada despliegue de la web |
 | `APT_GPG_PASSPHRASE` | Frase de paso de la clave GPG | Si la clave tiene frase de paso |
@@ -198,7 +233,8 @@ y relanza los jobs fallidos.
 
 ## Qué se comprueba solo en la primera release real
 
-- Que los secretos existen y la firma funciona en los runners (x86_64 y aarch64).
+- Que los secretos existen y la firma funciona en los runners (x86_64, aarch64 y Windows).
+- Que el instalador de Windows se instala, se abre `.jaiden` con doble clic y el updater lo actualiza (probar con dos versiones consecutivas).
 - Que el job `apt-repo` puede desplegar desde el tag (regla de arriba) y que
   `https://beresiartejuan.github.io/jaiden/apt/dists/stable/InRelease` responde.
 - Que `latest.json` queda en `releases/latest/download/latest.json`.

@@ -259,6 +259,7 @@
     </span>
     <input class="sw" type="checkbox" checked={appConfig.compressSheets} onchange={(e) => saveApp({ compressSheets: e.currentTarget.checked })} />
   </label>
+  {#if !memCfg || memCfg.supported}
   <label class="row">
     <span class="lbl">
       <b>Limitar memoria</b>
@@ -272,7 +273,8 @@
       onchange={(e) => toggleMem(e.currentTarget.checked)}
     />
   </label>
-  {#if memCfg?.limitMb != null}
+  {/if}
+  {#if memCfg?.supported && memCfg.limitMb != null}
     <div class="row">
       <span class="lbl">
         <b>Límite (MB)</b>
@@ -308,7 +310,7 @@
   {#if memCfg}
     <div class="status">
       {#if !memCfg.supported}
-        <small>No disponible en este sistema (requiere Linux con systemd).</small>
+        <small>Uso de memoria de Jaiden y su motor web. El límite solo se puede fijar en Linux (con systemd).</small>
       {:else if memCfg.reason}
         <small class="err">No se pudo aplicar el límite: {memCfg.reason}</small>
       {:else if memPending}

@@ -11,8 +11,10 @@ const APT_CMD = [
   'sudo apt update && sudo apt install jaiden',
 ].join('\n')
 type Arch = 'x86_64' | 'arm64'
+type Os = 'linux' | 'windows'
 interface Asset { name: string; browser_download_url: string; size: number }
 
+const os = ref<Os>('linux')
 const arch = ref<Arch>('x86_64')
 const tab = ref('apt')
 const state = ref<'loading' | 'ok' | 'error'>('loading')
@@ -35,14 +37,22 @@ const files = computed(() => {
     tar: find(x ? /_x86_64\.tar\.gz$/ : /_aarch64\.tar\.gz$/),
     pkgbuild: find(x ? /^PKGBUILD-x86_64$/ : /^PKGBUILD-aarch64$/),
     sums: find(x ? /^SHA256SUMS-x86_64\.txt$/ : /^SHA256SUMS-aarch64\.txt$/),
+    exe: find(/_x64-setup\.exe$/),
+    winSums: find(/^SHA256SUMS-windows-x86_64\.txt$/),
   }
 })
+const winTabs = computed(() => [
+  { id: 'windows', label: 'Windows 10 / 11', prompt: 'PS>',
+    note: 'Instalador para Windows 10 y 11 de 64 bits. Se instala para tu usuario, sin pedir permisos de administrador, y Jaiden se actualiza desde la propia app. Al abrirlo, Windows puede mostrar «Windows protegió tu PC»: el instalador no tiene firma de código. Pulsa «Más información» y «Ejecutar de todas formas», o comprueba antes la descarga con el comando de abajo.',
+    dl: [files.value.exe], cmd: 'Get-FileHash .\\Jaiden_*_x64-setup.exe -Algorithm SHA256' },
+])
 const tabs = computed(() => {
+  if (os.value === 'windows') return winTabs.value
   const x = is64.value
   const f = files.value
   const deb = x ? 'amd64' : 'arm64', rpm = x ? 'x86_64' : 'aarch64', ai = x ? 'amd64' : 'aarch64'
   return [
-    { id: 'apt', label: 'apt (Debian / Ubuntu)', note: 'Recomendado en Debian, Ubuntu, Linux Mint y Pop!_OS: añade el repositorio de Jaiden y las versiones nuevas llegan con sudo apt upgrade. apt elige x86_64 o ARM64 solo.', dl: [],
+    { id: 'apt', prompt: '$', label: 'apt (Debian / Ubuntu)', note: 'Recomendado en Debian, Ubuntu, Linux Mint y Pop!_OS: añade el repositorio de Jaiden y las versiones nuevas llegan con sudo apt upgrade. apt elige x86_64 o ARM64 solo.', dl: [],
       cmd: APT_CMD },
     { id: 'deb', label: '.deb suelto', note: 'Sin añadir el repositorio. Jaiden te avisará cuando haya una versión nueva.', dl: [f.deb], cmd: `sudo apt install ./Jaiden_*_${deb}.deb` },
     { id: 'fedora', label: 'Fedora', note: 'También RHEL, Rocky y AlmaLinux recientes.', dl: [f.rpm], cmd: `sudo dnf install ./Jaiden-*.${rpm}.rpm` },
@@ -53,6 +63,11 @@ const tabs = computed(() => {
   ]
 })
 const cur = computed(() => tabs.value.find((t) => t.id === tab.value) || tabs.value[0])
+const sumsFile = computed(() => (os.value === 'windows' ? files.value.winSums : files.value.sums))
+function setOs(o: Os) {
+  os.value = o
+  tab.value = o === 'windows' ? 'windows' : 'apt'
+}
 
 const fmtSize = (n: number) => (n / 1048576).toFixed(1) + ' MB'
 async function copy(text: string, id: string) {
@@ -82,6 +97,7 @@ onMounted(async () => {
   if (root.value) off = observeReveal(root.value)
   const nav = navigator as Navigator & { userAgentData?: { architecture?: string } }
   const ua = (navigator.userAgent || '').toLowerCase()
+  if (/windows/.test(ua)) setOs('windows')
   if (nav.userAgentData?.architecture === 'arm' || /aarch64|arm64|armv8/.test(ua)) arch.value = 'arm64'
   try {
     const ctl = new AbortController()
@@ -104,8 +120,9 @@ onBeforeUnmount(() => { off(); clearTimeout(timer) })
 <template>
   <section id="descargar" class="sec" ref="root">
     <header class="head rv">
-      <h2>Instala Jaiden en Linux</h2>
-      <p class="sub">Elige tu distribución y copia el comando. Con el repositorio APT, las versiones nuevas llegan con <code>sudo apt upgrade</code>; el AppImage se actualiza desde la propia app.</p>
+      <h2>Instala Jaiden en Windows o Linux</h2>
+      <p class="sub" v-if="os === 'windows'">Descarga el instalador y ejecútalo. Jaiden se actualiza desde la propia app.</p>
+      <p class="sub" v-else>Elige tu distribución y copia el comando. Con el repositorio APT, las versiones nuevas llegan con <code>sudo apt upgrade</code>; el AppImage se actualiza desde la propia app.</p>
     </header>
 
     <div class="panel rv">
@@ -115,13 +132,17 @@ onBeforeUnmount(() => { off(); clearTimeout(timer) })
           <template v-else-if="state === 'loading'"><span class="tag skel">v0.0.0</span><span class="when skel">cargando…</span></template>
           <template v-else><span class="when">No se pudo consultar la última versión.</span></template>
         </div>
-        <div class="arch" role="group" aria-label="Arquitectura">
+        <div class="arch" role="group" aria-label="Sistema operativo">
+          <button type="button" :class="{ on: os === 'linux' }" :aria-pressed="os === 'linux'" @click="setOs('linux')">Linux</button>
+          <button type="button" :class="{ on: os === 'windows' }" :aria-pressed="os === 'windows'" @click="setOs('windows')">Windows</button>
+        </div>
+        <div v-if="os === 'linux'" class="arch" role="group" aria-label="Arquitectura">
           <button type="button" :class="{ on: arch === 'x86_64' }" :aria-pressed="arch === 'x86_64'" @click="arch = 'x86_64'">x86_64</button>
           <button type="button" :class="{ on: arch === 'arm64' }" :aria-pressed="arch === 'arm64'" @click="arch = 'arm64'">ARM64</button>
         </div>
       </div>
 
-      <div class="tabs" role="tablist" aria-label="Distribución" @keydown="onKey">
+      <div class="tabs" role="tablist" aria-label="Método de instalación" @keydown="onKey">
         <button v-for="t in tabs" :key="t.id" :id="'tab-' + t.id" role="tab" type="button" :aria-selected="tab === t.id"
                 :aria-controls="'pn-' + t.id" :tabindex="tab === t.id ? 0 : -1" :class="{ on: tab === t.id }" @click="tab = t.id">{{ t.label }}</button>
       </div>
@@ -142,7 +163,7 @@ onBeforeUnmount(() => { off(); clearTimeout(timer) })
           <span v-else class="dl skel">Buscando archivos…</span>
         </div>
         <div class="cmd">
-          <code><span v-for="(l, i) in cur.cmd.split('\n')" :key="i" class="ln"><span class="pr">$</span> {{ l }}</span></code>
+          <code><span v-for="(l, i) in cur.cmd.split('\n')" :key="i" class="ln"><span class="pr">{{ cur.prompt ?? '$' }}</span> {{ l }}</span></code>
           <button type="button" class="copy" :aria-label="'Copiar comando: ' + cur.cmd" @click="copy(cur.cmd, cur.id)">
             <svg v-if="copied !== cur.id" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
             <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
@@ -150,9 +171,10 @@ onBeforeUnmount(() => { off(); clearTimeout(timer) })
           </button>
         </div>
         <p class="foot">
-          Compilado sobre Ubuntu 22.04: requiere glibc ≥ 2.35.
-          <template v-if="files.sums"> · <a :href="files.sums.browser_download_url">SHA256SUMS</a></template>
-          · <a :href="REL" target="_blank" rel="noopener">Todas las versiones</a> · <a href="/jaiden/guia/descargar">Guía de instalación</a>
+          <template v-if="os === 'windows'">Windows 10 u 11, 64 bits. WebView2 viene incluido o se descarga durante la instalación.</template>
+          <template v-else>Compilado sobre Ubuntu 22.04: requiere glibc ≥ 2.35.</template>
+          <template v-if="sumsFile"> · <a :href="sumsFile.browser_download_url">SHA256SUMS</a></template>
+          · <a :href="REL" target="_blank" rel="noopener">Todas las versiones</a> · <a :href="os === 'windows' ? '/jaiden/guia/descargar#windows' : '/jaiden/guia/descargar'">Guía de instalación</a>
           · <a href="/jaiden/privacidad#actualizaciones">Qué consulta al buscar actualizaciones</a>
         </p>
       </div>

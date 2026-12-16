@@ -182,7 +182,7 @@ export type UpdateChannel = "updater" | "apt" | "manual";
 
 export interface UpdateChannelInfo {
   channel: UpdateChannel;
-  /** "appimage" | "deb" | "rpm" | "pacman" | "windows" | "macos" | "none" (built from source, tar.gz). */
+  /** "appimage" | "deb" | "rpm" | "pacman" | "nsis" | "portable" (Windows) | "macos" | "none" (built from source, tar.gz). */
   bundle: string;
   /** JAIDEN_DISABLE_UPDATES is set: no checks at all. */
   disabled: boolean;

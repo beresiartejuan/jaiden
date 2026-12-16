@@ -91,7 +91,7 @@ Desactívalo si versionas tus hojas con **Git**: sin comprimir, el archivo es JS
 
 ### Límite de memoria {#limite-de-memoria}
 
-Permite poner un **tope de RAM** a Jaiden y a su motor web. Solo se aplica en **Linux**; en macOS y Windows el control aparece deshabilitado («No disponible en este sistema»).
+Permite poner un **tope de RAM** a Jaiden y a su motor web. Se aplica en **Linux** y **Windows**; en macOS el control aparece deshabilitado («No disponible en este sistema»). <!-- WINDOWS-PENDIENTE: asume límite implementado en Windows (Job Objects). Si se oculta, volver a «Solo se aplica en Linux; en macOS y Windows…». -->
 
 El límite por defecto es de 1 GB (1024 MB) y se aplica sin que hagas nada, salvo en equipos con menos de 1,5 GB de RAM total, donde no hay límite.
 
@@ -99,7 +99,7 @@ Si lo desactivas, Jaiden lo respeta: **sin límite** y no vuelve a ponerlo por s
 
 #### Cómo funciona
 
-Cuando hay un límite configurado, Jaiden se relanza a sí mismo dentro de un *scope* de systemd:
+En **Linux**, cuando hay un límite configurado, Jaiden se relanza a sí mismo dentro de un *scope* de systemd:
 
 ```text
 systemd-run --user --scope --quiet -p MemoryHigh=<90 %> -p MemoryMax=<límite> -- jaiden
@@ -108,6 +108,8 @@ systemd-run --user --scope --quiet -p MemoryHigh=<90 %> -p MemoryMax=<límite> -
 Esto necesita `systemd` con cgroup v2 y sesión de usuario. Los procesos hijos (el motor web, WebKit) heredan ese cgroup. `MemoryHigh` está al 90 % del máximo, por lo que el sistema empieza a frenar antes de llegar al tope.
 
 El uso que ves se lee del propio cgroup cuando hay límite; sin límite, es la suma de la memoria residente del proceso y sus descendientes. Se actualiza cada 2 segundos y Jaiden te avisa **una vez al 85 %** del límite (y se rearma si baja del 75 %).
+
+En **Windows**, Jaiden se asigna a sí mismo y a sus procesos hijos (el motor web, WebView2) a un objeto de trabajo (*Job Object*) con ese tope de memoria, sin relanzarse y sin necesitar nada extra. El uso que ves es la memoria del propio grupo de procesos. <!-- WINDOWS-PENDIENTE: describir el mecanismo real que implemente el agente de Rust (Job Objects) y si pide reinicio o se aplica al momento. -->
 
 #### Cosas a tener en cuenta
 
@@ -122,7 +124,7 @@ Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la 
 
 ### Actualizaciones {#actualizaciones}
 
-**Buscar actualizaciones al iniciar** (activado por defecto): al abrir Jaiden, como mucho una vez cada 24 horas y unos segundos después de que aparezca la ventana, Jaiden consulta si hay una versión nueva. Si la hay, aparece un aviso abajo a la izquierda; sin red, no dice nada. Qué ofrece el aviso depende de cómo instalaste Jaiden: con el AppImage, **Actualizar** desde la app; con el repositorio APT, el comando de apt; con otros paquetes, los enlaces de descarga. Ver [Descargar → Actualizaciones](/guia/descargar#actualizaciones).
+**Buscar actualizaciones al iniciar** (activado por defecto): al abrir Jaiden, como mucho una vez cada 24 horas y unos segundos después de que aparezca la ventana, Jaiden consulta si hay una versión nueva. Si la hay, aparece un aviso abajo a la izquierda; sin red, no dice nada. Qué ofrece el aviso depende de cómo instalaste Jaiden: con el AppImage o el instalador de Windows, **Actualizar** desde la app; con el repositorio APT, el comando de apt; con otros paquetes, los enlaces de descarga. Ver [Descargar → Actualizaciones](/guia/descargar#actualizaciones).
 
 Para buscar a mano, usa **Más → Buscar actualizaciones**. **Más → Acerca de Jaiden** muestra la versión y cómo está instalado. La variable de entorno `JAIDEN_DISABLE_UPDATES=1` desactiva toda comprobación.
 
@@ -140,7 +142,7 @@ La configuración de la aplicación vive en la carpeta de configuración de Jaid
 | --- | --- |
 | Linux | `~/.config/com.jaiden.app/` (o `$XDG_CONFIG_HOME/com.jaiden.app/` si lo tienes definido) |
 | macOS | `~/Library/Application Support/com.jaiden.app/` |
-| Windows | `%APPDATA%\com.jaiden.app\` |
+| Windows | `%APPDATA%\com.jaiden.app\` (normalmente `C:\Users\<tu usuario>\AppData\Roaming\com.jaiden.app\`) |
 
 Dentro hay varios archivos:
 

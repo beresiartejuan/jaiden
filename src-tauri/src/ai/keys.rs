@@ -3,7 +3,8 @@
 //! 1. **Llavero del SO** (Secret Service en Linux, Keychain, Credential Manager): principal.
 //! 2. **Archivo local** `<app_config_dir>/keys.json`, solo si el usuario lo activa (opt-in)
 //!    porque no hay llavero. NO está cifrado: lo único que lo protege son los permisos 0600
-//!    (solo el dueño, en Unix). Escritura atómica.
+//!    (solo el dueño, en Unix) o, en Windows, la ACL por defecto de `%APPDATA%` (privada del
+//!    perfil del usuario; no se cambia). Escritura atómica.
 //! 3. **Memoria** de la sesión: último recurso, se pierde al cerrar.
 //!
 //! Además, la variable de entorno `JAIDEN_AI_KEY` actúa como clave del perfil activo

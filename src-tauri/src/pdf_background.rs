@@ -6,7 +6,7 @@
 //! recibe un flujo de contenido que rellena su caja con el color de fondo. Ese flujo
 //! se antepone al contenido original, así que queda debajo de él.
 
-#![cfg_attr(not(target_os = "linux"), allow(dead_code))]
+#![cfg_attr(not(any(target_os = "linux", windows)), allow(dead_code))]
 
 use std::path::{Path, PathBuf};
 

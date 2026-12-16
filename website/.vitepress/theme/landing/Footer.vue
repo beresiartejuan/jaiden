@@ -17,7 +17,7 @@ const year = new Date().getFullYear()
         <h2>La primera vez que lo abres, te espera una hoja de bienvenida</h2>
         <p>Recorre los tres tipos de celda (cálculo, texto y gráfico), las variables compartidas y los deslizadores. Ejecútala con Shift+Enter, cámbiala y guárdala como tu primera hoja.</p>
         <div class="row">
-          <a class="btn primary" href="#descargar">Descargar para Linux</a>
+          <a class="btn primary" href="#descargar">Descargar para Linux o Windows</a>
           <a class="btn ghost" href="/jaiden/guia/primeros-pasos">Leer los primeros pasos</a>
         </div>
       </div>
@@ -25,7 +25,7 @@ const year = new Date().getFullYear()
     <footer class="foot">
       <div class="cols">
         <div class="brand"><img class="lg-light" :src="logo" alt="" width="27" height="26" /><img class="lg-dark" :src="logoDark" alt="" width="27" height="26" /><strong>Jaiden</strong>
-          <p>Cuaderno de matemáticas de escritorio para Linux.</p></div>
+          <p>Cuaderno de matemáticas de escritorio para Linux y Windows.</p></div>
         <nav aria-label="Documentación"><h4>Documentación</h4>
           <a href="/jaiden/documentacion/">Ver toda la documentación</a><a href="/jaiden/guia/primeros-pasos">Primeros pasos</a><a href="/jaiden/guia/sintaxis">Sintaxis</a><a href="/jaiden/novedades">Novedades</a></nav>
         <nav aria-label="Proyecto"><h4>Proyecto</h4>

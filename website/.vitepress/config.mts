@@ -65,7 +65,7 @@ export default defineConfig({
   lang: 'es',
   title: 'Jaiden',
   description:
-    'Cuaderno de matemáticas de escritorio para Linux: cálculo simbólico con Nerdamer, gráficos 2D y 3D dibujados en Rust, constantes con deslizador, hojas .jaiden y exportación a Markdown y PDF. Libre, GPL-3.0.',
+    'Cuaderno de matemáticas de escritorio para Linux y Windows: cálculo simbólico con Nerdamer, gráficos 2D y 3D dibujados en Rust, constantes con deslizador, hojas .jaiden y exportación a Markdown y PDF. Libre, GPL-3.0.',
   base: '/jaiden/',
   cleanUrls: true,
   lastUpdated: false,
@@ -78,7 +78,7 @@ export default defineConfig({
     ['meta', { name: 'theme-color', content: '#a877ea', media: '(prefers-color-scheme: dark)' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: 'Jaiden' }],
-    ['meta', { property: 'og:description', content: 'Cuaderno de matemáticas para Linux: escribe una expresión y obtén el resultado exacto en LaTeX y su gráfica 2D o 3D. Libre y funciona sin conexión.' }],
+    ['meta', { property: 'og:description', content: 'Cuaderno de matemáticas para Linux y Windows: escribe una expresión y obtén el resultado exacto en LaTeX y su gráfica 2D o 3D. Libre y funciona sin conexión.' }],
     ['meta', { property: 'og:image', content: 'https://beresiartejuan.github.io/jaiden/og-image.png' }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],

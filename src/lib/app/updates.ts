@@ -79,9 +79,9 @@ export function channelActions(channel: UpdateChannel): UpdateAction[] {
 /** How this copy of Jaiden was installed and who updates it, in plain words («Acerca de Jaiden»). */
 export function channelDescription(info: Pick<UpdateChannelInfo, "channel" | "bundle">): string {
   if (info.channel === "updater") {
-    return info.bundle === "appimage"
-      ? "AppImage. Jaiden se actualiza desde la propia aplicación."
-      : "Jaiden se actualiza desde la propia aplicación.";
+    if (info.bundle === "appimage") return "AppImage. Jaiden se actualiza desde la propia aplicación.";
+    if (info.bundle === "nsis") return "Instalador de Windows. Jaiden se actualiza desde la propia aplicación.";
+    return "Jaiden se actualiza desde la propia aplicación.";
   }
   if (info.channel === "apt") return "Paquete .deb del repositorio APT de Jaiden. Se actualiza con apt, junto con el resto del sistema.";
   const how: Record<string, string> = {
@@ -89,6 +89,8 @@ export function channelDescription(info: Pick<UpdateChannelInfo, "channel" | "bu
     rpm: "Paquete .rpm",
     pacman: "Paquete de Arch Linux",
     appimage: "AppImage",
+    nsis: "Instalador de Windows",
+    portable: "Ejecutable de Windows sin instalar (exe portable)",
     windows: "Instalador de Windows",
     macos: "Aplicación de macOS",
   };
@@ -104,6 +106,10 @@ export function issueInstallOption(bundle: string): string {
       return ".rpm";
     case "appimage":
       return "AppImage";
+    case "nsis":
+      return "Instalador de Windows (NSIS)";
+    case "portable":
+      return "Exe portable de Windows";
     case "none":
       return "Compilado desde el código";
     default:
