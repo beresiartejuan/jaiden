@@ -1,4 +1,4 @@
-// Hoja de bienvenida (tutorial interactivo). Se muestra en el primer arranque y desde Ayuda.
+// Hoja de bienvenida (tutorial interactivo). Se muestra en el primer arranque y desde el menú «Más opciones».
 // Cada celda de cálculo se ejecuta de verdad en welcome.test.ts: mantenla válida en Nerdamer.
 import { DEFAULT_SETTINGS, type Cell, type SheetDefaults } from "../types";
 import { makeSheet, newCell, newPlotCell } from "./model";
@@ -64,14 +64,14 @@ export const WELCOME_SOURCES: readonly (readonly ["markdown" | "math" | "plot", 
     [
       "## 8. Asistente de IA",
       "",
-      "Pulsa **Ctrl+Shift+A** para abrir el asistente: lee tu hoja y te propone celdas, que tú decides insertar. Nunca ejecuta nada por su cuenta. Configura tu proveedor en **Ajustes**.",
+      "Pulsa **Ctrl+Shift+A** para abrir el asistente: lee tu hoja y te propone celdas. Por defecto te pide permiso antes de insertar, cambiar o ejecutar celdas, y no accede a internet; puedes ajustar cada permiso en **Ajustes**, donde también configuras tu proveedor.",
       "",
       "## Para seguir",
       "",
       `- Tutorial completo en línea: [${TUTORIAL_URL}](${TUTORIAL_URL})`,
       "- **Ctrl+S** guarda, **Ctrl+O** abre, **Ctrl+N** crea una hoja nueva, **Ctrl+P** exporta a PDF.",
       "- **Ctrl+Z** / **Ctrl+Shift+Z** deshacen y rehacen cambios en la hoja (añadir, borrar o mover celdas).",
-      "- Puedes volver a abrir esta hoja desde **Ayuda → Hoja de bienvenida**.",
+      "- Puedes volver a abrir esta hoja desde el menú **⋯ (Más opciones) → Hoja de bienvenida**.",
     ].join("\n"),
   ],
 ];

@@ -1,6 +1,6 @@
 # Atajos de teclado
 
-Esta página reúne todos los atajos de Jaiden. En macOS, <kbd>Ctrl</kbd> equivale a <kbd>⌘</kbd>.
+Atajos de teclado y gestos de Jaiden. En macOS, <kbd>Ctrl</kbd> equivale a <kbd>⌘</kbd>.
 
 ## Archivo y hoja
 
@@ -42,15 +42,34 @@ Esta página reúne todos los atajos de Jaiden. En macOS, <kbd>Ctrl</kbd> equiva
 | <kbd>Alt</kbd>+<kbd>Enter</kbd> | Dibuja e inserta una celda de cálculo debajo |
 | <kbd>Esc</kbd> | Sale del formulario (la celda queda seleccionada) |
 
-## Gráficos
+## Gráficos 2D
 
 | Gesto | Acción |
 | --- | --- |
 | Rueda | Zoom en X |
-| Mayús + rueda | Zoom en Y |
-| Ctrl + rueda | Zoom en ambos ejes |
+| <kbd>Shift</kbd> + rueda | Zoom en Y |
+| <kbd>Ctrl</kbd> + rueda (o pellizco en el trackpad) | Zoom en ambos ejes |
 | Arrastrar | Mover |
-| Doble clic | Restablecer vista |
+| Doble clic | Restablecer la vista |
+
+## Gráficos 3D
+
+| Gesto | Acción |
+| --- | --- |
+| Arrastrar | Rotar |
+| Rueda | Zoom |
+| Clic derecho y arrastrar | Desplazar |
+| Doble clic | Restablecer la vista |
+
+## Pantalla de inicio
+
+| Atajo | Acción |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> | Ir a Inicio o volver a la hoja |
+| <kbd>Ctrl</kbd>+<kbd>N</kbd> y <kbd>Ctrl</kbd>+<kbd>O</kbd> | Nueva hoja y abrir; son los únicos atajos de archivo activos en Inicio |
+| <kbd>Esc</kbd> (en el campo de búsqueda) | Borra la búsqueda |
+| <kbd>Shift</kbd>+<kbd>F10</kbd> o la tecla de menú contextual | Abre el menú de la hoja enfocada |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Inicio</kbd> <kbd>Fin</kbd> | Moverse por las entradas de un menú abierto |
 
 ## Asistente de IA
 

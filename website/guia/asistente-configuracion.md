@@ -1,6 +1,8 @@
 # Conectar un servicio de IA
 
-El [asistente](/guia/asistente) no trae modelo propio: habla con un servicio de IA que tú eliges y configuras. Ese servicio puede estar en la nube (OpenRouter, OpenAI, Anthropic, Mistral…) o en tu equipo (Ollama, LM Studio). Todo se configura desde **Ajustes**, en la sección **Asistente de IA**. Para abrirla, abre **Más → Ajustes…** en la barra superior o pulsa el engranaje de la cabecera del panel del asistente.
+El [asistente](/guia/asistente) no trae modelo propio: usa un servicio de IA que eliges y configuras tú, en la nube (OpenRouter, OpenAI, Anthropic, Mistral…) o en tu equipo (Ollama, LM Studio). La configuración está en **Ajustes → Asistente de IA**: abre **Más → Ajustes…** o pulsa el engranaje de la cabecera del panel del asistente.
+
+Con un servicio en la nube, la hoja y tus preguntas viajan a ese proveedor. Si no quieres eso, usa un servidor local ([Ollama o LM Studio](#uso-local-y-privado-con-ollama-o-lm-studio)). Más datos en [Privacidad](/privacidad).
 
 ## Perfiles
 
@@ -21,7 +23,7 @@ Para crear un perfil, elige una plantilla en **Nuevo perfil desde plantilla…**
 
 ## Dos dialectos: OpenAI y Anthropic
 
-Jaiden habla dos formatos de API. La mayoría de servicios usan el de OpenAI; Anthropic tiene el suyo. Algunos servicios, como OpenRouter, Ollama o DeepSeek, ofrecen los dos.
+Jaiden habla dos formatos de API. La mayoría de servicios usan el de OpenAI; Anthropic tiene el suyo, y servicios como OpenRouter, Ollama o DeepSeek ofrecen los dos.
 
 | | Protocolo **OpenAI** | Protocolo **Anthropic** |
 | --- | --- | --- |
@@ -30,7 +32,7 @@ Jaiden habla dos formatos de API. La mayoría de servicios usan el de OpenAI; An
 | Cabecera de autenticación | `Authorization: Bearer <llave>` (o ninguna) | `x-api-key: <llave>` (o `Authorization: Bearer` en algunas pasarelas) |
 | Cabeceras adicionales | Solo las que añadas | Además, `anthropic-version` (por defecto `2023-06-01`, editable) |
 
-La regla de la URL es la fuente de errores más común. Si el protocolo es Anthropic y la URL termina en `/v1`, el formulario lo rechaza con el aviso «En el protocolo Anthropic la URL va sin /v1 final». Con el protocolo OpenAI, la URL debe incluir la versión (`/v1`) si el servicio la usa.
+La URL base es el error más habitual. Si el protocolo es Anthropic y la URL termina en `/v1`, el formulario lo rechaza con el aviso «En el protocolo Anthropic la URL va sin /v1 final». Con el protocolo OpenAI, la URL debe incluir la versión (`/v1`) si el servicio la usa.
 
 En el campo **Autenticación** eliges cómo se envía la llave: **Bearer (Authorization)**, **x-api-key** o **Sin llave**. La opción *Sin llave* es para servidores locales que no piden autenticación.
 
@@ -70,13 +72,13 @@ Dónde se guarda la llave y qué protección tiene está en [Seguridad y privaci
 
 ## OpenRouter, paso a paso
 
-[OpenRouter](https://openrouter.ai) da acceso a muchos modelos con una sola llave, incluidos modelos gratuitos. Es la forma más rápida de probar el asistente.
+[OpenRouter](https://openrouter.ai) da acceso a muchos modelos con una sola llave, algunos gratuitos, y sirve para probar el asistente sin más cuentas.
 
 1. Crea una cuenta en [openrouter.ai](https://openrouter.ai) y genera una **llave de API** desde tu cuenta.
 2. En Jaiden, abre **Ajustes** → **Asistente de IA** → **Nuevo perfil desde plantilla…** y elige **OpenRouter (OpenAI)**. Se rellenan el nombre, la URL base y la autenticación Bearer.
 3. Pega la llave en el campo **Llave de API**. Jaiden la guarda al pulsar **Listar modelos**, **Probar conexión** o **Guardar perfil**, junto con el resto del perfil.
 4. Pulsa **Listar modelos**. Aparece la lista de modelos del servicio. Escribe en el campo **Modelo** para filtrarla y elige uno.
-5. Pulsa **Probar conexión**. Debe aparecer *Conexión correcta* con la latencia. Si falla, el mensaje indica el motivo.
+5. Pulsa **Probar conexión**. Debe aparecer *Conexión correcta* con la latencia; si falla, el mensaje da el motivo.
 6. Pulsa **Guardar perfil**. Si es tu primer perfil, queda activo; si no, selecciónalo con el botón de radio de la lista.
 7. Cierra los ajustes con **Listo** y abre el asistente con <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>.
 
@@ -186,7 +188,7 @@ Si el sistema no tiene un llavero disponible (por ejemplo, en Linux sin GNOME Ke
 
 **Contenido de la hoja**
 
-- El contenido de la hoja y tus preguntas se envían **al proveedor del perfil activo** en cada consulta al modelo. El panel indica a qué servidor va. También se envían los resultados de las herramientas, incluido el texto de las páginas que el asistente descargue con «Acceder a internet».
+- El contenido de la hoja y tus preguntas se envían al proveedor del perfil activo en cada consulta al modelo. El panel indica a qué servidor van. También se envían los resultados de las herramientas, incluido el texto de las páginas que el asistente descargue con «Acceder a internet». Resumen general en [Privacidad](/privacidad).
 - Con un servicio en la nube, eso incluye tus celdas, sus resultados y las preguntas. Lo que el proveedor haga con esos datos depende de su propia política de privacidad: consúltala si tu hoja tiene información sensible.
 - Con un servidor local (Ollama, LM Studio) en tu equipo, la hoja no sale de tu máquina. Lo único que puede salir hacia internet es la descarga de páginas que permitas con «Acceder a internet».
 - El asistente no tiene acceso a tus archivos ni a otras hojas: solo ve la hoja que tienes abierta, y no lee archivos de tu equipo.

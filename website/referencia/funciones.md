@@ -1,12 +1,10 @@
 # Funciones
 
-Jaiden usa las funciones de [Nerdamer](https://nerdamer.com/documentation.html). Esta página lista las que el editor **autocompleta** (con la descripción que ves al escribir), más el conjunto que entiende el evaluador numérico de Rust, que es el que usan `plot`, `plot3d` y `nintegrate`.
+Referencia de las funciones que Jaiden autocompleta (todas son de [Nerdamer](https://nerdamer.com/documentation.html), salvo `plot`, `plot3d` y `nintegrate`) y de las que entiende el evaluador numérico de Rust, que usan `plot`, `plot3d` y `nintegrate`.
 
-::: tip Hay más
-Nerdamer tiene más funciones que las del autocompletado. Si una función de la [documentación de Nerdamer](https://nerdamer.com/documentation.html) funciona al escribirla en una celda, también funciona en Jaiden (salvo en `plot`, `plot3d` y `nintegrate`, que dependen del evaluador de Rust).
-:::
+Nerdamer tiene más funciones que las del autocompletado. Si una de su [documentación](https://nerdamer.com/documentation.html) funciona en una celda, funciona en Jaiden; la excepción son `plot`, `plot3d` y `nintegrate`, que dependen del evaluador de Rust. Los ejemplos de las tablas muestran el resultado de Nerdamer en texto plano; en la hoja lo ves en LaTeX.
 
-## Atajos propios de Jaiden
+## Comandos propios de Jaiden
 
 | Nombre | Uso | Descripción |
 | --- | --- | --- |
@@ -34,24 +32,24 @@ Nerdamer tiene más funciones que las del autocompletado. Si una función de la 
 | `sum(f, k, desde, hasta)` | Sumatoria |
 | `product(f, k, desde, hasta)` | Productoria |
 | `taylor(f, x, a, n)` | Serie de Taylor alrededor de `a`, hasta el orden `n` |
-| `laplace` | Transformada de Laplace |
-| `ilt` | Transformada inversa de Laplace |
+| `laplace(f, t, s)` | Transformada de Laplace. `laplace(t, t, s)` da `s^-2` |
+| `ilt(F, s, t)` | Transformada inversa de Laplace. `ilt(1/s, s, t)` da `1` |
 
 ## Álgebra
 
 | Función | Descripción |
 | --- | --- |
-| `solve(ecuación, x)` | Resolver una ecuación |
-| `solveEquations` | Resolver un sistema de ecuaciones: `solveEquations([x+y=3, x-y=1])` |
-| `roots` | Raíces de un polinomio |
-| `simplify` | Simplificar |
-| `expand` | Expandir |
-| `factor` | Factorizar |
-| `partfrac` | Fracciones parciales |
-| `gcd` | Máximo común divisor |
-| `lcm` | Mínimo común múltiplo |
-| `coeffs` | Coeficientes de un polinomio |
-| `deg` | Grado de un polinomio |
+| `solve(ecuación, x)` | Resolver una ecuación. `solve(x^2-4, x)` da `{2, -2}` |
+| `solveEquations([eq1, eq2])` | Resolver un sistema. `solveEquations([x+y=3, x-y=1])` da `[{x => 2, y => 1}]` |
+| `roots(p)` | Raíces de un polinomio. `roots(x^2-1)` da `[1, -1]` |
+| `simplify(e)` | Simplificar. `simplify(sin(x)^2+cos(x)^2)` da `1` |
+| `expand(e)` | Expandir. `expand((x+1)^2)` da `1+2*x+x^2` |
+| `factor(e)` | Factorizar. `factor(x^2-1)` da `(1+x)*(-1+x)` |
+| `partfrac(e, x)` | Fracciones parciales |
+| `gcd(a, b)` | Máximo común divisor. `gcd(12, 18)` da `6` |
+| `lcm(a, b)` | Mínimo común múltiplo. `lcm(4, 6)` da `12` |
+| `coeffs(p, x)` | Coeficientes de un polinomio, del término independiente al de mayor grado. `coeffs(x^2+3*x+2, x)` da `[2, 3, 1]` |
+| `deg(p)` | Grado de un polinomio. `deg(x^3+1)` da `3` |
 
 ## Trigonometría
 
@@ -73,7 +71,7 @@ Nerdamer tiene más funciones que las del autocompletado. Si una función de la 
 | `log10` | Logaritmo en base 10 |
 | `sqrt` | Raíz cuadrada |
 | `cbrt` | Raíz cúbica |
-| `nthroot` | Raíz n-ésima |
+| `nthroot(x, n)` | Raíz n-ésima. `nthroot(8, 3)` da `2` |
 
 ## Funciones numéricas y especiales
 
@@ -84,46 +82,44 @@ Nerdamer tiene más funciones que las del autocompletado. Si una función de la 
 | `floor` | Parte entera inferior |
 | `ceil` | Parte entera superior |
 | `round` | Redondear |
-| `min`, `max` | Mínimo, máximo |
-| `mod` | Resto de la división |
+| `min`, `max` | Mínimo y máximo de sus argumentos. `min(3,1,2)` da `1` |
+| `mod(a, b)` | Resto de la división. `mod(7, 3)` da `1` |
 | `factorial` | Factorial |
-| `binom` | Coeficiente binomial |
+| `binom(n, k)` | Coeficiente binomial. `binom(5, 2)` da `10` |
 | `erf` | Función de error |
 | `gamma` | Función gamma |
 
 ## Matrices y vectores
 
-Se crea una matriz con `matrix([1, 2], [3, 4])`.
-
 | Función | Descripción |
 | --- | --- |
-| `matrix` | Crear una matriz |
-| `determinant` | Determinante |
-| `invert` | Inversa |
-| `transpose` | Transpuesta |
-| `dot` | Producto escalar |
-| `cross` | Producto vectorial |
-| `trace` | Traza |
-| `rank` | Rango |
+| `matrix(fila, ...)` | Crear una matriz |
+| `determinant(M)` | Determinante. Con `matrix([1,2],[3,4])` da `-2` |
+| `invert(M)` | Inversa. Con la misma matriz da `matrix([-2, 1], [3/2, -1/2])` |
+| `transpose(M)` | Transpuesta |
+| `dot(u, v)` | Producto escalar. `dot([1,2],[3,4])` da `11` |
+| `cross(u, v)` | Producto vectorial. `cross([1,0,0],[0,1,0])` da `[0, 0, 1]` |
+| `trace(M)` | Traza |
+| `rank(M)` | Rango |
 
 ## Estadística
 
 | Función | Descripción |
 | --- | --- |
-| `mean` | Media |
-| `median` | Mediana |
-| `stdev` | Desviación estándar |
-| `variance` | Varianza |
+| `mean(lista)` | Media. `mean([1,2,3])` da `2` |
+| `median(lista)` | Mediana. `median([1,2,3])` da `2` |
+| `stdev(lista)` | Desviación estándar poblacional (divide por n) |
+| `variance(lista)` | Varianza poblacional (divide por n). `variance([1,2,3])` da `2/3` |
 
 ## Gráficos e integración numérica {#graficos-e-integracion-numerica}
 
-`plot`, `plot3d` y `nintegrate` no evalúan la expresión con Nerdamer sino con un evaluador numérico propio escrito en Rust. Antes, Nerdamer **expande** la expresión (las funciones que definiste se sustituyen y las variables con valor numérico se pasan aparte).
+`plot`, `plot3d` y `nintegrate` evalúan la expresión con un evaluador numérico propio, escrito en Rust, y no con Nerdamer. Antes, Nerdamer la expande: sustituye las funciones que definiste y pasa aparte las variables con valor numérico.
 
 El evaluador entiende:
 
 - Números (`2`, `2.5`, `1e-3`), variables, los operadores `+ - * / ^`, el menos unario, paréntesis y el factorial postfijo `!`.
 - Las constantes `pi` y `e`.
-- Estas funciones:
+- Las funciones de esta tabla:
 
 | Grupo | Funciones |
 | --- | --- |
@@ -137,7 +133,7 @@ El evaluador entiende:
 | Especiales | `factorial` (`fact`) `gamma` `erf` `erfc` `sinc` |
 | Dos argumentos | `min` `max` `mod` `atan2` `pow` |
 
-Si usas en `plot`, `plot3d` o `nintegrate` una función que este evaluador no conoce, la celda muestra un error y puedes reformular la expresión con funciones de esta tabla.
+Con una función que el evaluador no conoce, la celda muestra un error; reformula la expresión con funciones de esta tabla.
 
 ::: warning Números complejos y matrices
 Una expresión con la unidad imaginaria o una matriz no es escalar-real, y `plot`, `plot3d` y `nintegrate` la rechazan con un mensaje.

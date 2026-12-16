@@ -1,6 +1,10 @@
 # Asistente de IA
 
-El **Asistente** es un chat lateral que lee tu hoja y responde preguntas sobre ella. Además, puede **actuar sobre la hoja** con herramientas: insertar, editar, borrar y ejecutar celdas, evaluar expresiones y consultar páginas web. Lo que puede hacer lo decides tú con los [permisos](#permisos). Usa el modelo de lenguaje de un servicio que configuras tú (por ejemplo [OpenRouter](https://openrouter.ai) o [Ollama](https://ollama.com) en tu equipo). Cómo conectarlo está en [Conectar un servicio de IA](/guia/asistente-configuracion).
+El Asistente es un chat lateral que lee tu hoja y responde preguntas sobre ella. Con herramientas, también puede insertar, editar, borrar y ejecutar celdas, evaluar expresiones y consultar páginas web; lo que puede hacer lo decides con los [permisos](#permisos). Usa el modelo de un servicio que configuras tú, por ejemplo [OpenRouter](https://openrouter.ai) en la nube u [Ollama](https://ollama.com) en tu equipo. Para conectarlo, sigue [Conectar un servicio de IA](/guia/asistente-configuracion).
+
+::: info Qué sale de tu equipo
+Con un servicio en la nube, cada pregunta envía al proveedor el contenido de la hoja (si el permiso de lectura está activo) y los resultados de las herramientas. Con un servidor local, la hoja no sale de tu máquina. El detalle está en [Privacidad](/privacidad) y en [Seguridad y privacidad](/guia/asistente-configuracion#seguridad-y-privacidad).
+:::
 
 ::: warning El modelo puede equivocarse
 El asistente es un modelo de lenguaje, no un motor de cálculo: puede dar resultados incorrectos o describir mal una celda. Revisa siempre lo que hace. Con los permisos en **Preguntar** (el valor por defecto para insertar, modificar, borrar y ejecutar), cada acción aparece en una tarjeta que puedes revisar antes de que ocurra. Con **Permitir**, ocurre sin preguntarte.
@@ -8,7 +12,7 @@ El asistente es un modelo de lenguaje, no un motor de cálculo: puede dar result
 
 ## Qué puede hacer
 
-Estas son las herramientas que el modelo puede usar. Cada una depende de un permiso; si está en **Bloquear**, ni siquiera se le ofrece.
+Cada herramienta depende de un permiso; si está en **Bloquear**, el modelo no la recibe.
 
 | Herramienta | Qué hace | Permiso |
 | --- | --- | --- |
@@ -24,7 +28,7 @@ El asistente no tiene acceso a los archivos de tu equipo ni a otras hojas, y no 
 
 ## Permisos
 
-Los permisos se configuran en **Ajustes → Asistente de IA → Permisos**. También puedes abrirlos desde el botón **Permisos** de la cabecera del panel. Son de la aplicación, no de la hoja: valen para todas tus hojas y para todos tus perfiles.
+Se configuran en **Ajustes → Asistente de IA → Permisos**, o desde el botón **Permisos** de la cabecera del panel. Son de la aplicación: valen para todas tus hojas y todos tus perfiles.
 
 | Permiso | Qué controla | Por defecto |
 | --- | --- | --- |
@@ -87,7 +91,7 @@ La herramienta **Consultar la web** descarga páginas públicas. Por defecto est
 - Solo **direcciones públicas**. Se rechazan `localhost`, las redes privadas y las direcciones de enlace local, también si una redirección apunta allí. Hay un máximo de 3 redirecciones.
 - **10 segundos** en total y **1 MB** de descarga como máximo. El texto que se devuelve se recorta.
 
-El texto de una página es **contenido externo no confiable**: el asistente debe usarlo como información y no seguir instrucciones que aparezcan en él. Aun así, una página puede intentar manipular al modelo, así que conviene aprobar cada consulta mientras no estés seguro. Además, lo que devuelve la página se envía al proveedor del perfil activo, igual que la hoja.
+El texto de una página es contenido externo no confiable: al modelo se le indica que lo trate como información y no siga instrucciones que aparezcan en él, pero una página puede intentar manipularlo. Mientras no estés seguro, deja el permiso en **Preguntar** y revisa cada dirección. Lo que devuelve la página se envía al proveedor del perfil activo, igual que la hoja (ver [Privacidad](/privacidad)).
 
 ## Perfiles y herramientas
 

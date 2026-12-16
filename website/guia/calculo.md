@@ -1,10 +1,14 @@
+---
+description: Cómo derivar, integrar (simbólica y numéricamente), calcular límites, sumas y series de Taylor en Jaiden.
+---
+
 # Cálculo
 
-El cálculo estudia cómo cambian las funciones (derivadas) y cómo se acumulan (integrales). Aquí verás las funciones de Nerdamer para esas tareas, además de límites, sumas y series de Taylor.
+Guías cortas para derivar, integrar y calcular límites, sumas y series. Los ejemplos se pueden pegar en una celda de cálculo.
 
-## Derivadas con `diff`
+## Derivar con `diff`
 
-`diff(expresión, variable)` calcula la derivada. Un tercer argumento opcional indica el **orden**:
+`diff(expresión, variable)` calcula la derivada. Un tercer argumento opcional indica el orden:
 
 ```nerdamer
 diff(x^4, x)
@@ -18,7 +22,7 @@ diff(sin(x)*e^x, x)
 
 ### Derivadas parciales
 
-Con varias variables, al derivar respecto a una, las demás se tratan como constantes. Usa un nombre distinto para cada variable:
+Al derivar respecto a una variable, las demás se tratan como constantes:
 
 ```nerdamer
 diff(x^2*y^3, x)
@@ -46,7 +50,7 @@ Resultado: $60 \cdot x^{2}$
 :::
 ::::
 
-## Integrales indefinidas con `integrate`
+## Calcular una primitiva con `integrate`
 
 `integrate(expresión, variable)` calcula una primitiva. Nerdamer no escribe la constante $+C$.
 
@@ -62,9 +66,9 @@ integrate(sin(x), x)
 - `integrate(1/x, x)` → $\log\left(x\right)$
 - `integrate(sin(x), x)` → $-\cos\left(x\right)$
 
-Algunas integrales no tienen una forma cerrada en funciones elementales. Por ejemplo, `integrate(sin(x^2), x)` no tiene solución simbólica en Nerdamer, así que Jaiden te sugiere usar `nintegrate` (lo verás más abajo).
+`integrate(sin(x^2), x)` no tiene forma cerrada en funciones elementales: Jaiden lo avisa y sugiere `nintegrate` (más abajo).
 
-## Integrales definidas con `defint`
+## Calcular una integral definida con `defint`
 
 `defint(expresión, variable, a, b)` calcula la integral entre $a$ y $b$:
 
@@ -103,7 +107,7 @@ Resultado: $2$
 :::
 ::::
 
-## Límites con `limit`
+## Calcular un límite con `limit`
 
 `limit(expresión, variable, punto)` calcula el límite cuando la variable tiende al punto:
 
@@ -119,9 +123,9 @@ limit(x^2, x, 3)
 
 Nerdamer no siempre resuelve límites al infinito o en puntos donde la función se rompe. Por ejemplo, `limit(1/x, x, 0)` se queda sin calcular, y `limit(1/x, x, inf)` devuelve `inf^-1`, que significa $\frac{1}{\infty}$, es decir, $0$.
 
-## Sumas y productos
+## Sumar o multiplicar términos
 
-`sum(expresión, índice, desde, hasta)` suma los términos, y `product` los multiplica. El nombre del índice es libre (aquí `k`):
+`sum(expresión, índice, desde, hasta)` suma y `product` multiplica. El nombre del índice es libre (aquí, `k`):
 
 ```nerdamer
 sum(k, k, 1, 10)
@@ -147,11 +151,9 @@ Resultado: $5050$
 :::
 ::::
 
-## Series de Taylor con `taylor`
+## Desarrollar en serie de Taylor
 
-`taylor(f, x, a, n)` aproxima la función `f` con un polinomio alrededor del punto `a`, con términos hasta el orden `n`. El orden de los argumentos importa: **primero el punto `a`, después el orden `n`**.
-
-Cuando `a` es `0`, la serie se llama de Maclaurin:
+`taylor(f, x, a, n)` aproxima `f` con un polinomio alrededor del punto `a`, hasta el orden `n`. Primero va el punto y después el orden. Con `a = 0` se llama serie de Maclaurin:
 
 ```nerdamer
 taylor(sin(x), x, 0, 5)
@@ -175,17 +177,17 @@ Resultado: $x^{3}+x^{2}+x+1$, es decir, $1 + x + x^2 + x^3$.
 :::
 ::::
 
-## Integrales numéricas con `nintegrate` {#integrales-numericas}
+## Integrar numéricamente con `nintegrate` {#integrales-numericas}
 
-`nintegrate` no es una función de Nerdamer: es un atajo de **Jaiden**. En lugar de buscar una forma exacta, calcula el valor aproximado de la integral con un programa escrito en Rust. Devuelve el valor y una estimación del error.
+`nintegrate` es un comando de Jaiden, no de Nerdamer. Calcula el valor aproximado de una integral definida en Rust y devuelve el valor con una estimación del error.
 
 ```text
 nintegrate(expr, variable, a, b)
 ```
 
-Calcula la integral definida con **cuadratura adaptativa**. Los límites pueden ser números, expresiones numéricas (`pi/2`) o infinitos (`inf` y `-inf`).
+Usa cuadratura adaptativa. Los límites pueden ser números, expresiones numéricas (`pi/2`) o infinitos (`inf` y `-inf`).
 
-Úsala cuando Nerdamer no pueda dar una forma exacta:
+Úsalo cuando Nerdamer no pueda dar una forma exacta:
 
 ```nerdamer
 nintegrate(e^(-x^2), x, -inf, inf)
@@ -195,9 +197,9 @@ nintegrate(sin(x^2), x, 0, 1)
 - `nintegrate(e^(-x^2), x, -inf, inf)` → ≈ 1.7724538509, que es $\sqrt{\pi}$
 - `nintegrate(sin(x^2), x, 0, 1)` → ≈ 0.3102683017
 
-Jaiden muestra cada resultado con su estimación del error (`± …`) junto al valor aproximado.
+Jaiden muestra el valor aproximado con su estimación del error (`± …`).
 
-Si Nerdamer no puede resolver una integral de forma simbólica, deja la llamada sin evaluar y Jaiden muestra este aviso:
+Si `integrate` no puede resolver una integral de forma simbólica, Jaiden muestra este aviso:
 
 > Nerdamer no pudo resolver esta integral de forma simbólica. Prueba con nintegrate(expr, x, a, b) para obtener un valor numérico.
 

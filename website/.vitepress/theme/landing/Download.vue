@@ -49,7 +49,7 @@ const tabs = computed(() => {
     { id: 'suse', label: 'openSUSE', note: 'Tumbleweed y Leap.', dl: [f.rpm], cmd: `sudo zypper install ./Jaiden-*.${rpm}.rpm` },
     { id: 'arch', label: 'Arch', note: 'Descarga el tar.gz y el PKGBUILD en la misma carpeta; se instala como jaiden-bin.', dl: [f.tar, f.pkgbuild],
       cmd: `mv PKGBUILD-${x ? 'x86_64' : 'aarch64'} PKGBUILD && makepkg -si` },
-    { id: 'appimage', label: 'AppImage', note: 'Funciona en cualquier distribución, sin instalar.', dl: [f.appimage], cmd: `chmod +x Jaiden_*_${ai}.AppImage && ./Jaiden_*_${ai}.AppImage` },
+    { id: 'appimage', label: 'AppImage', note: 'Funciona en cualquier distribución, sin instalar. Jaiden se actualiza desde la propia app y comprueba la firma de cada versión.', dl: [f.appimage], cmd: `chmod +x Jaiden_*_${ai}.AppImage && ./Jaiden_*_${ai}.AppImage` },
   ]
 })
 const cur = computed(() => tabs.value.find((t) => t.id === tab.value) || tabs.value[0])
@@ -104,9 +104,8 @@ onBeforeUnmount(() => { off(); clearTimeout(timer) })
 <template>
   <section id="descargar" class="sec" ref="root">
     <header class="head rv">
-      <p class="eyebrow">Descargar</p>
       <h2>Instala Jaiden en Linux</h2>
-      <p class="sub">Paquetes nativos para tu distribución. Elige tu arquitectura y copia el comando.</p>
+      <p class="sub">Elige tu distribución y copia el comando. Con el repositorio APT, las versiones nuevas llegan con <code>sudo apt upgrade</code>; el AppImage se actualiza desde la propia app.</p>
     </header>
 
     <div class="panel rv">
@@ -154,6 +153,7 @@ onBeforeUnmount(() => { off(); clearTimeout(timer) })
           Compilado sobre Ubuntu 22.04: requiere glibc ≥ 2.35.
           <template v-if="files.sums"> · <a :href="files.sums.browser_download_url">SHA256SUMS</a></template>
           · <a :href="REL" target="_blank" rel="noopener">Todas las versiones</a> · <a href="/jaiden/guia/descargar">Guía de instalación</a>
+          · <a href="/jaiden/privacidad#actualizaciones">Qué consulta al buscar actualizaciones</a>
         </p>
       </div>
     </div>
@@ -164,7 +164,7 @@ onBeforeUnmount(() => { off(); clearTimeout(timer) })
 .panel { max-width: 860px; margin: 0 auto; border-radius: 18px; background: var(--jd-glass-strong); border: 1px solid var(--jd-glass-border); box-shadow: 0 30px 80px -30px var(--jd-glow); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); overflow: hidden; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 20px; border-bottom: 1px solid var(--jd-glass-border); min-height: 70px; }
 .ver { display: flex; align-items: center; gap: 12px; }
-.tag { font-family: var(--vp-font-family-mono); font-weight: 700; font-size: 15px; padding: 3px 12px; border-radius: 999px; color: #fff; background: linear-gradient(135deg, var(--jd-c1), var(--jd-c2)); }
+.tag { font-family: var(--vp-font-family-mono); font-weight: 700; font-size: 15px; padding: 3px 12px; border-radius: 999px; color: #fff; background: linear-gradient(135deg, var(--jd-btn-1), var(--jd-btn-2)); }
 .when { font-size: 14px; color: var(--vp-c-text-2); }
 .skel { opacity: .45; animation: pulse 1.3s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .2; } }
@@ -186,7 +186,7 @@ a.dl:hover { border-color: var(--jd-c2); transform: translateY(-1px); }
 .cmd code { flex: 1; min-width: 0; padding: 14px 16px; overflow-x: auto; white-space: nowrap; font-family: var(--vp-font-family-mono); font-size: 13.5px; color: #e8e9f0 !important; background: none !important; }
 .ln { display: block; }
 .pr { color: #6fd3a5; user-select: none; margin-right: 6px; }
-.copy { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; font-size: 13px; font-weight: 600; color: #b9baff; border-left: 1px solid rgba(255,255,255,.08); transition: background .2s; }
+.copy { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; font-size: 13px; font-weight: 600; color: #c9a8f4; border-left: 1px solid rgba(255,255,255,.08); transition: background .2s; }
 .copy:hover { background: rgba(168,119,234,.16); }
 .foot { margin: 18px 0 0; font-size: 13px; line-height: 1.7; color: var(--vp-c-text-2); }
 .foot a { color: var(--vp-c-brand-1); }

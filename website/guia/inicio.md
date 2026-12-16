@@ -1,16 +1,14 @@
 # Pantalla de inicio
 
-La **pantalla de inicio** (Inicio) reúne tus hojas en un solo sitio: las **fijadas**, las **recientes** y tus **grupos**. Desde ahí abres, creas y organizas hojas sin buscarlas en el disco.
+La pantalla de inicio reúne tus hojas fijadas, recientes y grupos. Desde ahí abres, creas y organizas hojas sin buscarlas en el disco.
 
-## Cuándo aparece y cómo volver a la hoja
-
-**Inicio** es la pantalla desde la que encuentras tus hojas: recientes, fijadas y grupos. Aquí verás cómo usarla.
+## Ir a Inicio y volver a la hoja
 
 Inicio aparece al abrir Jaiden cuando no hay nada que recuperar ni ningún archivo que abrir desde fuera. La primera vez que abres la aplicación verás la [hoja de bienvenida](/guia/primeros-pasos) en su lugar.
 
-Para ir a Inicio, pulsa **Inicio** (el icono de casa, a la izquierda de la barra superior) o usa <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>. Pulsarlo otra vez vuelve a la hoja.
+Para ir a Inicio pulsa **Inicio** (el icono de casa, a la izquierda de la barra superior) o usa <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>. Pulsarlo otra vez vuelve a la hoja.
 
-- **Ir a Inicio nunca descarta nada.** La hoja sigue en memoria con sus cambios sin guardar. Para volver, usa el botón **Volver a «título»** de la cabecera (lleva un punto • si hay cambios sin guardar) o <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>.
+- Ir a Inicio nunca descarta nada: la hoja sigue en memoria con sus cambios sin guardar. Para volver, usa el botón **Volver a «título»** de la cabecera (lleva un punto • si hay cambios sin guardar) o <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>.
 - El botón de volver solo aparece cuando hay una hoja que conservar: una con cambios sin guardar, una abierta desde un archivo o la hoja de bienvenida.
 - Mientras estás en Inicio, la hoja queda oculta y la barra superior muestra la marca Jaiden en lugar de los controles de la hoja: **Guardar**, **Exportar**, **Deshacer** y **Ejecutar todo** no están disponibles. Sí funcionan **Nueva hoja** (<kbd>Ctrl</kbd>+<kbd>N</kbd>) y **Abrir** (<kbd>Ctrl</kbd>+<kbd>O</kbd>), tanto en la cabecera de Inicio como en el menú **Archivo**.
 
@@ -21,11 +19,11 @@ Para ir a Inicio, pulsa **Inicio** (el icono de casa, a la izquierda de la barra
 
 ## Grupos
 
-Un grupo es una colección de hojas, por ejemplo por asignatura o por proyecto. Lo importante:
+Un grupo es una colección de hojas, por ejemplo por asignatura o por proyecto.
 
-- **Los grupos son virtuales.** Un grupo es solo una lista de accesos: los archivos **no se mueven** de su carpeta.
-- **Eliminar un grupo nunca borra hojas.** Las que contenía siguen en su sitio, y sus archivos no se tocan.
-- **Una hoja puede estar en varios grupos** a la vez.
+- Un grupo es solo una lista de accesos: los archivos no se mueven de su carpeta.
+- Eliminar un grupo no borra hojas: las que contenía siguen en su sitio.
+- Una hoja puede estar en varios grupos a la vez.
 - Puedes tener hasta 50 grupos y hasta 500 hojas en cada uno.
 
 ### Crear y llenar un grupo

@@ -1,6 +1,10 @@
+---
+description: "Qué se puede escribir en una celda de cálculo de Jaiden: expresiones, variables, funciones, plot, plot3d y nintegrate, con una introducción a Nerdamer."
+---
+
 # Sintaxis
 
-En esta página aprenderás qué escribir en una celda de cálculo. **Cada línea no vacía es una instrucción**. No es un lenguaje nuevo: son expresiones de [Nerdamer](https://nerdamer.com) más unos pocos atajos (asignar, `plot`, `plot3d` y `nintegrate`).
+En una celda de cálculo cada línea no vacía es una instrucción. Las expresiones son las de [Nerdamer](https://nerdamer.com); Jaiden añade asignaciones, `plot`, `plot3d` y `nintegrate`.
 
 | Línea | Efecto |
 | --- | --- |
@@ -15,23 +19,21 @@ En esta página aprenderás qué escribir en una celda de cálculo. **Cada líne
 Las líneas se ejecutan de arriba abajo. Si una falla, se muestra el error con su número de línea y se continúa con la siguiente.
 
 ::: tip Chuleta de funciones
-Cuando no recuerdes la sintaxis, abre **Más → Chuleta de funciones** en la barra superior. Es una tabla con ejemplos que puedes buscar por nombre o por lo que quieres hacer ("derivada", "matriz", "log"). Pulsa un ejemplo para copiarlo y pégalo en una celda de cálculo.
+**Más → Chuleta de funciones** tiene ejemplos que puedes buscar por nombre o por tarea ("derivada", "matriz", "log"). Al pulsar uno, se copia para pegarlo en una celda.
 :::
 
 ## Qué es Nerdamer {#que-es-nerdamer}
 
-[Nerdamer](https://nerdamer.com) es una **biblioteca de JavaScript** para álgebra simbólica. Dicho de forma sencilla: es una calculadora que trabaja con letras y símbolos, no solo con números. Puede derivar, integrar, factorizar, resolver ecuaciones o multiplicar matrices.
+[Nerdamer](https://nerdamer.com) es una biblioteca de JavaScript para álgebra simbólica: calcula con letras y símbolos además de números. Deriva, integra, factoriza, resuelve ecuaciones y multiplica matrices. Jaiden la incluye y la usa para todo el cálculo simbólico: escribes la expresión, Nerdamer la calcula y Jaiden la muestra con formato matemático.
 
-**Jaiden usa Nerdamer por dentro** para todo el cálculo simbólico. Tú escribes la expresión en una celda, Nerdamer la calcula y Jaiden la muestra con formato matemático. No tienes que instalar nada más: Nerdamer ya viene incluido en la aplicación.
-
-### Simbólico frente a numérico
+### Simbólico frente a numérico {#simbolico-frente-a-numerico}
 
 Hay dos maneras de calcular con una computadora:
 
-- **Numérico**: trabaja con aproximaciones decimales. Es rápido, pero siempre redondea: $\sqrt{2}$ se convierte en `1.41421356...`.
-- **Simbólico**: trabaja con la forma exacta. $\sqrt{2}$ se queda como $\sqrt{2}$ y no pierde precisión.
+- El cálculo numérico usa aproximaciones decimales: $\sqrt{2}$ se convierte en `1.41421356...` y se redondea en cada paso.
+- El cálculo simbólico conserva la forma exacta: $\sqrt{2}$ sigue siendo $\sqrt{2}$.
 
-Nerdamer es **simbólico**. Por eso $\frac{1}{3}$ se queda como $\frac{1}{3}$ y no como `0.3333...`, y puede seguir trabajando con la fracción sin redondear:
+Nerdamer es simbólico: $\frac{1}{3}$ se queda como fracción y los cálculos siguientes la usan sin redondear:
 
 ```nerdamer
 1/3 + 1/4
@@ -39,7 +41,7 @@ Nerdamer es **simbólico**. Por eso $\frac{1}{3}$ se queda como $\frac{1}{3}$ y 
 
 **Resultado:** $\frac{7}{12}$ · ≈ 0.5833333333
 
-Jaiden muestra primero el resultado exacto y, a su lado, la aproximación decimal (la píldora **≈**). Puedes apagarla en [Ajustes](/guia/ajustes), en la sección Cálculo.
+Jaiden muestra el resultado exacto y, a su lado, la aproximación decimal (la píldora ≈). Puedes apagarla en [Ajustes](/guia/ajustes), sección Cálculo.
 
 :::: tip Ejercicio
 Abre una celda nueva y escribe estas dos líneas:
@@ -66,13 +68,13 @@ f(3)
 diff(f(x), x)
 ```
 
-- `f(x) = x^2 + 1` define una función. Jaiden la muestra como confirmación y la recuerda para las líneas siguientes.
-- `f(3)` evalúa la función en 3: **$10$**.
-- `diff(f(x), x)` calcula la derivada: **$2 \cdot x$**.
+- `f(x) = x^2 + 1` define una función; Jaiden la recuerda para las líneas siguientes.
+- `f(3)` evalúa la función en 3: $10$.
+- `diff(f(x), x)` calcula la derivada: $2 \cdot x$.
 
 ## Expresiones
 
-Cualquier expresión de Nerdamer se evalúa y se muestra de forma **exacta** en LaTeX, con la expresión original a la izquierda. Si el resultado no tiene variables libres y tiene una forma decimal distinta, se agrega la aproximación (ver [ajustes](/guia/ajustes)).
+Cualquier expresión de Nerdamer se evalúa y se muestra en forma exacta en LaTeX, con la expresión original a la izquierda. Si el resultado no tiene variables libres y su forma decimal es distinta, se añade la aproximación (ver [ajustes](/guia/ajustes)).
 
 <SampleCell code="1/3 + 1/4" decimal="0.5833333333">
 
@@ -86,7 +88,7 @@ $$\sqrt{8} = 2 \cdot \sqrt{2}$$
 
 </SampleCell>
 
-Operadores: `+ - * / ^`, paréntesis, y las constantes `pi` y `e`. Se escribe la multiplicación explícita (`3*x`), y la potencia con `^`.
+Operadores: `+ - * / ^`, paréntesis, y las constantes `pi` y `e`. La multiplicación se escribe con `*` (`3*x`) y la potencia con `^`.
 
 ```text
 x^2 + 2*x + 1
@@ -110,7 +112,7 @@ Nerdamer respeta el orden de las operaciones de siempre: primero los paréntesis
 - `(2 + 3) * 4` → $20$
 - `10 / 4` → $\frac{5}{2}$ · ≈ 2.5
 
-Fíjate en el último: la división **no se redondea**. Nerdamer te da la fracción $\frac{5}{2}$ y, aparte, su aproximación decimal.
+La división no se redondea: `10 / 4` da la fracción $\frac{5}{2}$ y, aparte, su aproximación decimal.
 
 ### Potencias y raíces
 
@@ -130,7 +132,7 @@ Las potencias se escriben con `^`:
 - `(-2)^2` → $4$. Con paréntesis, el signo entra en la potencia.
 - `2^3^2` → $512$. Las potencias se agrupan de derecha a izquierda: es $2^{3^2} = 2^9$.
 
-Las raíces cuadradas se escriben con `sqrt`. Nerdamer las deja en forma exacta siempre que puede:
+`sqrt` calcula raíces cuadradas y las deja en forma exacta cuando puede:
 
 ```nerdamer
 sqrt(2)^2
@@ -152,7 +154,7 @@ Nerdamer guarda las fracciones tal cual, así que no pierdes precisión:
 - `1/3` → $\frac{1}{3}$ · ≈ 0.3333333333
 - `0.1 + 0.2` → $\frac{3}{10}$
 
-En muchos lenguajes de programación, `0.1 + 0.2` da `0.30000000000000004`, porque los decimales se guardan con redondeo. Aquí el resultado es exactamente $\frac{3}{10}$.
+En muchos lenguajes, `0.1 + 0.2` da `0.30000000000000004`, porque los decimales se guardan redondeados. Aquí el resultado es exactamente $\frac{3}{10}$.
 
 :::: tip Ejercicio
 ¿Cuánto es `1/3 + 1/3 + 1/3`? ¿Y `0.1 * 3`?
@@ -165,7 +167,7 @@ En muchos lenguajes de programación, `0.1 + 0.2` da `0.30000000000000004`, porq
 
 ### Constantes
 
-`pi` es el número π y `e` es el número de Euler. Son constantes: Nerdamer las mantiene en forma simbólica y el decimal es solo una aproximación.
+`pi` es π y `e` es el número de Euler. Nerdamer las mantiene en forma simbólica; el decimal es solo una aproximación.
 
 ```nerdamer
 pi
@@ -255,8 +257,8 @@ $$\frac{d}{dx} f\left(x\right) = 3x^{2}-3$$
 
 </SampleCell>
 
-::: tip La igualdad no es una asignación en todas partes
-Dentro de `solve(...)` usas la ecuación con `=` como en Nerdamer, por ejemplo `solve(x^2 = 4, x)`. Una línea que *empieza* con `nombre = ...` o `nombre(args) = ...` es una asignación.
+::: tip Asignación y ecuación
+Una línea que empieza con `nombre = ...` o `nombre(args) = ...` es una asignación. Dentro de `solve(...)`, en cambio, `=` forma una ecuación: `solve(x^2 = 4, x)`.
 :::
 
 Una función puede tener varias variables y puede usar a otra función. Con la `g` de arriba:
@@ -347,4 +349,4 @@ f(x) = x^2   # ← esto NO es válido como comentario al final
 
 ## Mensajes de error
 
-Los errores del motor se traducen al español, por ejemplo: «División por cero.», «Falta cerrar un paréntesis.», «La función 'foo' no está definida.», «La variable 'k' no tiene valor numérico».
+Los errores del motor se traducen al español. Por ejemplo: «División por cero.», «Falta cerrar un paréntesis.», «La función 'foo' no está definida.», «La variable 'k' no tiene valor numérico».

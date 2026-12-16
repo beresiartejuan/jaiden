@@ -1,8 +1,8 @@
 # Ajustes
 
-Esta página explica cada opción de configuración de Jaiden. Se abren desde el menú **Más** (el botón ⋯ de la barra superior) → **Ajustes…**. Hay dos grupos: los ajustes **de la hoja** (se guardan dentro del archivo `.jaiden`) y los de la **aplicación** (valen para todo Jaiden, no van en la hoja y se guardan en `config.json`).
+Esta página describe cada opción del diálogo de ajustes: **Más** (⋯ en la barra superior) → **Ajustes…**. Las opciones de Cálculo, Gráficos y Nombres protegidos son **de la hoja** y se guardan en el archivo `.jaiden`. Las de Aplicación, Actualizaciones y Asistente de IA valen para todo Jaiden y se guardan en la carpeta de configuración (`config.json`, `ai.json`).
 
-El botón **Restablecer** del diálogo devuelve los ajustes de la hoja a los valores de fábrica. No toca los de la aplicación ni el límite de memoria.
+**Restablecer**, en el pie del diálogo, devuelve los ajustes de la hoja a los valores de fábrica. No toca los de la aplicación ni el límite de memoria. **Listo** cierra el diálogo; los cambios se aplican al momento, salvo el límite de memoria, que pide reiniciar.
 
 ## Cálculo
 
@@ -36,7 +36,7 @@ Reglas y límites:
 
 El botón **Usar como predeterminado** (al final de la sección de cálculo) guarda los ajustes de cálculo y gráficos de arriba como punto de partida de **cada hoja nueva**. No cambia las hojas que ya existen. Se guarda en `config.json`, en el campo `sheetDefaults`, y no incluye el tema, que es de la aplicación.
 
-Ojo: **Restablecer** dentro de una hoja vuelve a los valores de fábrica, no a tus predeterminados.
+**Restablecer** vuelve a los valores de fábrica, no a tus predeterminados.
 
 ## Nombres protegidos {#nombres-protegidos}
 
@@ -93,7 +93,7 @@ Desactívalo si versionas tus hojas con **Git**: sin comprimir, el archivo es JS
 
 Permite poner un **tope de RAM** a Jaiden y a su motor web. Solo se aplica en **Linux**; en macOS y Windows el control aparece deshabilitado («No disponible en este sistema»).
 
-**Por defecto el límite es de 1 GB.** Si nunca lo has configurado, Jaiden se limita a 1024 MB. La excepción es un equipo con menos de 1,5 GB de RAM total: ahí no hay límite por defecto. En Linux, esto significa que el tope de 1 GB se aplica sin que hagas nada, en cuanto tu equipo tiene RAM de sobra.
+El límite por defecto es de 1 GB (1024 MB) y se aplica sin que hagas nada, salvo en equipos con menos de 1,5 GB de RAM total, donde no hay límite.
 
 Si lo desactivas, Jaiden lo respeta: **sin límite** y no vuelve a ponerlo por su cuenta. El mínimo que puedes elegir es 512 MB, el máximo es la RAM total del equipo, y hay atajos de 1, 2, 4 y 8 GB (los que quepan en tu RAM). Debajo se muestra una barra con el **uso actual**.
 
@@ -122,13 +122,15 @@ Si se alcanza el límite, el sistema puede cerrar el proceso del motor web y la 
 
 ### Actualizaciones {#actualizaciones}
 
-**Buscar actualizaciones al iniciar** (activado por defecto): al abrir Jaiden, como mucho una vez cada 24 horas y unos segundos después de que aparezca la ventana, Jaiden consulta si hay una versión nueva. Si la hay, aparece un aviso abajo a la izquierda; si no hay red, no dice nada. Lo que ofrece el aviso depende de cómo lo instalaste: con el AppImage puedes **Actualizar** desde la app; con el repositorio APT te da el comando de apt; con otros paquetes, los enlaces para descargarla. Ver [Descargar → Actualizaciones](/guia/descargar#actualizaciones).
+**Buscar actualizaciones al iniciar** (activado por defecto): al abrir Jaiden, como mucho una vez cada 24 horas y unos segundos después de que aparezca la ventana, Jaiden consulta si hay una versión nueva. Si la hay, aparece un aviso abajo a la izquierda; sin red, no dice nada. Qué ofrece el aviso depende de cómo instalaste Jaiden: con el AppImage, **Actualizar** desde la app; con el repositorio APT, el comando de apt; con otros paquetes, los enlaces de descarga. Ver [Descargar → Actualizaciones](/guia/descargar#actualizaciones).
 
-Puedes buscar cuando quieras desde **Más → Buscar actualizaciones** o **Más → Acerca de Jaiden**, que además muestra la versión y cómo está instalado Jaiden. La variable de entorno `JAIDEN_DISABLE_UPDATES=1` desactiva toda comprobación.
+Para buscar a mano, usa **Más → Buscar actualizaciones**. **Más → Acerca de Jaiden** muestra la versión y cómo está instalado. La variable de entorno `JAIDEN_DISABLE_UPDATES=1` desactiva toda comprobación.
+
+La consulta pide un archivo público de GitHub y no envía el contenido de tus hojas. Qué datos salen del equipo, en este y otros casos, está en [Privacidad](/privacidad).
 
 ### Asistente de IA
 
-También está en **Ajustes**, al final del diálogo, en la sección **Asistente de IA**. Aquí eliges el servicio de IA que usa el [asistente](/guia/asistente), guardas sus perfiles y su llave de API, y decides qué puede hacer con tu hoja (sección **Permisos**). Es un ajuste de la **aplicación**: no se guarda en la hoja. Cómo configurarlo, paso a paso, está en [Conectar un servicio de IA](/guia/asistente-configuracion).
+Al final del diálogo. Aquí eliges el servicio de IA del [asistente](/guia/asistente), guardas sus perfiles y su llave de API, y decides qué puede hacer con tu hoja (**Permisos**). No se guarda en la hoja. Con un servicio en la nube, la hoja y tus preguntas salen de tu equipo hacia ese proveedor; ver [Privacidad](/privacidad). Los pasos están en [Conectar un servicio de IA](/guia/asistente-configuracion).
 
 ## Archivos de configuración {#archivos-de-configuracion}
 

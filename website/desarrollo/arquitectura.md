@@ -1,6 +1,6 @@
 # Arquitectura
 
-Jaiden es una aplicación de escritorio [Tauri 2](https://tauri.app) con un frontend en Svelte 5 + TypeScript y un backend en Rust. El cálculo simbólico ocurre en el frontend (Nerdamer); lo numérico y el acceso al sistema, en Rust.
+Jaiden es una aplicación de escritorio [Tauri 2](https://tauri.app) con frontend en Svelte 5 y TypeScript y backend en Rust. El cálculo simbólico corre en el frontend (Nerdamer, en un Web Worker); el muestreo y la integración numéricos, los archivos, el PDF, la memoria, el conector de IA y las actualizaciones, en Rust. Esta página es el resumen; el detalle de cada módulo está en [`docs/ARCHITECTURE.md`](https://github.com/beresiartejuan/jaiden/blob/main/docs/ARCHITECTURE.md).
 
 <ArchDiagram />
 
@@ -33,8 +33,11 @@ jaiden/
 │       ├── pdf.rs                # Exportación a PDF
 │       ├── pdf_background.rs     # Fondo oscuro en el PDF
 │       ├── memory.rs             # Límite de memoria (Linux/systemd)
+│       ├── updates.rs            # Canal de actualización (updater, apt o manual) e instalación
 │       └── ai/                   # Conector de IA: perfiles, claves, streaming, web_fetch
-├── docs/ARCHITECTURE.md          # Notas de diseño originales, con el detalle de cada módulo
+├── e2e/                          # Pruebas de extremo a extremo (WebdriverIO + tauri-driver)
+├── scripts/                      # e2e.sh, build-apt-repo.sh, latest-json.mjs…
+├── docs/                         # ARCHITECTURE.md, FORMAT.md, RELEASING.md
 └── website/                      # Este sitio (VitePress)
 ```
 
@@ -85,7 +88,7 @@ write_binary(body: Uint8Array, header "x-path": encodeURIComponent(path)): void 
 export_pdf(args: { path: string; background?: string }): { direct: boolean }
 ```
 
-Además hay cuatro comandos de memoria: `get_memory_config`, `set_memory_config`, `get_memory_usage` y `restart_app`.
+Además hay comandos de memoria (`get_memory_config`, `set_memory_config`, `get_memory_usage`, `restart_app`), de configuración (`get_app_config`, `set_app_config`), del asistente (`ai_*`) y de actualizaciones (`update_channel`, `update_check`, `update_install`).
 
 Los comandos devuelven `Result<_, String>` y el mensaje se muestra en la celda. Los diálogos de abrir y guardar vienen de `@tauri-apps/plugin-dialog`, desde el frontend. Los tipos compartidos están en `src/lib/types.ts` y los wrappers en `src/lib/api.ts`.
 
@@ -114,6 +117,25 @@ Campo `memoryLimitMb` de la configuración de la aplicación (`<app_config_dir>/
 - `memory::startup()` corre antes de Tauri. Si el límite configurado difiere del marcador `JAIDEN_MEM_SCOPE` con el que se lanzó el proceso, hace `exec` de `systemd-run --user --scope …` con `MemoryHigh` al 90 % y `MemoryMax` al límite. Hay una guarda anti-bucle (`JAIDEN_MEM_HOPS`). La decisión es una función pura (`memory::decide`), cubierta por tests.
 - Si falta `systemd-run`, la aplicación arranca normal e informa el motivo.
 - Un hilo emite el evento `memory-usage` cada 2 s; el frontend avisa al 85 %.
+
+## Actualizaciones
+
+`updates.rs` decide quién actualiza según cómo se instaló Jaiden, para no chocar con el gestor de paquetes. El tipo de paquete lo graba el empaquetador de Tauri en el binario (`bundle_type()`).
+
+| Instalación | Canal | Qué hace la app |
+| --- | --- | --- |
+| AppImage | `updater` | Descarga, verifica la firma e instala |
+| `.deb` con `/etc/apt/sources.list.d/jaiden.list` (o `.sources`) | `apt` | Solo avisa; se actualiza con apt |
+| `.deb` o `.rpm` sueltos, Arch, `.tar.gz`, compilado | `manual` | Solo avisa, con enlace a la descarga |
+
+La comprobación lee `latest.json` de la última release de GitHub con el plugin updater; `update_install` solo instala en el canal `updater`, y esa decisión la toma Rust, no el webview. El AppImage se firma con minisign y la app exige que la firma corresponda a la versión anunciada. `JAIDEN_DISABLE_UPDATES=1` desactiva todo. Cómo se publica una versión está en [`docs/RELEASING.md`](https://github.com/beresiartejuan/jaiden/blob/main/docs/RELEASING.md).
+
+## Pruebas e integración continua
+
+- `checks.yml` (reutilizable, lo usan `ci.yml` en cada push y PR, y `release.yml` antes de empaquetar): `pnpm check`, `pnpm test` y `pnpm build`; `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` y `cargo test`.
+- `e2e.yml`: pruebas de extremo a extremo con el binario real, bajo Xvfb. Hoy no bloquean la release. Ver [Contribuir](/desarrollo/contribuir#pruebas-de-extremo-a-extremo-e2e).
+- `docs-check.yml`: compila esta web en ramas distintas de `main` y en PR; `pages.yml` la despliega y arma el repositorio APT.
+- `release.yml`: con un tag `v*`, compila los paquetes, publica la release y actualiza APT y `latest.json`.
 
 ## Decisiones de diseño
 

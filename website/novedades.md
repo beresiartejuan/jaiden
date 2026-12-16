@@ -40,7 +40,6 @@ Correcciones:
 
 - Volver a ejecutar una celda con un `plot3d` visible ya no deja el gráfico 3D sin actualizar por un error interno.
 - El menú ⋯ de una celda (y los demás menús) ya no se cierra solo cuando lo abres justo después de desplazar la hoja.
-
 - Hacer zoom en un gráfico de una función que oscila muy rápido, como `plot(sin(1/x), x)` cerca de 0, ya no congela Jaiden. Donde la curva oscila más rápido de lo que se puede dibujar, ves su envolvente, una banda rellena, con un aviso. Ver [Funciones muy oscilantes](/guia/graficos#funciones-muy-oscilantes).
 
 ## 0.7.1

@@ -4,8 +4,8 @@
 
 <template>
   <figure class="arch">
-    <svg viewBox="0 0 760 470" role="img" aria-labelledby="arch-t" xmlns="http://www.w3.org/2000/svg">
-      <title id="arch-t">Arquitectura de Jaiden: interfaz Svelte, motor Nerdamer y comandos Rust conectados por la API de Tauri</title>
+    <svg viewBox="0 0 760 534" role="img" aria-labelledby="arch-t" xmlns="http://www.w3.org/2000/svg">
+      <title id="arch-t">Arquitectura de Jaiden: interfaz Svelte y motor Nerdamer en el frontend, módulos Rust en el backend, conectados por los comandos de Tauri</title>
       <defs>
         <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0L10 5L0 10z" class="head" />
@@ -46,7 +46,7 @@
       <text x="394" y="250" class="note">IPC de Tauri</text>
 
       <!-- Backend -->
-      <rect x="10" y="270" width="740" height="190" rx="16" class="zone rust" />
+      <rect x="10" y="270" width="740" height="254" rx="16" class="zone rust" />
       <text x="28" y="296" class="zt">Backend · Rust (src-tauri)</text>
 
       <rect x="30" y="312" width="160" height="62" rx="12" class="box" />
@@ -72,6 +72,14 @@
       <rect x="380" y="388" width="350" height="56" rx="12" class="box" />
       <text x="555" y="412" class="bt" text-anchor="middle">memory.rs</text>
       <text x="555" y="430" class="bs" text-anchor="middle">límite de RAM con cgroups de systemd (Linux)</text>
+
+      <rect x="30" y="458" width="335" height="56" rx="12" class="box" />
+      <text x="197" y="482" class="bt" text-anchor="middle">ai/</text>
+      <text x="197" y="500" class="bs" text-anchor="middle">conector de IA, llaves, web_fetch</text>
+
+      <rect x="380" y="458" width="350" height="56" rx="12" class="box" />
+      <text x="555" y="482" class="bt" text-anchor="middle">updates.rs</text>
+      <text x="555" y="500" class="bs" text-anchor="middle">canal de actualización: updater, apt o manual</text>
 
       <line x1="365" y1="343" x2="378" y2="343" class="arrow" marker-end="url(#ah)" />
       <line x1="190" y1="343" x2="203" y2="343" class="arrow" marker-end="url(#ah)" />

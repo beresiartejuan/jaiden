@@ -1,6 +1,6 @@
 # Compilar desde el código
 
-Esta página explica cómo **compilar Jaiden desde el código fuente**. Si solo quieres usarlo en Linux, descarga un paquete ya compilado en [Descargar](/guia/descargar). Para compilar necesitas Node.js, pnpm, Rust y las dependencias de sistema que pide Tauri 2 para tu sistema operativo.
+Esta página explica cómo compilar Jaiden desde el código fuente. Si solo quieres usarlo en Linux, instala un paquete ya compilado desde [Descargar](/guia/descargar). Para compilar necesitas Node.js, pnpm, Rust y las dependencias de sistema que Tauri 2 pide para tu sistema operativo. Los paquetes publicados son solo para Linux; en macOS y Windows compilar es la única vía por ahora.
 
 ## Requisitos generales
 
@@ -62,7 +62,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-Abre la aplicación con recarga en caliente del frontend. La primera vez tarda más porque compila todas las dependencias de Rust.
+Abre la aplicación con recarga en caliente del frontend. La primera vez tarda más porque compila las dependencias de Rust.
 
 ### Generar el instalador
 
@@ -70,12 +70,12 @@ Abre la aplicación con recarga en caliente del frontend. La primera vez tarda m
 pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
 
-Compila en modo *release* y genera los paquetes de tu sistema operativo dentro de `src-tauri/target/release/bundle/`. El `--config` desactiva la firma de actualizaciones, que necesita la clave privada del proyecto: sin él, `pnpm tauri build` termina con «A public key has been found, but no private key». Un Jaiden compilado por ti te avisa de las versiones nuevas, pero no se actualiza solo.
+Compila en modo *release* y deja los paquetes de tu sistema en `src-tauri/target/release/bundle/`. El `--config` desactiva la firma de actualizaciones, que necesita la clave privada del proyecto: sin él, `pnpm tauri build` termina con «A public key has been found, but no private key». Un Jaiden compilado por ti avisa de las versiones nuevas, pero no se actualiza solo.
 
 ## Solo el frontend (sin Rust)
 
-`pnpm dev` levanta únicamente la interfaz en el navegador. Es útil para tocar la UI, pero los comandos de Rust (gráficos, integración numérica, archivos) **no estarán disponibles** fuera de la aplicación de escritorio.
+`pnpm dev` levanta solo la interfaz en el navegador. Sirve para tocar la UI, pero los comandos de Rust (gráficos, integración numérica, archivos) no están disponibles fuera de la aplicación de escritorio.
 
 ## Siguiente paso
 
-Abre la aplicación y sigue los [primeros pasos](/guia/primeros-pasos).
+Con la aplicación abierta, sigue los [primeros pasos](/guia/primeros-pasos). Si vas a modificar el código, lee [Contribuir](/desarrollo/contribuir).

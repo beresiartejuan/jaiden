@@ -13,7 +13,6 @@ const DOCS_SIDEBAR = [
       { text: 'Introducción', link: '/guia/introduccion' },
       { text: 'Descargar', link: '/guia/descargar' },
       { text: 'Primeros pasos', link: '/guia/primeros-pasos' },
-      { text: 'Novedades', link: '/novedades' },
     ],
   },
   {
@@ -29,9 +28,15 @@ const DOCS_SIDEBAR = [
       { text: 'Errores comunes', link: '/guia/errores-comunes' },
       { text: 'Hojas y exportación', link: '/guia/hojas-y-exportacion' },
       { text: 'Pantalla de inicio', link: '/guia/inicio' },
-      { text: 'Asistente de IA', link: '/guia/asistente' },
-      { text: 'Conectar un servicio de IA', link: '/guia/asistente-configuracion' },
       { text: 'Ajustes', link: '/guia/ajustes' },
+    ],
+  },
+  {
+    text: 'Asistente de IA',
+    collapsed: true,
+    items: [
+      { text: 'Qué hace el asistente', link: '/guia/asistente' },
+      { text: 'Conectar un servicio de IA', link: '/guia/asistente-configuracion' },
     ],
   },
   {
@@ -52,13 +57,21 @@ const DOCS_SIDEBAR = [
       { text: 'Compilar desde el código', link: '/guia/instalacion' },
     ],
   },
+  {
+    text: 'Sobre Jaiden',
+    collapsed: false,
+    items: [
+      { text: 'Novedades', link: '/novedades' },
+      { text: 'Privacidad', link: '/privacidad' },
+    ],
+  },
 ]
 
 export default defineConfig({
   lang: 'es',
   title: 'Jaiden',
   description:
-    'Un cuaderno de matemáticas ligero: cálculo simbólico con Nerdamer, gráficos 2D y 3D rápidos en Rust, hojas .jaiden y exportación a Markdown y PDF.',
+    'Cuaderno de matemáticas de escritorio para Linux: cálculo simbólico con Nerdamer, gráficos 2D y 3D dibujados en Rust, constantes con deslizador, hojas .jaiden y exportación a Markdown y PDF. Libre, GPL-3.0.',
   base: '/jaiden/',
   cleanUrls: true,
   lastUpdated: false,
@@ -67,10 +80,11 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/jaiden/favicon.svg' }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/jaiden/favicon-32.png' }],
     ['link', { rel: 'apple-touch-icon', href: '/jaiden/apple-touch-icon.png' }],
-    ['meta', { name: 'theme-color', content: '#7a7bf0' }],
+    ['meta', { name: 'theme-color', content: '#7b3cc8', media: '(prefers-color-scheme: light)' }],
+    ['meta', { name: 'theme-color', content: '#a877ea', media: '(prefers-color-scheme: dark)' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: 'Jaiden' }],
-    ['meta', { property: 'og:description', content: 'Un cuaderno de matemáticas ligero, de escritorio: cálculo simbólico, gráficos 2D y 3D, hojas .jaiden.' }],
+    ['meta', { property: 'og:description', content: 'Cuaderno de matemáticas para Linux: escribe una expresión y obtén el resultado exacto en LaTeX y su gráfica 2D o 3D. Libre y funciona sin conexión.' }],
     ['meta', { property: 'og:image', content: 'https://beresiartejuan.github.io/jaiden/og-image.png' }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
@@ -97,7 +111,7 @@ export default defineConfig({
       {
         text: 'Documentación',
         link: '/documentacion/',
-        activeMatch: '^/(documentacion|guia|tutorial|referencia|desarrollo|novedades)',
+        activeMatch: '^/(documentacion|guia|tutorial|referencia|desarrollo|novedades|privacidad)',
       },
     ],
     sidebar: {
@@ -106,6 +120,7 @@ export default defineConfig({
       '/referencia/': DOCS_SIDEBAR,
       '/desarrollo/': DOCS_SIDEBAR,
       '/novedades': DOCS_SIDEBAR,
+      '/privacidad': DOCS_SIDEBAR,
     },
     socialLinks: [{ icon: 'github', link: REPO }],
     editLink: {
@@ -152,8 +167,8 @@ export default defineConfig({
     },
     footer: {
       message:
-        'Software libre bajo GPL-3.0-or-later. Para agentes de IA: <a href="/jaiden/llms.txt">llms.txt</a>, <a href="/jaiden/llms-full.txt">llms-full.txt</a> y <a href="/jaiden/llm.txt">llm.txt</a>.',
-      copyright: 'Jaiden — un cuaderno de matemáticas ligero.',
+        'Software libre bajo GPL-3.0-or-later. <a href="/jaiden/privacidad">Privacidad</a>. Para agentes de IA: <a href="/jaiden/llms.txt">llms.txt</a>, <a href="/jaiden/llms-full.txt">llms-full.txt</a> y <a href="/jaiden/llm.txt">llm.txt</a>.',
+      copyright: 'Jaiden, cuaderno de matemáticas de escritorio.',
     },
   },
 })

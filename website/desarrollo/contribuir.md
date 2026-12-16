@@ -1,10 +1,10 @@
 # Contribuir
 
-¡Gracias por querer ayudar! Esta página resume cómo preparar el entorno, qué comandos usar y cómo está organizado el código.
+Cómo preparar el entorno, qué comandos usar, cómo probar un cambio y dónde está cada parte del código. El resumen de la política de contribuciones está en [`CONTRIBUTING.md`](https://github.com/beresiartejuan/jaiden/blob/main/CONTRIBUTING.md).
 
 ## Preparar el entorno
 
-Sigue la guía de [compilación desde el código](/guia/instalacion) (Node 24, pnpm, Rust y las dependencias de Tauri) y luego:
+Instala lo que pide [compilar desde el código](/guia/instalacion) (Node 24, pnpm, Rust y las dependencias de Tauri) y luego:
 
 ```bash
 git clone https://github.com/beresiartejuan/jaiden.git
@@ -20,7 +20,7 @@ Desde la raíz del repositorio:
 | Comando | Qué hace |
 | --- | --- |
 | `pnpm tauri dev` | Aplicación de escritorio en modo desarrollo |
-| `pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'` | Compila los instaladores sin firmar el AppImage para el updater (la firma necesita la clave privada del proyecto; ver `docs/RELEASING.md`) |
+| `pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'` | Compila los paquetes sin firmar el AppImage para el updater. Sin el `--config`, el build falla porque la firma necesita la clave privada del proyecto (ver `docs/RELEASING.md`) |
 | `pnpm dev` | Solo el frontend en el navegador (sin comandos de Rust) |
 | `pnpm build` | Comprueba tipos (`tsc`) y compila el frontend con Vite |
 | `pnpm test` | Tests del frontend con Vitest |
@@ -75,7 +75,7 @@ pnpm e2e --release                           # prueba el perfil release
 pnpm e2e -- --spec specs/calculo.e2e.js      # un solo archivo de pruebas
 ```
 
-`scripts/e2e.sh` comprueba los requisitos, compila con `pnpm tauri build --debug --no-bundle`, crea
+`pnpm e2e` ejecuta `scripts/e2e.sh`, que comprueba los requisitos, compila con `pnpm tauri build --debug --no-bundle`, crea
 una carpeta temporal y ejecuta la suite; si no hay `DISPLAY` usa `xvfb-run`. Si `WebKitWebDriver`
 no está en el `PATH`, indica su ruta con `WEBKIT_WEBDRIVER=/ruta/WebKitWebDriver`.
 `JAIDEN_E2E_KEEP=1` conserva la carpeta temporal para revisarla.
@@ -84,7 +84,7 @@ no está en el `PATH`, indica su ruta con `WEBKIT_WEBDRIVER=/ruta/WebKitWebDrive
 carpeta (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME` y `HOME`), con un
 `config.json` sembrado (`e2e/scenarios.js`): nunca se tocan tu configuración, tus hojas recientes
 ni tus instantáneas de recuperación. Sin bus de sesión D-Bus no se accede al llavero del sistema, y
-ninguna prueba usa el asistente ni la red. El `config.json` sembrado pone `memoryLimitMb: null`
+ninguna prueba usa el asistente ni la red, y `JAIDEN_DISABLE_UPDATES=1` evita la comprobación de actualizaciones. El `config.json` sembrado pone `memoryLimitMb: null`
 para que la app no se relance bajo `systemd-run`.
 
 **Qué cubren:** arranque en Inicio y primer arranque con la hoja de bienvenida (y `welcomeShown`);
@@ -97,8 +97,13 @@ y el cambio de tema.
 **Qué no cubren:** los diálogos nativos (Abrir…, Guardar como…, Exportar PDF/Markdown) no se pueden
 manejar con WebDriver, así que no se prueban; tampoco el asistente de IA (necesitaría un proveedor).
 
-En GitHub Actions corren en `.github/workflows/e2e.yml` (push a `main` y PR que toquen `src/`,
-`src-tauri/` o `e2e/`, o a mano), bajo Xvfb. Por ahora no bloquean la release.
+### Integración continua
+
+- `ci.yml` corre en cada push y PR (menos los que solo tocan `website/`, `branding/` o archivos `.md`) y llama a `checks.yml`: `pnpm check`, `pnpm test`, `pnpm build`, `cargo fmt --check`, `cargo clippy` y `cargo test`. `release.yml` repite esas comprobaciones antes de empaquetar.
+- `e2e.yml` corre las E2E en push a `main` y en PR que toquen `src/`, `src-tauri/` o `e2e/`, o a mano, bajo Xvfb. Por ahora no bloquean la release.
+- `docs-check.yml` compila esta web en PR y en ramas distintas de `main`.
+
+Cómo se publica una versión (tag, claves, APT, `latest.json`) está en [`docs/RELEASING.md`](https://github.com/beresiartejuan/jaiden/blob/main/docs/RELEASING.md).
 
 Para escribir pruebas nuevas: los selectores usan roles, `aria-label` y textos de la interfaz (no
 hay `data-testid`); los ayudantes están en `e2e/helpers.js`. Escribe en los editores tecla a tecla
@@ -112,7 +117,7 @@ hay `data-testid`); los ayudantes están en `e2e/helpers.js`. Escribe en los edi
 
 ## Antes de abrir un pull request
 
-1. `pnpm check` y `pnpm test` sin errores (y, si tocaste la interfaz o los flujos de archivos, `pnpm e2e` en Linux).
+1. `pnpm check` y `pnpm test` sin errores; si tocaste la interfaz o los flujos de archivos, también `pnpm e2e` en Linux.
 2. Si tocaste Rust: `cargo test`, `cargo clippy --all-targets -- -D warnings` y `cargo fmt` sin errores ni avisos nuevos.
 3. Prueba el cambio en la aplicación (`pnpm tauri dev`), no solo con los tests.
 4. Si cambias el contrato entre frontend y Rust, actualiza `src/lib/types.ts`, `src/lib/api.ts`, la
@@ -137,6 +142,8 @@ hay `data-testid`); los ayudantes están en `e2e/helpers.js`. Escribe en los edi
 | Funciones soportadas en gráficos e integrales | `src-tauri/src/expr/funcs.rs` |
 | El muestreo o la integración | `src-tauri/src/plot.rs`, `surface.rs`, `integrate.rs` |
 | El PDF o el límite de memoria | `src-tauri/src/pdf.rs`, `pdf_background.rs`, `memory.rs` |
+| Las actualizaciones dentro de la app | `src-tauri/src/updates.rs`, `src/lib/app/updates.ts`, `updater.svelte.ts` |
+| El repositorio APT y la publicación de versiones | `scripts/build-apt-repo.sh`, `.github/workflows/release.yml`, `pages.yml`, `docs/RELEASING.md` |
 
 Más detalle en la [arquitectura](/desarrollo/arquitectura).
 
@@ -152,7 +159,7 @@ pnpm build      # genera website/.vitepress/dist
 pnpm preview    # sirve el resultado en http://localhost:4173/jaiden/
 ```
 
-Se publica automáticamente en GitHub Pages cuando se hace push a `main` con cambios en `website/`. Las páginas están en español y usan LaTeX con la sintaxis `$...$` y `$$...$$`.
+`pages.yml` lo publica en GitHub Pages con cada push a `main` que toque `website/`. Un push que sube la versión en `package.json` no se despliega hasta que exista su release: esa web la publica `release.yml`. Las páginas están en español y usan LaTeX con `$...$` y `$$...$$`.
 
 ## Licencia
 

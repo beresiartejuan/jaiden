@@ -1,7 +1,8 @@
 ---
 layout: page
 title: Jaiden
-titleTemplate: Un cuaderno de matemáticas ligero
+titleTemplate: Cuaderno de matemáticas para Linux
+description: Jaiden es un cuaderno de matemáticas de escritorio para Linux. Escribes expresiones y obtienes el resultado exacto en LaTeX y su gráfica 2D o 3D. Libre, GPL-3.0.
 footer: false
 sidebar: false
 ---
@@ -14,20 +15,24 @@ sidebar: false
 <template #def>
 <ClientOnly>
 
-$$f(x) = x^3 - 3x$$
+$$f(x) = x^3 - 3 \cdot x$$
 
 </ClientOnly>
 </template>
 <template #diff>
 <ClientOnly>
 
-$$\frac{d}{dx}f(x) = 3x^2 - 3$$
+$$3 \cdot x^{2} - 3$$
 
 </ClientOnly>
 </template>
 </CellDemo>
 
+<PlotDemo />
+
 <Features />
+
+<Assistant />
 
 <Arch />
 

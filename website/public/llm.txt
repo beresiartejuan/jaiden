@@ -8,6 +8,7 @@ Versión completa en texto plano para modelos: https://beresiartejuan.github.io/
 
 - [Documentación](https://beresiartejuan.github.io/jaiden/documentacion/): índice de toda la documentación, por secciones: empezar, usar Jaiden, asistente de IA, referencia y desarrollo.
 - [Novedades](https://beresiartejuan.github.io/jaiden/novedades): cambios de cada versión, de la 0.1.0 a la más reciente.
+- [Privacidad](https://beresiartejuan.github.io/jaiden/privacidad): qué sale del equipo y adónde (búsqueda de actualizaciones en GitHub, asistente de IA opcional, consultas web del asistente, «Informar un problema»), dónde se guardan las llaves de API y los datos locales, cómo desactivarlo y qué carga esta web.
 
 ## Guía
 

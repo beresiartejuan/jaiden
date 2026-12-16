@@ -80,9 +80,8 @@ onBeforeUnmount(() => { timers.forEach(clearTimeout); io?.disconnect(); offRevea
 <template>
   <section id="asi-se-ve" class="sec" ref="root">
     <header class="head rv">
-      <p class="eyebrow">Así se ve</p>
-      <h2>Escribes. Jaiden resuelve y dibuja.</h2>
-      <p class="sub">Cada celda es una línea de pensamiento: resultados exactos en LaTeX, aproximación decimal y gráficos al instante.</p>
+      <h2>Tres líneas: la función, su derivada y la gráfica de las dos</h2>
+      <p class="sub">Cada línea de una celda de cálculo es una instrucción. La primera define <code>f</code>, la segunda la deriva y la tercera dibuja ambas entre −3 y 3. Las celdas siguientes también pueden usar <code>f</code>.</p>
     </header>
 
     <div class="window rv">
@@ -102,7 +101,7 @@ onBeforeUnmount(() => { timers.forEach(clearTimeout); io?.disconnect(); offRevea
         </div>
         <div class="out">
           <div class="res" :class="{ show: stage >= 1 }"><slot name="def" /></div>
-          <div class="res" :class="{ show: stage >= 2 }"><slot name="diff" /><span class="pill">3·x² − 3</span></div>
+          <div class="res" :class="{ show: stage >= 2 }"><slot name="diff" /></div>
           <div class="plot" :class="{ show: stage >= 3 }">
             <svg :viewBox="`0 0 ${W} ${H}`" role="img" aria-label="Gráfico de f(x) = x³ − 3x y de su derivada entre −3 y 3">
               <defs><clipPath id="cd-clip"><rect :width="W" :height="H" /></clipPath></defs>
@@ -147,7 +146,6 @@ code :deep(.n) { font-style: normal; color: var(--jd-num); } code :deep(.o) { fo
 .res { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; max-height: 0; opacity: 0; overflow: hidden; transform: translateY(8px); transition: opacity .6s, transform .6s, max-height .6s; }
 .res.show { max-height: 120px; opacity: 1; transform: none; }
 .res :deep(p) { margin: 8px 0; } .res :deep(mjx-container) { margin: 8px 0 !important; font-size: 112%; }
-.pill { font-family: var(--vp-font-family-mono); font-size: 12.5px; padding: 2px 10px; border-radius: 999px; background: var(--vp-c-brand-soft); color: var(--vp-c-brand-1); }
 .plot { max-height: 0; opacity: 0; overflow: hidden; transition: opacity .6s, max-height .8s; }
 .plot.show { max-height: 340px; opacity: 1; margin-top: 14px; }
 .plot svg { display: block; width: 100%; height: auto; border-radius: 10px; background: var(--jd-surface); border: 1px solid var(--jd-glass-border); }

@@ -107,6 +107,7 @@ mjx-container[display='true'] { margin: 1em 0 !important; }
 
 /* Tablas más legibles */
 .vp-doc table { display: table; width: 100%; }
+@media (max-width: 768px) { .vp-doc table { display: block; overflow-x: auto; } }
 .vp-doc th { background: var(--vp-c-bg-soft); }
 kbd {
   font-family: var(--vp-font-family-mono); font-size: 0.82em; padding: 1px 6px;
@@ -124,6 +125,9 @@ kbd {
   --jd-glass-strong: rgba(255, 255, 255, 0.86);
   --jd-glass-border: rgba(123, 60, 200, 0.18);
   --jd-hero-veil: rgba(243, 244, 248, 0.45);
+  /* Fondo de los botones principales: texto blanco con contraste de 4,5:1 o más en ambos temas */
+  --jd-btn-1: #5a2a9c;
+  --jd-btn-2: #7b3cc8;
 }
 .dark {
   --jd-c1: #8a52e0;
@@ -134,6 +138,8 @@ kbd {
   --jd-glass-strong: rgba(24, 25, 32, 0.8);
   --jd-glass-border: rgba(255, 255, 255, 0.09);
   --jd-hero-veil: rgba(18, 19, 24, 0.6);
+  --jd-btn-1: #6a2fb3;
+  --jd-btn-2: #7b3cc8;
 }
 html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -156,10 +162,11 @@ html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 .landing .eyebrow { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--vp-c-brand-1); }
 .landing h2 { margin: 10px 0 0; border: 0; padding: 0; font-size: clamp(28px, 4.4vw, 44px); line-height: 1.12; font-weight: 800; letter-spacing: -0.03em; color: var(--vp-c-text-1); text-wrap: balance; }
 .landing .sub { margin: 16px auto 0; font-size: 17px; line-height: 1.65; color: var(--vp-c-text-2); text-wrap: pretty; }
+.landing .sub code, .landing .facts code { font-family: var(--vp-font-family-mono); font-size: .86em; padding: 1px 6px; border-radius: 6px; color: var(--vp-c-text-1); background: var(--vp-c-bg-soft); border: 1px solid var(--vp-c-divider); white-space: nowrap; }
 .landing .rv { opacity: 0; transform: translateY(24px); transition: opacity .7s var(--d, 0ms) ease, transform .7s var(--d, 0ms) cubic-bezier(.2,.7,.2,1); }
 .landing .rv.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .landing .rv { opacity: 1; transform: none; transition: none; } }
-@media (max-width: 640px) { .landing .sec { padding-top: 72px; } }
+@media (max-width: 640px) { .landing .sec { padding: 72px 16px 0; } .landing .head { margin-bottom: 36px; } .landing .sub { font-size: 16px; } }
 
 /* MathJax dentro de slots de componentes: Vue descarta los <style> de la plantilla */
 mjx-assistive-mml { position: absolute !important; top: 0; left: 0; clip: rect(1px, 1px, 1px, 1px); width: 1px; height: 1px; overflow: hidden; padding: 1px 0 0 0; border: 0; user-select: none; }
