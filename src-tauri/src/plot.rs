@@ -235,6 +235,7 @@ pub async fn sample_function(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "linux")]
     const EXPECTED_DIGESTS: [(usize, u64); 6] = [
         (644, 6883152792526352039),
         (1726, 11708479496987360374),
@@ -363,6 +364,7 @@ mod tests {
     }
 
     /// Huella FNV-1a de los bits exactos de la salida (caracterización: fija el muestreo bit a bit).
+    #[cfg(target_os = "linux")]
     fn digest(r: &SampleResult) -> (usize, u64) {
         let mut h: u64 = 0xcbf2_9ce4_8422_2325;
         let mut mix = |v: u64| {
@@ -376,6 +378,9 @@ mod tests {
         (r.xs.len(), h)
     }
 
+    // Huella bit a bit: depende de la libm del sistema (sin, tan… difieren en el último bit en
+    // Windows), así que solo se comprueba en Linux, donde se registró.
+    #[cfg(target_os = "linux")]
     #[test]
     fn characterisation_exact_samples() {
         let got: Vec<_> = [

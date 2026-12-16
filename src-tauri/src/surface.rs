@@ -87,6 +87,7 @@ pub async fn sample_surface(args: SurfaceArgs) -> Result<SurfaceResult, String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "linux")]
     const EXPECTED_SURFACE_DIGEST: u64 = 14756014463827635910;
 
     fn args(expr: &str) -> SurfaceArgs {
@@ -158,6 +159,9 @@ mod tests {
         );
     }
 
+    // Huella bit a bit: depende de la libm del sistema (sin, tan… difieren en el último bit en
+    // Windows), así que solo se comprueba en Linux, donde se registró.
+    #[cfg(target_os = "linux")]
     #[test]
     fn characterisation_exact_surface() {
         let mut a = args("sin(x)*cos(y)+1/(x-y)");
