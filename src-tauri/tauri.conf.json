@@ -24,6 +24,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": [
       "deb",
       "rpm",
@@ -81,6 +82,15 @@
           "/usr/share/mime/packages/jaiden.xml": "linux/jaiden-mime.xml"
         }
       }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "PENDIENTE: ejecuta scripts/set-updater-pubkey.sh con la clave pública del updater (ver docs/RELEASING.md)",
+      "endpoints": [
+        "https://github.com/beresiartejuan/jaiden/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true
     }
   }
 }

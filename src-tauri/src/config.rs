@@ -267,6 +267,10 @@ pub struct AppConfig {
     pub welcome_shown: bool,
     pub groups: Vec<Group>,
     pub pinned: Vec<String>,
+    /// Buscar actualizaciones al iniciar (como mucho una vez cada 24 h).
+    pub check_updates: bool,
+    /// Última comprobación automática de actualizaciones (ms desde la época Unix).
+    pub last_update_check: Option<u64>,
     /// Claves que esta versión no conoce: se conservan al reescribir.
     pub extra: Map<String, Value>,
 }
@@ -283,12 +287,14 @@ impl Default for AppConfig {
             welcome_shown: false,
             groups: Vec::new(),
             pinned: Vec::new(),
+            check_updates: true,
+            last_update_check: None,
             extra: Map::new(),
         }
     }
 }
 
-const KNOWN: [&str; 9] = [
+const KNOWN: [&str; 11] = [
     "schemaVersion",
     "memoryLimitMb",
     "theme",
@@ -298,6 +304,8 @@ const KNOWN: [&str; 9] = [
     "welcomeShown",
     "groups",
     "pinned",
+    "checkUpdates",
+    "lastUpdateCheck",
 ];
 
 fn parse_limit(v: &Value) -> Option<Option<u64>> {
@@ -306,6 +314,14 @@ fn parse_limit(v: &Value) -> Option<Option<u64>> {
     }
     let n = v.as_u64()?;
     (n >= MIN_LIMIT_MB).then_some(Some(n))
+}
+
+/// Marca de tiempo en ms (entero no negativo); `null` = nunca.
+fn parse_timestamp(v: &Value) -> Option<Option<u64>> {
+    if v.is_null() {
+        return Some(None);
+    }
+    v.as_u64().map(Some)
 }
 
 fn parse_theme(v: &Value) -> Option<String> {
@@ -396,6 +412,18 @@ pub fn from_value(root: &Map<String, Value>) -> (AppConfig, Vec<String>) {
             None => bad.push("pinned".into()),
         }
     }
+    if let Some(v) = root.get("checkUpdates") {
+        match v.as_bool() {
+            Some(b) => c.check_updates = b,
+            None => bad.push("checkUpdates".into()),
+        }
+    }
+    if let Some(v) = root.get("lastUpdateCheck") {
+        match parse_timestamp(v) {
+            Some(t) => c.last_update_check = t,
+            None => bad.push("lastUpdateCheck".into()),
+        }
+    }
     for (k, v) in root {
         if !KNOWN.contains(&k.as_str()) {
             c.extra.insert(k.clone(), v.clone());
@@ -425,6 +453,8 @@ impl AppConfig {
             serde_json::to_value(&self.groups).unwrap_or_default(),
         );
         m.insert("pinned".into(), json!(self.pinned));
+        m.insert("checkUpdates".into(), json!(self.check_updates));
+        m.insert("lastUpdateCheck".into(), json!(self.last_update_check));
         Value::Object(m)
     }
 
@@ -497,6 +527,13 @@ impl AppConfig {
                 "pinned" => {
                     let a = v.as_array().ok_or("pinned debe ser una lista.")?;
                     next.pinned = clean_paths(a, MAX_PINNED);
+                }
+                "checkUpdates" => {
+                    next.check_updates = v.as_bool().ok_or("checkUpdates debe ser booleano.")?
+                }
+                "lastUpdateCheck" => {
+                    next.last_update_check = parse_timestamp(v)
+                        .ok_or("lastUpdateCheck debe ser una marca de tiempo o null.")?
                 }
                 other => {
                     next.extra.insert(other.to_string(), v.clone());
@@ -1099,6 +1136,58 @@ mod tests {
             "{:?}",
             names(&d)
         );
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn update_fields_default_parse_and_patch() {
+        // Archivos anteriores a 0.9: buscar al iniciar, nunca comprobado.
+        let (c, bad) = from_value(json!({"schemaVersion": 2}).as_object().unwrap());
+        assert!(bad.is_empty());
+        assert!(c.check_updates);
+        assert_eq!(c.last_update_check, None);
+        let v = c.view(8000);
+        assert_eq!(v["checkUpdates"], true);
+        assert!(v["lastUpdateCheck"].is_null());
+
+        let (c, bad) = from_value(
+            json!({"checkUpdates": false, "lastUpdateCheck": 1_765_000_000_000u64})
+                .as_object()
+                .unwrap(),
+        );
+        assert!(bad.is_empty());
+        assert!(!c.check_updates);
+        assert_eq!(c.last_update_check, Some(1_765_000_000_000));
+
+        // Valores inválidos: vuelven al defecto sin tocar el resto, y se avisa.
+        let (c, bad) = from_value(
+            json!({"checkUpdates": "no", "lastUpdateCheck": -5, "theme": "dark"})
+                .as_object()
+                .unwrap(),
+        );
+        assert!(c.check_updates);
+        assert_eq!(c.last_update_check, None);
+        assert_eq!(c.theme, "dark");
+        assert_eq!(bad, vec!["checkUpdates", "lastUpdateCheck"]);
+
+        let mut c = AppConfig::default();
+        c.apply_patch(&json!({"checkUpdates": false, "lastUpdateCheck": 42}))
+            .unwrap();
+        assert!(!c.check_updates);
+        assert_eq!(c.last_update_check, Some(42));
+        c.apply_patch(&json!({"lastUpdateCheck": null})).unwrap();
+        assert_eq!(c.last_update_check, None);
+        let before = c.clone();
+        assert!(c.apply_patch(&json!({"checkUpdates": 1})).is_err());
+        assert!(c.apply_patch(&json!({"lastUpdateCheck": "ayer"})).is_err());
+        assert_eq!(c, before);
+
+        // Se guardan en el archivo y no quedan como claves desconocidas.
+        let d = tmpdir("upd");
+        save(&d, &c).unwrap();
+        let back = load(&d);
+        assert_eq!(back, c);
+        assert!(back.extra.is_empty());
         fs::remove_dir_all(&d).unwrap();
     }
 }

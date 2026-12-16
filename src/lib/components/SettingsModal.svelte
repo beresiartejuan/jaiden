@@ -322,6 +322,15 @@
     </div>
   {/if}
 
+  <div class="grp app">Actualizaciones</div>
+  <label class="row">
+    <span class="lbl">
+      <b>Buscar actualizaciones al iniciar</b>
+      <small>Como mucho una vez al día, sin interrumpir: si hay una versión nueva aparece un aviso. Con el AppImage puedes instalarla desde la app; con apt o un paquete instalado a mano, te dice cómo. También puedes buscar cuando quieras desde Más → Buscar actualizaciones.</small>
+    </span>
+    <input class="sw" type="checkbox" checked={appConfig.checkUpdates} onchange={(e) => saveApp({ checkUpdates: e.currentTarget.checked })} />
+  </label>
+
   <div class="grp app" bind:this={aiSection}>Asistente de IA</div>
   <AiSettings />
 

@@ -38,4 +38,37 @@ describe("Ajustes y tema", () => {
     await browser.waitUntil(async () => (await theme()) === "light", { timeoutMsg: "No volvió a claro" });
     await browser.waitUntil(() => h.readConfig().theme === "light", { timeoutMsg: "config.json no guardó el tema" });
   });
+
+  it("la opción «Buscar actualizaciones al iniciar» se guarda en config.json", async () => {
+    await h.chooseMenuItem(await moreMenu(), "Ajustes…");
+    const dialog = await $('[role="dialog"][aria-label="Ajustes"]');
+    const toggle = await dialog.$("label*=Buscar actualizaciones al iniciar").$('input[type="checkbox"]');
+    await toggle.scrollIntoView();
+    expect(await toggle.isSelected()).toBe(true);
+    await toggle.click();
+    await browser.waitUntil(() => h.readConfig().checkUpdates === false, { timeoutMsg: "config.json no guardó checkUpdates" });
+    await toggle.click();
+    await browser.waitUntil(() => h.readConfig().checkUpdates === true, { timeoutMsg: "config.json no volvió a checkUpdates" });
+    await browser.keys("Escape");
+    await expect(dialog).not.toBeExisting();
+  });
+
+  it("«Acerca de Jaiden» muestra la versión y la instalación, sin buscar actualizaciones (JAIDEN_DISABLE_UPDATES)", async () => {
+    await h.chooseMenuItem(await moreMenu(), "Acerca de Jaiden");
+    const dialog = await $('[role="dialog"][aria-label="Acerca de Jaiden"]');
+    await expect(dialog).toBeDisplayed();
+    await expect(dialog.$("p*=Versión")).toHaveText(/^Versión \d+\.\d+\.\d+/);
+    // Binario sin empaquetar: ni AppImage ni paquete.
+    await expect(dialog.$("span*=Compilado desde el código")).toBeExisting();
+    await expect(dialog.$("span*=Desactivadas en esta instalación")).toBeExisting();
+    await expect(dialog.$("button*=Informar un problema")).toBeExisting();
+    await browser.keys("Escape");
+    await expect(dialog).not.toBeExisting();
+
+    // Desde el menú: avisa de que están desactivadas y no hace ninguna petición.
+    await h.chooseMenuItem(await moreMenu(), "Buscar actualizaciones");
+    await expect($(".toast*=JAIDEN_DISABLE_UPDATES")).toBeDisplayed();
+    // La comprobación automática tampoco corrió (no anotó la fecha).
+    expect(h.readConfig().lastUpdateCheck ?? null).toBe(null);
+  });
 });

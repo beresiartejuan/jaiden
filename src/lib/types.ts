@@ -69,6 +69,10 @@ export interface AppConfig {
   groups: Group[];
   /** Favourite sheets, newest pin first. */
   pinned: string[];
+  /** Look for updates at startup (at most once every 24 h). */
+  checkUpdates: boolean;
+  /** Last automatic update check (ms since the Unix epoch); null = never. */
+  lastUpdateCheck: number | null;
 }
 
 export type CellType = "markdown" | "math" | "plot";

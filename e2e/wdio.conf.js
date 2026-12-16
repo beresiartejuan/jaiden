@@ -59,6 +59,8 @@ function driverEnv(dirs, dir) {
   const e = { ...process.env, ...dirs };
   // La clave de IA por entorno nunca llega a la app: ninguna prueba habla con un proveedor.
   delete e.JAIDEN_AI_KEY;
+  // Nunca se buscan actualizaciones de verdad (ni la comprobación automática al iniciar).
+  e.JAIDEN_DISABLE_UPDATES = "1";
   // Sin bus de sesión: ni llavero del SO ni servicios del escritorio del usuario.
   e.DBUS_SESSION_BUS_ADDRESS = `unix:path=${path.join(dir, "no-dbus")}`;
   e.NO_AT_BRIDGE = "1"; // sin bus de accesibilidad (evita avisos de AT-SPI)

@@ -10,6 +10,8 @@
   import { serializeSheet } from "./lib/sheet/model";
   import { SheetSession } from "./lib/sheet/session.svelte";
   import { FileActions } from "./lib/app/fileActions.svelte";
+  import { Updates } from "./lib/app/updater.svelte";
+  import { AUTO_CHECK_DELAY_MS } from "./lib/app/updates";
   import { RecoverySnapshots, SNAPSHOT_INTERVAL_MS } from "./lib/app/recovery";
   import { editorHistoryDepths } from "./lib/ui/editor";
   import { isTextTarget, resolveShortcut, type ShortcutAction } from "./lib/app/shortcuts";
@@ -31,6 +33,8 @@
   import AiPanel from "./lib/components/AiPanel.svelte";
   import Toasts from "./lib/components/Toasts.svelte";
   import BusyIndicator from "./lib/components/BusyIndicator.svelte";
+  import UpdateBanner from "./lib/components/UpdateBanner.svelte";
+  import AboutDialog from "./lib/components/AboutDialog.svelte";
 
   const engine = createEngine();
   const session = new SheetSession(engine);
@@ -44,9 +48,11 @@
     () => session,
   );
   const files = new FileActions(session, snapshots, () => (showHome = false));
+  const updates = new Updates(() => files.restart());
 
   let showSettings = $state(false);
   let showCheatsheet = $state(false);
+  let showAbout = $state(false);
   let settingsSection = $state<"ai" | "ai-permissions" | undefined>(undefined);
   let aiOpen = $state(false);
   let showHome = $state(false); // home screen on top of the sheet (the sheet stays in memory)
@@ -119,7 +125,7 @@
     const hit = resolveShortcut(e, {
       home: showHome,
       blocked: files.blocked,
-      modal: showSettings || showCheatsheet,
+      modal: showSettings || showCheatsheet || showAbout,
       recovery: files.recovery.length > 0,
       textTarget: isTextTarget(e.target),
       editorHistory: editorHistoryDepths(e.target) ?? undefined,
@@ -130,6 +136,7 @@
     if (hit.action) shortcutActions[hit.action]();
   }
 
+  let updateTimer: ReturnType<typeof setTimeout> | undefined;
   onMount(() => {
     const unlistenClose = subscribe(() => getCurrentWindow().onCloseRequested((e) => files.onCloseRequested(e)));
     const unlistenMem = subscribe(() =>
@@ -153,6 +160,8 @@
         } finally {
           starting = false;
         }
+        // Once the first screen is up, and never blocking it.
+        updateTimer = setTimeout(() => updates.autoCheck(), AUTO_CHECK_DELAY_MS);
       })
       .catch(() => (starting = false));
 
@@ -176,6 +185,7 @@
         /* nada */
       }
       clearInterval(snapTimer);
+      clearTimeout(updateTimer);
       window.removeEventListener("blur", saveSnapshot);
       document.removeEventListener("visibilitychange", onhide);
       history.dispose();
@@ -210,6 +220,8 @@
     redoLabel={history.redoLabel}
     onundo={() => session.undo()}
     onredo={() => session.redo()}
+    oncheckupdates={() => updates.check()}
+    onabout={() => (showAbout = true)}
     onsave={() => files.save()}
     onsaveas={() => files.saveAs()}
     onexport={() => files.exportMarkdown()}
@@ -294,6 +306,9 @@
 {#if showCheatsheet}
   <CheatsheetModal onclose={() => (showCheatsheet = false)} />
 {/if}
+{#if showAbout}
+  <AboutDialog {updates} onclose={() => (showAbout = false)} />
+{/if}
 {#if showSettings}
   <SettingsModal
     settings={session.sheet.settings}
@@ -316,6 +331,7 @@
   <ConfirmDialog title={files.confirm.title} message={files.confirm.message} onchoose={files.confirm.resolve} />
 {/if}
 <BusyIndicator />
+<UpdateBanner {updates} dirty={session.dirty} />
 <Toasts />
 
 <style>

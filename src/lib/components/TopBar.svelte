@@ -41,6 +41,8 @@
     redoLabel = null,
     onundo,
     onredo,
+    oncheckupdates,
+    onabout,
   }: {
     title: string;
     dirty: boolean;
@@ -77,6 +79,10 @@
     redoLabel?: string | null;
     onundo: () => void;
     onredo: () => void;
+    /** Más → Buscar actualizaciones. */
+    oncheckupdates: () => void;
+    /** Más → Acerca de Jaiden. */
+    onabout: () => void;
   } = $props();
 
   let width = $state(1200);
@@ -179,6 +185,9 @@
         <div class="menu-label">Ayuda</div>
         <button class="menu-item" role="menuitem" onclick={() => { close(); oncheatsheet(); }}><Icon name="calc" size={16} /><span class="lbl">Chuleta de funciones</span></button>
         <button class="menu-item" role="menuitem" onclick={() => { close(); onwelcome(); }}><Icon name="help" size={16} /><span class="lbl">Hoja de bienvenida</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" role="menuitem" onclick={() => { close(); oncheckupdates(); }}><Icon name="update" size={16} /><span class="lbl">Buscar actualizaciones</span></button>
+        <button class="menu-item" role="menuitem" onclick={() => { close(); onabout(); }}><Icon name="info" size={16} /><span class="lbl">Acerca de Jaiden</span></button>
       {/snippet}
     </Menu>
   </div>

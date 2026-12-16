@@ -19,6 +19,8 @@ export const appConfig = $state<AppConfig & { loaded: boolean }>({
   groups: [],
   pinned: [],
   welcomeShown: true, // until the real value loads: never flash the tutorial
+  checkUpdates: true,
+  lastUpdateCheck: null,
 });
 
 function apply(c: AppConfig) {
@@ -31,6 +33,8 @@ function apply(c: AppConfig) {
   appConfig.welcomeShown = c.welcomeShown ?? true;
   appConfig.groups = parseGroups(c.groups);
   appConfig.pinned = Array.isArray(c.pinned) ? c.pinned : [];
+  appConfig.checkUpdates = c.checkUpdates ?? true;
+  appConfig.lastUpdateCheck = typeof c.lastUpdateCheck === "number" ? c.lastUpdateCheck : null;
 }
 
 /** Loads the config from Rust. On failure the in-memory defaults stay (the app still works). */

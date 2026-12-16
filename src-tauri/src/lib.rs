@@ -10,12 +10,14 @@ mod plot;
 mod preview;
 mod recovery;
 mod surface;
+mod updates;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     memory::startup();
     tauri::Builder::default()
         .manage(ai::AiState::new())
+        .manage(updates::UpdateState::default())
         .setup(|app| {
             ai::init(app.handle());
             memory::start_monitor(app.handle().clone());
@@ -23,6 +25,8 @@ pub fn run() {
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        // Sin permisos en las capabilities: se usa solo desde updates.rs.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             plot::sample_function,
             surface::sample_surface,
@@ -56,6 +60,9 @@ pub fn run() {
             ai::ai_chat,
             ai::ai_cancel_chat,
             ai::ai_web_fetch,
+            updates::update_channel,
+            updates::update_check,
+            updates::update_install,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,5 +1,5 @@
 // Typed wrappers for the Tauri commands defined in src-tauri (see docs/ARCHITECTURE.md).
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import type { AppConfig } from "./types";
 
 export interface SampleResult {
@@ -173,4 +173,44 @@ export function recoveryDelete(sessionId: string): Promise<void> {
 /** Snapshots left by crashed sessions (never this session's, nor those of live processes). Newest first. */
 export function recoveryList(sessionId: string): Promise<RecoveryEntry[]> {
   return invoke<RecoveryEntry[]>("recovery_list", { sessionId });
+}
+
+// ---------- Actualizaciones (src-tauri/src/updates.rs) ----------
+
+/** Who updates this install: the app itself (AppImage), apt (.deb + Jaiden's APT repo) or the user. */
+export type UpdateChannel = "updater" | "apt" | "manual";
+
+export interface UpdateChannelInfo {
+  channel: UpdateChannel;
+  /** "appimage" | "deb" | "rpm" | "pacman" | "windows" | "macos" | "none" (built from source, tar.gz). */
+  bundle: string;
+  /** JAIDEN_DISABLE_UPDATES is set: no checks at all. */
+  disabled: boolean;
+  version: string;
+  /** e.g. "Ubuntu 24.04.1 LTS (x86_64)". */
+  os: string;
+}
+
+export type UpdateCheck =
+  | { status: "disabled" }
+  | { status: "upToDate" }
+  | { status: "available"; version: string; notes: string | null; date: string | null };
+
+export type UpdateInstallEvent =
+  | { event: "progress"; downloaded: number; total: number | null }
+  | { event: "installing" };
+
+export function updateChannel(): Promise<UpdateChannelInfo> {
+  return invoke<UpdateChannelInfo>("update_channel");
+}
+
+export function updateCheck(): Promise<UpdateCheck> {
+  return invoke<UpdateCheck>("update_check");
+}
+
+/** Downloads, verifies and installs the update found by the last check (only on the "updater" channel). */
+export async function updateInstall(onEvent: (e: UpdateInstallEvent) => void): Promise<void> {
+  const channel = new Channel<UpdateInstallEvent>();
+  channel.onmessage = onEvent;
+  await invoke("update_install", { onEvent: channel });
 }

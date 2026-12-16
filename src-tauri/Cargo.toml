@@ -34,6 +34,8 @@ url = "2"
 flate2 = "1"
 # Post-proceso de los PDF de hojas oscuras (pintar el fondo bajo el contenido, ver pdf_background.rs).
 lopdf = "0.48"
+# Actualizaciones dentro de la app (solo AppImage; ver updates.rs). Se usa desde Rust, sin permisos en el webview.
+tauri-plugin-updater = "2.14.1"
 
 # PDF directo en Linux: PrintOperation de WebKitGTK (mismas versiones que usa wry).
 [target.'cfg(target_os = "linux")'.dependencies]
