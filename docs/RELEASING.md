@@ -46,6 +46,13 @@ en un repositorio público). Se ejecuta:
 - a mano (`workflow_dispatch`);
 - desde `release.yml` (`workflow_call`, con `require-apt: true`).
 
+**GitHub Pages ignora un segundo despliegue del mismo commit.** El commit que sube la versión
+toca `website/` (novedades), así que su push dispararía un despliegue *antes* de que exista la
+release, con `/apt` todavía sin la versión nueva; el despliegue posterior de `release.yml` sería
+del mismo commit y Pages lo descartaría (pasó en la 0.9.0). Por eso el job `gate` de `pages.yml`
+no despliega un push cuyo `package.json` anuncia una versión sin release publicada: esa web la
+publica `release.yml`.
+
 Si falta el secreto `APT_GPG_PRIVATE_KEY`, en los dos primeros casos la web se publica igual **sin**
 `/apt` (con un aviso en el resumen del flujo); en una release, el job falla. Por eso el secreto
 tiene que existir siempre: un push de documentación sin él borraría el repositorio APT publicado.
