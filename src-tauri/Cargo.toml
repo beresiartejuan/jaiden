@@ -1,6 +1,6 @@
 [package]
 name = "jaiden"
-version = "0.9.1"
+version = "0.10.0"
 description = "Cuaderno de matemáticas de escritorio con cálculo simbólico (Nerdamer), gráficos 2D y exportación a PDF"
 authors = ["Juan Beresiarte"]
 license = "GPL-3.0-or-later"

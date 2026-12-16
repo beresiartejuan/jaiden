@@ -6,7 +6,7 @@ description: Qué cambió en cada versión de Jaiden, de la más reciente a la m
 
 Cada versión de Jaiden, de la más reciente a la más antigua, con un resumen de lo que trae. **Ver todos los cambios** abre la lista completa: lo añadido, lo cambiado, lo corregido y los cambios internos. El mismo registro, en texto plano, está en [CHANGELOG.md](https://github.com/beresiartejuan/jaiden/blob/main/CHANGELOG.md).
 
-## 0.10.0 <Badge type="tip" text="FECHA-0.10.0" /> {#_0-10-0}
+## 0.10.0 <Badge type="tip" text="16 dic 2026" /> {#_0-10-0}
 
 Jaiden llega a Windows 10 y 11.
 
@@ -15,7 +15,7 @@ Jaiden llega a Windows 10 y 11.
 - Las rutas de Windows (`C:\Users\Ana\hoja.jaiden`, mezcla de barras y carpetas de red) funcionan en toda la interfaz.
 - `apt upgrade` ya no falla justo después de publicarse una versión nueva, y desaparece el aviso de i386.
 
-<ReleaseNotes version="0.10.0" date="FECHA-0.10.0">
+<ReleaseNotes version="0.10.0" date="16 de diciembre de 2026">
 
 El instalador de Windows no tiene firma de código, así que Windows puede mostrar «Windows protegió tu PC». La guía de [Descargar](/guia/descargar#windows) explica el motivo y cómo comprobar la descarga con `Get-FileHash`.
 

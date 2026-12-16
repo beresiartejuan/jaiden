@@ -23,8 +23,6 @@ on:
         type: boolean
         default: false
   workflow_dispatch:
-  push: # TEMPORAL: prueba en la rama windows-0.10; quitar antes de fusionar
-    branches: [windows-0.10]
 
 permissions:
   contents: read

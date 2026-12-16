@@ -2963,7 +2963,7 @@ Fuente: https://beresiartejuan.github.io/jaiden/novedades
 
 Cada versión de Jaiden, de la más reciente a la más antigua, con un resumen de lo que trae. **Ver todos los cambios** abre la lista completa: lo añadido, lo cambiado, lo corregido y los cambios internos. El mismo registro, en texto plano, está en [CHANGELOG.md](https://github.com/beresiartejuan/jaiden/blob/main/CHANGELOG.md).
 
-### 0.10.0 (FECHA-0.10.0)
+### 0.10.0 (16 dic 2026)
 
 Jaiden llega a Windows 10 y 11.
 
