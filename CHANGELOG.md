@@ -2,6 +2,13 @@
 
 Todos los cambios relevantes para quien usa Jaiden. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/). La versión con enlaces está en las [Novedades](https://beresiartejuan.github.io/jaiden/novedades) de la documentación.
 
+## [Sin publicar]
+
+### Corregido
+
+- Repositorio APT: `apt upgrade` podía fallar (con la sugerencia `--fix-missing`) justo después de publicar una versión, porque la caché de GitHub Pages mezclaba un `InRelease` nuevo con un `Packages` viejo. Ahora el repositorio usa `Acquire-By-Hash` y conserva los índices del despliegue anterior.
+- La línea del repositorio APT lleva `arch=amd64,arm64`, para que quien tiene i386 como arquitectura extra no vea el aviso «no admite la arquitectura i386» (inofensivo); la guía de descarga explica cómo quitarlo si ya añadiste el repositorio.
+
 ## [0.9.1] - 2026-12-16
 
 ### Añadido

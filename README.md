@@ -44,7 +44,7 @@ En Debian, Ubuntu y derivadas, lo más cómodo es el repositorio APT de Jaiden (
 ```bash
 sudo install -d -m 0755 /etc/apt/keyrings
 curl -fsSL https://beresiartejuan.github.io/jaiden/apt/jaiden.gpg | sudo tee /etc/apt/keyrings/jaiden.gpg >/dev/null
-echo "deb [signed-by=/etc/apt/keyrings/jaiden.gpg] https://beresiartejuan.github.io/jaiden/apt stable main" | sudo tee /etc/apt/sources.list.d/jaiden.list
+echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/jaiden.gpg] https://beresiartejuan.github.io/jaiden/apt stable main" | sudo tee /etc/apt/sources.list.d/jaiden.list
 sudo apt update && sudo apt install jaiden
 ```
 

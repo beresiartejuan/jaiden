@@ -65,8 +65,21 @@ apt/
 ├── index.html                    # enlace a la guía de instalación
 ├── dists/stable/{Release,InRelease,Release.gpg}
 ├── dists/stable/main/binary-{amd64,arm64}/Packages(.gz)
+├── dists/stable/main/binary-{amd64,arm64}/by-hash/{SHA512,SHA256}/<hash>   # Acquire-By-Hash
 └── pool/main/j/jaiden/Jaiden_<versión>_{amd64,arm64}.deb
 ```
+
+**Acquire-By-Hash.** GitHub Pages sirve cada archivo con `cache-control: max-age=600`, así que justo
+tras un despliegue un cliente podía recibir un `InRelease` nuevo con un `Packages` viejo en la
+caché del CDN (o al revés): desajuste de hash y `apt upgrade` fallaba (se arregla repitiendo
+pasados unos minutos). El `Release` lleva `Acquire-By-Hash: yes` (antes de firmar, así que la firma
+cubre el archivo final) y `build-apt-repo.sh` copia `Packages` y `Packages.gz` de cada arquitectura a
+`by-hash/SHA512/<hash>` y `by-hash/SHA256/<hash>` (apt pide el hash más fuerte, SHA512). Como el
+despliegue reemplaza el sitio entero, el script también descarga los `Packages(.gz)` del sitio en vivo
+(`APT_PREVIOUS_URL`, por defecto `https://beresiartejuan.github.io/jaiden/apt`; vacía lo desactiva) y los
+guarda por hash: un cliente con el `InRelease` anterior en caché encuentra el índice que pide. Si la
+descarga falla, avisa y sigue sin ellos (el primer despliegue no tiene anterior). Solo se conserva la
+generación inmediatamente anterior, que cubre la ventana de caché de 10 minutos.
 
 Probarlo en local, sin tocar el sistema (con una clave GPG de prueba):
 

@@ -7,7 +7,7 @@ const APT = 'https://beresiartejuan.github.io/jaiden/apt'
 const APT_CMD = [
   'sudo install -d -m 0755 /etc/apt/keyrings',
   `curl -fsSL ${APT}/jaiden.gpg | sudo tee /etc/apt/keyrings/jaiden.gpg >/dev/null`,
-  `echo "deb [signed-by=/etc/apt/keyrings/jaiden.gpg] ${APT} stable main" | sudo tee /etc/apt/sources.list.d/jaiden.list`,
+  `echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/jaiden.gpg] ${APT} stable main" | sudo tee /etc/apt/sources.list.d/jaiden.list`,
   'sudo apt update && sudo apt install jaiden',
 ].join('\n')
 type Arch = 'x86_64' | 'arm64'

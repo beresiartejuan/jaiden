@@ -23,7 +23,7 @@ Añades el repositorio una vez y las versiones nuevas llegan con el resto del si
    ```bash
    sudo install -d -m 0755 /etc/apt/keyrings
    curl -fsSL https://beresiartejuan.github.io/jaiden/apt/jaiden.gpg | sudo tee /etc/apt/keyrings/jaiden.gpg >/dev/null
-   echo "deb [signed-by=/etc/apt/keyrings/jaiden.gpg] https://beresiartejuan.github.io/jaiden/apt stable main" | sudo tee /etc/apt/sources.list.d/jaiden.list
+   echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/jaiden.gpg] https://beresiartejuan.github.io/jaiden/apt stable main" | sudo tee /etc/apt/sources.list.d/jaiden.list
    sudo apt update && sudo apt install jaiden
    ```
 
@@ -46,6 +46,16 @@ sudo apt update
 ```
 
 Tus hojas no se borran: son archivos tuyos. La configuración queda en `~/.config/com.jaiden.app/` por si vuelves a instalarlo; bórrala a mano si no la quieres.
+
+### Problemas con apt
+
+**`apt upgrade` falla justo después de una versión nueva.** Si apt dice que no pudo descargar algo y sugiere `--fix-missing`, espera unos minutos y repite `sudo apt update && sudo apt upgrade`. Las páginas del repositorio se guardan en una caché durante unos 10 minutos tras publicarlo, y mientras tanto apt puede ver una lista de paquetes a medio actualizar. Se arregla solo.
+
+**«N: Omitiendo el uso del fichero configurado `main/binary-i386/Packages` … no admite la arquitectura `i386`».** Es solo una nota y no afecta a nada: tu sistema tiene i386 como arquitectura extra (multiarch) y el repositorio solo publica amd64 y arm64. Para quitarla, edita `/etc/apt/sources.list.d/jaiden.list` y asegúrate de que la línea lleve `arch=amd64,arm64` (o solo la tuya):
+
+```text
+deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/jaiden.gpg] https://beresiartejuan.github.io/jaiden/apt stable main
+```
 
 ## `.deb` suelto {#deb-suelto}
 

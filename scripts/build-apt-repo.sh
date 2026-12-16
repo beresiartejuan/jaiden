@@ -9,6 +9,8 @@
 #
 #   dists/stable/Release, InRelease (firma en claro), Release.gpg (firma separada)
 #   dists/stable/main/binary-{amd64,arm64}/Packages(.gz)
+#   dists/stable/main/binary-<arch>/by-hash/{SHA512,SHA256}/<hash> (Acquire-By-Hash: copias de los índices
+#     nuevos y de los del despliegue anterior, descargados del sitio en vivo)
 #   pool/main/j/jaiden/*.deb
 #   jaiden.gpg (clave pública binaria, para signed-by) y jaiden.asc (la misma, armada)
 #
@@ -17,9 +19,11 @@
 #   APT_GPG_PASSPHRASE    su frase de paso (opcional)
 #   GH_REPO               dueño/repo (por defecto beresiartejuan/jaiden); gh usa GH_TOKEN si existe
 #   APT_KEEP_RELEASES     cuántas releases conservar (por defecto 3)
+#   APT_PREVIOUS_URL      base del repositorio en vivo, de donde se bajan los índices anteriores para
+#                         by-hash (por defecto https://beresiartejuan.github.io/jaiden/apt; "" lo desactiva)
 #   APT_DEB_DIR           usar los .deb de esta carpeta en vez de descargarlos (pruebas locales)
 #
-# Requisitos: gh, gpg, apt-ftparchive (paquete apt-utils), dpkg-deb, gzip.
+# Requisitos: curl, gh, gpg, apt-ftparchive (paquete apt-utils), dpkg-deb, gzip.
 set -euo pipefail
 
 out="${1:-}"
@@ -29,6 +33,7 @@ pkg=jaiden
 suite=stable
 component=main
 archs=(amd64 arm64)
+previous_url="${APT_PREVIOUS_URL-https://beresiartejuan.github.io/jaiden/apt}"
 
 fail() { echo "✗ $*" >&2; exit 1; }
 info() { echo "→ $*"; }
@@ -109,6 +114,47 @@ for arch in "${archs[@]}"; do
   grep -q "^Package: $pkg$" "$dir/Packages" || echo "  (aviso: no hay paquetes para $arch)"
 done
 
+# Acquire-By-Hash: GitHub Pages cachea cada archivo 10 minutos en su CDN, así que justo tras un
+# despliegue apt puede recibir un InRelease nuevo con un Packages viejo (o al revés). Con by-hash
+# pide cada índice por su hash y nunca ve un desajuste. Como cada despliegue reemplaza el sitio
+# entero, se guardan también los índices del despliegue anterior (los que pediría un InRelease viejo
+# en caché).
+# apt pide el hash más fuerte que anuncia el Release (SHA512); SHA256 queda por compatibilidad.
+by_hash() { # by_hash <archivo> <carpeta binary-<arch>/by-hash>
+  local algo h
+  for algo in SHA512 SHA256; do
+    h="$("${algo,,}sum" "$1" | cut -d' ' -f1)"
+    mkdir -p "$2/$algo"
+    cp -f -- "$1" "$2/$algo/$h"
+  done
+}
+
+valid_index() { # valid_index <Packages|Packages.gz> <archivo>
+  if [[ "$1" == Packages.gz ]]; then gzip -t "$2" 2>/dev/null; else grep -q '^Package: ' "$2"; fi
+}
+
+prev_dir="$(mktemp -d)"
+for arch in "${archs[@]}"; do
+  dir="dists/$suite/$component/binary-$arch"
+  hashdir="$dir/by-hash"
+  by_hash "$dir/Packages" "$hashdir"
+  by_hash "$dir/Packages.gz" "$hashdir"
+  if [[ -z "$previous_url" ]]; then
+    continue
+  fi
+  for f in Packages Packages.gz; do
+    url="${previous_url%/}/$dir/$f"
+    old="$prev_dir/$arch-$f"
+    if curl -fsSL --retry 2 --max-time 60 -o "$old" "$url" 2>/dev/null && valid_index "$f" "$old"; then
+      by_hash "$old" "$hashdir"
+      info "by-hash: conservado $arch/$f del despliegue anterior"
+    else
+      echo "  (aviso: no se pudo bajar $url; sigo sin los índices anteriores de $arch/$f)"
+    fi
+  done
+done
+rm -rf -- "$prev_dir"
+
 release_tmp="$(mktemp)"
 apt-ftparchive \
   -o APT::FTPArchive::Release::Origin=Jaiden \
@@ -117,14 +163,17 @@ apt-ftparchive \
   -o APT::FTPArchive::Release::Codename="$suite" \
   -o APT::FTPArchive::Release::Architectures="${archs[*]}" \
   -o APT::FTPArchive::Release::Components="$component" \
+  -o APT::FTPArchive::Release::Acquire-By-Hash=yes \
   -o APT::FTPArchive::Release::Description="Jaiden, cuaderno de matemáticas de escritorio" \
   release "dists/$suite" > "$release_tmp"
+grep -q '^Acquire-By-Hash: yes$' "$release_tmp" || fail "El Release no tiene Acquire-By-Hash: yes."
 mv "$release_tmp" "dists/$suite/Release"
 chmod 644 "dists/$suite/Release"
 
 sign --clearsign --output "dists/$suite/InRelease" "dists/$suite/Release"
 sign --armor --detach-sign --output "dists/$suite/Release.gpg" "dists/$suite/Release"
 gpg --batch --quiet --verify "dists/$suite/InRelease" 2>/dev/null || fail "La firma de InRelease no verifica."
+gpg --batch --quiet --verify "dists/$suite/Release.gpg" "dists/$suite/Release" 2>/dev/null || fail "La firma de Release.gpg no verifica."
 
 gpg --batch --export "$fpr" > jaiden.gpg
 gpg --batch --armor --export "$fpr" > jaiden.asc
