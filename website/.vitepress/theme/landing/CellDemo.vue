@@ -81,7 +81,7 @@ onBeforeUnmount(() => { timers.forEach(clearTimeout); io?.disconnect(); offRevea
   <section id="asi-se-ve" class="sec" ref="root">
     <header class="head rv">
       <h2>Tres líneas: la función, su derivada y la gráfica de las dos</h2>
-      <p class="sub">Cada línea de una celda de cálculo es una instrucción. La primera define <code>f</code>, la segunda la deriva y la tercera dibuja ambas entre −3 y 3. Las celdas siguientes también pueden usar <code>f</code>.</p>
+      <p class="sub">Cada línea de una celda de cálculo es una instrucción. La primera define <code>f</code>, la segunda la deriva y la tercera dibuja ambas entre −3 y 3. Las celdas siguientes pueden usar <code>f</code> sin volver a definirla.</p>
     </header>
 
     <div class="window rv">

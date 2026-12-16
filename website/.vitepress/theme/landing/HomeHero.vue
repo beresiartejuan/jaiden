@@ -14,7 +14,7 @@ import HeroScene from './HeroScene.vue'
       </h1>
       <p class="tagline">
         Escribe una expresión y obtén el resultado exacto en LaTeX.
-        Grafica en 2D y 3D, y guarda tu hoja en un archivo <code>.jaiden</code>.
+        Grafica en 2D y 3D y guarda cada hoja como un archivo local.
       </p>
       <div class="cta">
         <a class="btn primary" href="#descargar">

@@ -15,7 +15,7 @@ const year = new Date().getFullYear()
     <section class="cta sec">
       <div class="box rv">
         <h2>La primera vez que lo abres, te espera una hoja de bienvenida</h2>
-        <p>Recorre los tres tipos de celda (cálculo, texto y gráfico), las variables compartidas y los deslizadores. Ejecútala con Shift+Enter, cámbiala y guárdala como tu primera hoja.</p>
+        <p>Es un tutorial que se ejecuta: los tres tipos de celda (cálculo, texto y gráfico), variables compartidas y deslizadores. Ejecuta una celda con Shift+Enter, cámbiala y guarda la hoja como tu primera.</p>
         <div class="row">
           <a class="btn primary" href="#descargar">Descargar</a>
           <a class="btn ghost" href="/jaiden/guia/primeros-pasos">Primeros pasos</a>

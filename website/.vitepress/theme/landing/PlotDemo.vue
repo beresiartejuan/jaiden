@@ -68,7 +68,7 @@ onBeforeUnmount(() => { stop(); off(); document.removeEventListener('visibilityc
         <p class="eyebrow">Celda de gráfico</p>
         <h2>Mueve una constante y la curva se redibuja al momento</h2>
         <p class="sub">
-          La celda de gráfico es un formulario: escribes las funciones, el rango y el color de cada una, sin escribir <code>plot(...)</code>.
+          La celda de gráfico es un formulario: escribes las funciones y el rango, eliges el color de cada una, sin escribir <code>plot(...)</code>.
           Si una función usa letras que la hoja no define, como <code>a</code> y <code>b</code> en <code>a*sin(b*x)</code>, cada una recibe su deslizador.
         </p>
         <ul class="facts">
