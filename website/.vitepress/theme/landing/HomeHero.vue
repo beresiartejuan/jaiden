@@ -7,26 +7,25 @@ import HeroScene from './HeroScene.vue'
     <ClientOnly><HeroScene /></ClientOnly>
     <div class="veil" aria-hidden="true" />
     <div class="inner">
-      <p class="kicker">Cuaderno de matemáticas libre para Linux y Windows</p>
+      <p class="kicker">Cuaderno de matemáticas libre</p>
       <h1>
         Derivadas, integrales y gráficas<br />{{ " " }}
         <span class="grad">en la misma hoja</span>
       </h1>
       <p class="tagline">
-        Escribes una expresión por línea y Jaiden devuelve el resultado exacto en LaTeX, con su valor decimal cuando lo tiene.
-        Las curvas 2D y las superficies 3D se dibujan en Rust, y la hoja se guarda en tu disco como archivo .jaiden,
-        listo para exportar a Markdown o PDF.
+        Escribe una expresión y obtén el resultado exacto en LaTeX.
+        Grafica en 2D y 3D, y guarda tu hoja en un archivo <code>.jaiden</code>.
       </p>
       <div class="cta">
         <a class="btn primary" href="#descargar">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16" /></svg>
-          Descargar para Linux o Windows
+          Descargar
         </a>
-        <a class="btn ghost" href="/jaiden/guia/primeros-pasos">Ver los primeros pasos
+        <a class="btn ghost" href="/jaiden/guia/primeros-pasos">Primeros pasos
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6" /></svg>
         </a>
       </div>
-      <p class="meta">Windows 10 y 11 (x64) · Linux x86_64 y ARM64: apt, .deb, .rpm, Arch y AppImage · <a href="https://github.com/beresiartejuan/jaiden/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a></p>
+      <p class="meta">Windows y Linux · Gratis y de código abierto (<a href="https://github.com/beresiartejuan/jaiden/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a>)</p>
       <p class="formula" aria-hidden="true">z = sin(x)·cos(y)</p>
     </div>
     <a class="scroll" href="#asi-se-ve" aria-label="Seguir bajando"><span /></a>

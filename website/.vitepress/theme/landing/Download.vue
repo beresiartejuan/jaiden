@@ -120,9 +120,9 @@ onBeforeUnmount(() => { off(); clearTimeout(timer) })
 <template>
   <section id="descargar" class="sec" ref="root">
     <header class="head rv">
-      <h2>Instala Jaiden en Windows o Linux</h2>
-      <p class="sub" v-if="os === 'windows'">Descarga el instalador y ejecútalo. Jaiden se actualiza desde la propia app.</p>
-      <p class="sub" v-else>Elige tu distribución y copia el comando. Con el repositorio APT, las versiones nuevas llegan con <code>sudo apt upgrade</code>; el AppImage se actualiza desde la propia app.</p>
+      <h2>Descarga Jaiden</h2>
+      <p class="sub" v-if="os === 'windows'">Descarga el instalador y ejecútalo.</p>
+      <p class="sub" v-else>Elige tu sistema y copia el comando.</p>
     </header>
 
     <div class="panel rv">

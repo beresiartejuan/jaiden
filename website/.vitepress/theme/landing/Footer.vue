@@ -17,8 +17,8 @@ const year = new Date().getFullYear()
         <h2>La primera vez que lo abres, te espera una hoja de bienvenida</h2>
         <p>Recorre los tres tipos de celda (cálculo, texto y gráfico), las variables compartidas y los deslizadores. Ejecútala con Shift+Enter, cámbiala y guárdala como tu primera hoja.</p>
         <div class="row">
-          <a class="btn primary" href="#descargar">Descargar para Linux o Windows</a>
-          <a class="btn ghost" href="/jaiden/guia/primeros-pasos">Leer los primeros pasos</a>
+          <a class="btn primary" href="#descargar">Descargar</a>
+          <a class="btn ghost" href="/jaiden/guia/primeros-pasos">Primeros pasos</a>
         </div>
       </div>
     </section>
