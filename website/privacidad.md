@@ -93,7 +93,7 @@ El texto de la página se manda después al servicio de IA, como el resto de la 
 La llave nunca se guarda en la hoja ni en `ai.json`, y la interfaz de Jaiden no la vuelve a leer después de guardarla. Se guarda en el primero de estos sitios que esté disponible:
 
 1. **El llavero del sistema**, con el servicio `com.jaiden.app`: Secret Service en Linux (GNOME Keyring o KWallet) y el Administrador de credenciales de Windows.
-2. **`keys.json`** en la carpeta de configuración, solo si activas **Guardar en archivo local**. Este archivo no está cifrado; solo lo protegen los permisos del sistema de archivos. En Linux son `0600`, que impiden leerlo a otros usuarios del equipo. En Windows no existe `0600`: lo protegen los permisos de tu perfil de usuario, que por defecto solo tu cuenta (y los administradores) puede leer. <!-- WINDOWS-PENDIENTE: confirmar que en Windows no se aplica ningún ACL adicional a keys.json. -->
+2. **`keys.json`** en la carpeta de configuración, solo si activas **Guardar en archivo local**. Este archivo no está cifrado; solo lo protegen los permisos del sistema de archivos. En Linux son `0600`, que impiden leerlo a otros usuarios del equipo. En Windows no existe `0600`: el archivo hereda los permisos de la carpeta `%APPDATA%\com.jaiden.app`, que es privada de tu perfil de usuario.
 3. **La memoria** de la sesión, si no hay ninguno de los anteriores. La llave se pierde al cerrar Jaiden.
 
 La variable de entorno `JAIDEN_AI_KEY` sirve como llave del perfil activo cuando ese perfil no tiene una guardada.
@@ -102,7 +102,7 @@ La variable de entorno `JAIDEN_AI_KEY` sirve como llave del perfil activo cuando
 
 Los enlaces de **Más → Acerca de Jaiden**, los avisos de actualización, la chuleta de funciones y los enlaces que escribes en las celdas de texto se abren en tu navegador. Jaiden no hace ninguna petición por su cuenta: la hace el navegador cuando pulsas el enlace.
 
-**Informar un problema** abre el formulario de errores de GitHub con tres campos ya rellenados en la propia URL: la versión de Jaiden, el tipo de instalación (por ejemplo `.deb` o AppImage) y el sistema con la arquitectura. En Linux se lee de `/etc/os-release` (por ejemplo «Ubuntu 24.04.1 LTS (x86_64)»); en Windows es la versión de Windows (por ejemplo «Windows 11 (x86_64)»). <!-- WINDOWS-PENDIENTE: ajustar el ejemplo al formato real que devuelva updates.rs en Windows. --> Puedes ver y cambiar esos datos en el formulario antes de enviarlo, y nada se publica hasta que lo envías desde tu cuenta de GitHub.
+**Informar un problema** abre el formulario de errores de GitHub con tres campos ya rellenados en la propia URL: la versión de Jaiden, el tipo de instalación (por ejemplo `.deb` o AppImage) y el sistema con la arquitectura. En Linux se lee de `/etc/os-release` (por ejemplo «Ubuntu 24.04.1 LTS (x86_64)»); en Windows es la versión de Windows (por ejemplo «Windows 11 Pro 23H2, compilación 22631 (x86_64)»). Puedes ver y cambiar esos datos en el formulario antes de enviarlo, y nada se publica hasta que lo envías desde tu cuenta de GitHub.
 
 ## Datos en tu equipo {#datos-locales}
 

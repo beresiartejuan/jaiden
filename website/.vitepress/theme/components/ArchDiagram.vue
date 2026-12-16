@@ -67,7 +67,7 @@
 
       <rect x="30" y="388" width="335" height="56" rx="12" class="box" />
       <text x="197" y="412" class="bt" text-anchor="middle">pdf.rs</text>
-      <text x="197" y="430" class="bs" text-anchor="middle">PDF directo en Linux (WebKitGTK)</text>
+      <text x="197" y="430" class="bs" text-anchor="middle">PDF directo (Linux y Windows)</text>
 
       <rect x="380" y="388" width="350" height="56" rx="12" class="box" />
       <text x="555" y="412" class="bt" text-anchor="middle">memory.rs</text>

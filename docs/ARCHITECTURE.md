@@ -164,11 +164,22 @@ Linux y Windows 10/11 (x64) se publican; macOS compila pero no se distribuye. El
 | Carpetas | `~/.config/com.jaiden.app` y `~/.local/share/com.jaiden.app` | `%APPDATA%\com.jaiden.app` (config y recuperación) y `%LOCALAPPDATA%\com.jaiden.app` (datos de WebView2) |
 | Llaves de IA | Secret Service (D-Bus) | Administrador de credenciales (crate `keyring`) |
 | `keys.json` | permisos `0600` | sin `0600`: permisos heredados del perfil de usuario |
-| PDF | directo con `PrintOperation` + fondo oscuro (`pdf_background.rs`) | <!-- WINDOWS-PENDIENTE: PrintToPdf de WebView2 con fondo oscuro, o diálogo del sistema (`direct: false`) --> |
-| Límite de memoria | cgroups con `systemd-run` | <!-- WINDOWS-PENDIENTE: Job Objects, o ajuste oculto (`supported: false`) --> |
-| «Informar un problema» | `/etc/os-release` | <!-- WINDOWS-PENDIENTE: versión de Windows (`updates.rs`) --> |
-| Recuperación (pid vivo) | `/proc/<pid>` | rama `not(unix)`: se asume caído |
+| PDF | directo con `PrintOperation` + fondo oscuro (`pdf_background.rs`) | directo con `PrintToPdf` de WebView2 (`ICoreWebView2_7`: A4 vertical, márgenes de 8 mm, fondos, sin cabecera ni pie) + el mismo fondo oscuro; si el runtime no lo admite, cae al diálogo de impresión (`direct: false`) |
+| Límite de memoria | cgroups con `systemd-run` | no se aplica (`supported: false`, la UI oculta el interruptor y el campo); solo se muestra el uso. Ver «Límite de memoria» |
+| «Informar un problema» | `/etc/os-release` | `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion` vía `win::hklm_string` y `updates::windows_name` (p. ej. «Windows 11 Pro 23H2, compilación 22631 (x86_64)»; Windows 11 se reconoce por la compilación >= 22000). Tipo de instalación: «Instalador de Windows (NSIS)» o «Exe portable de Windows» |
+| Recuperación (pid vivo) | `/proc/<pid>` | `win::pid_alive`: `OpenProcess` + `GetExitCodeProcess` (`STILL_ACTIVE`); si el proceso existe pero no se puede abrir (acceso denegado) cuenta como vivo |
+| Instancia única | no hay | no hay: abrir un `.jaiden` con la app abierta abre otra ventana, igual que en Linux |
 | Pruebas E2E | `pnpm e2e` (tauri-driver + WebKitWebDriver) | no hay; el CI compila el instalador en `windows-build.yml` |
+
+`src-tauri/src/win.rs` (solo se compila en Windows, con `windows-sys`) concentra las llamadas al sistema y
+no decide nada: lectura de valores `REG_SZ` de `HKLM` (`hklm_string`), `pid_alive`, la lista de pares
+proceso/padre con `CreateToolhelp32Snapshot` (`process_parents`), el conjunto de trabajo de un proceso
+(`working_set_bytes`, el equivalente de VmRSS) y la RAM física total (`total_ram_mb`). Las decisiones están
+en funciones puras con tests (`updates::decide_channel`, `windows_name`, `memory::descendants`).
+
+Rutas del lado de Rust: `files::absolute_path` usa `std::path::absolute` en Windows y `canonicalize` en el
+resto. `canonicalize` devuelve rutas `\\?\C:\...` que el frontend no reconoce como las del diálogo de
+archivos ni las de «Abrir reciente».
 
 Rutas: el frontend acepta `/`, `\`, mezclas, unidades (`C:\`) y UNC (`\\servidor\carpeta`); todo el
 tratamiento de nombres, carpetas y títulos está en `src/lib/paths.ts` (puro y con tests). Los textos de la UI
@@ -374,8 +385,9 @@ recovery_list(args: { sessionId?: string }): { sessionId; path; title; savedAt; 
 write_binary(body: Uint8Array, header "x-path": encodeURIComponent(path)): void  // PNG; crea carpetas
 export_pdf(args: { path: string; background?: string }): { direct: boolean }
 // Linux: PDF directo vía webkit2gtk PrintOperation ("Print to File"), sin diálogo.
+// Windows: PDF directo con PrintToPdf de WebView2; si el runtime no lo admite o falla, abre el
+// diálogo de impresión del sistema (direct = false).
 // Otros SO: abre el diálogo de impresión del sistema (direct = false).
-// <!-- WINDOWS-PENDIENTE: ajustar si Windows imprime directo con WebView2. -->
 // background: #rrggbb de la hoja oscura; se pinta bajo cada página (pdf_background.rs).
 ```
 
@@ -519,7 +531,7 @@ AppImage, Deb, Rpm, Pacman o nada). `updates::decide_channel` (pura, con tests s
 | AppImage (con `APPIMAGE` en el entorno y la clave pública real) | `updater` | descarga, verifica, instala; ofrece reiniciar |
 | `.deb` y existe `/etc/apt/sources.list.d/jaiden.list` (o `.sources`) | `apt` | solo avisa: `sudo apt update && sudo apt upgrade` (copiar) |
 | `.deb`/`.rpm` sueltos, Arch, tar.gz, compilado, desconocido | `manual` | solo avisa: novedades y página de descarga (nunca pkexec) |
-| Instalador NSIS de Windows, con clave real | `updater` | descarga, verifica la firma minisign y ejecuta el instalador; ofrece reiniciar <!-- WINDOWS-PENDIENTE: confirmar el flujo real --> |
+| Instalador NSIS de Windows, con clave real | `updater` | `update_install` solo descarga y verifica la firma minisign; el instalador lo lanza `restart_app` (ver abajo) |
 | macOS (futuro), con clave real | `updater` | — |
 
 Sin la clave pública real en `tauri.conf.json` (marcador `PENDIENTE: …`) ningún paquete es `updater`.
@@ -534,6 +546,16 @@ llama a `restart_app` a través de `FileActions.restart()`, que antes ofrece gua
 errores del plugin se traducen (`updates::error_message`: sin conexión, firma inválida, sin descarga
 para este sistema…). El plugin **no** tiene permisos en las capabilities: el webview solo usa estos
 tres comandos. `tauri-plugin-process` no hace falta (`restart_app` ya existe).
+
+**Windows.** El canal `updater` solo corresponde a un exe instalado por NSIS (`windows_install_is_managed`:
+con `uninstall.exe` al lado o dentro de una raíz de instalación); un exe suelto o compilado es `manual`. Instalar cierra la app, así
+que `update_install` solo hace `update.download` (que ya verifica la firma) y guarda `(update, bytes)` en
+`UpdateState.downloaded`; la fase `ready` del frontend significa «descargada y verificada», no «instalada»
+(`updateTexts` en `updates.ts`, según `bundle === "nsis"`). La instalación ocurre en `restart_app`, que llama a
+`updates::install_downloaded`: lanza el instalador en modo pasivo (barra de progreso, sin preguntas), el
+proceso termina y el instalador vuelve a abrir Jaiden. `restart_app` va después de ofrecer guardar la hoja.
+Con «Más tarde» y cierre de Jaiden, la descarga se pierde: se ofrece de nuevo en la próxima búsqueda. En
+Linux `install_downloaded` no hace nada (la actualización ya se instaló en `update_install`).
 
 **Cuándo.** `Updates.autoCheck()` corre 4 s después de mostrar la primera pantalla, si
 `checkUpdates` (Ajustes → Actualizaciones) y han pasado 24 h desde `lastUpdateCheck` (se anota al
@@ -626,7 +648,13 @@ o campo ausente) el límite es 1024 MB, salvo que la RAM total sea < 1536 MB (en
   del proceso y descendientes. Un hilo emite el evento `memory-usage` cada 2 s; el frontend
   avisa una vez al 85 % (se rearma por debajo del 75 %).
 - Si se alcanza el límite, el kernel puede matar el proceso web y la pantalla queda en blanco.
-- **Windows**: <!-- WINDOWS-PENDIENTE: describir el mecanismo implementado (Job Object) o que el ajuste está oculto. -->
+- **Windows**: el límite no se implementa. `get_memory_config` devuelve `supported: false` y la UI oculta el
+  interruptor y el campo; `memory::startup` no hace nada. Solo se muestra el uso real: `usage()` suma el
+  conjunto de trabajo (`win::working_set_bytes`) de Jaiden y sus descendientes (`msedgewebview2.exe` y sus
+  procesos de renderizado y GPU, hallados con `win::process_parents` y `memory::descendants`). Motivo: un Job
+  Object con tope lo heredarían los procesos que Jaiden lanza (el navegador, el instalador del updater) y
+  WebView2 falla de forma impredecible al alcanzarlo. `restart_app` en Windows lanza el instalador si hay una
+  actualización descargada (ver «Actualizaciones»).
 
 ## Asistente de IA
 

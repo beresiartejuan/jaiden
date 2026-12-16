@@ -42,7 +42,7 @@ Compara el valor de `Hash` con la línea de `Jaiden_<versión>_x64-setup.exe` en
 
 ### Actualizar y desinstalar en Windows {#desinstalar-windows}
 
-Jaiden se actualiza solo desde la app (ver [Actualizaciones](#actualizaciones)): comprueba la firma de la versión nueva, la instala y se reinicia. <!-- WINDOWS-PENDIENTE: ver nota de la tabla de Actualizaciones. -->
+Jaiden se actualiza solo desde la app (ver [Actualizaciones](#actualizaciones)): descarga la versión nueva y comprueba su firma. Al pulsar **Reiniciar ahora** (antes te ofrece guardar la hoja), Jaiden se cierra, el instalador corre con una barra de progreso, sin preguntas, y Jaiden se vuelve a abrir. Esto vale para el instalador; un `.exe` suelto solo te avisa de que hay una versión nueva.
 
 Para desinstalarlo, abre **Configuración → Aplicaciones → Aplicaciones instaladas**, busca Jaiden y elige **Desinstalar**. Tus hojas no se borran: son archivos tuyos. Quedan estas carpetas con tu configuración, por si vuelves a instalarlo (bórralas a mano si no las quieres):
 
@@ -160,7 +160,8 @@ Jaiden busca una versión nueva al iniciar, como mucho una vez al día y sin int
 
 | Cómo lo instalaste | Quién lo actualiza | Qué verás |
 |---|---|---|
-| Instalador de Windows | Jaiden | «Actualizar» descarga la versión nueva, comprueba su firma y ejecuta el instalador por ti; Jaiden se reinicia con la versión nueva (antes te ofrece guardar la hoja). No pide permisos de administrador. <!-- WINDOWS-PENDIENTE: confirmar el flujo real del updater en Windows (instalación silenciosa/pasiva y reinicio automático) y el texto de los botones. --> |
+| Instalador de Windows | Jaiden | «Actualizar» descarga la versión nueva y comprueba su firma. La instalación ocurre al pulsar «Reiniciar ahora» (antes te ofrece guardar la hoja): Jaiden se cierra, el instalador corre con una barra de progreso y Jaiden se vuelve a abrir. Si eliges «Más tarde» y cierras Jaiden, la descarga no se instala y se ofrece de nuevo en la próxima búsqueda. No pide permisos de administrador. |
+| `.exe` portable de Windows | Tú | Un aviso con enlaces a las novedades y a la descarga. |
 | AppImage | Jaiden | «Actualizar» descarga la versión nueva, comprueba su firma y reemplaza el AppImage; luego «Reiniciar ahora» (antes te ofrece guardar la hoja). |
 | `.deb` desde el repositorio APT | apt | Un aviso con el comando `sudo apt update && sudo apt upgrade` y un botón para copiarlo. Jaiden nunca instala nada por su cuenta. |
 | `.deb` o `.rpm` sueltos, Arch, `.tar.gz`, compilado | Tú | Un aviso con enlaces a las novedades y a la descarga. Nunca pide contraseña. |

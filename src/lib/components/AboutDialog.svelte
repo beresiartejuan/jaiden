@@ -4,7 +4,7 @@
   import Mark from "./Mark.svelte";
   import Icon from "./Icon.svelte";
   import type { Updates } from "../app/updater.svelte";
-  import { LINKS, channelDescription, issueUrl } from "../app/updates";
+  import { LINKS, channelDescription, issueUrl, updateTexts } from "../app/updates";
   import { openExternal } from "../ui/external";
   import { onMount } from "svelte";
 
@@ -15,6 +15,7 @@
   });
   const info = $derived(updates.info);
   const phase = $derived(updates.phase);
+  const texts = $derived(updateTexts(info));
 
   const links = $derived([
     { label: "Sitio web", url: LINKS.web, icon: "globe" },
@@ -47,7 +48,7 @@
         <span aria-live="polite">
           {#if phase.kind === "checking"}Buscando…
           {:else if phase.kind === "upToDate"}Tienes la última versión.
-          {:else if updates.offered && phase.kind === "ready"}Jaiden {updates.offered} se instaló; reinicia para usarlo.
+          {:else if updates.offered && phase.kind === "ready"}{texts.about(updates.offered)}
           {:else if updates.offered}Jaiden {updates.offered} está disponible.
           {:else if phase.kind === "error"}{phase.message}
           {/if}

@@ -158,7 +158,7 @@ Compara el valor de `Hash` con la línea de `Jaiden_<versión>_x64-setup.exe` en
 
 #### Actualizar y desinstalar en Windows
 
-Jaiden se actualiza solo desde la app (ver [Actualizaciones](#actualizaciones)): comprueba la firma de la versión nueva, la instala y se reinicia. <!-- WINDOWS-PENDIENTE: ver nota de la tabla de Actualizaciones. -->
+Jaiden se actualiza solo desde la app (ver [Actualizaciones](#actualizaciones)): descarga la versión nueva y comprueba su firma. Al pulsar **Reiniciar ahora** (antes te ofrece guardar la hoja), Jaiden se cierra, el instalador corre con una barra de progreso, sin preguntas, y Jaiden se vuelve a abrir. Esto vale para el instalador; un `.exe` suelto solo te avisa de que hay una versión nueva.
 
 Para desinstalarlo, abre **Configuración → Aplicaciones → Aplicaciones instaladas**, busca Jaiden y elige **Desinstalar**. Tus hojas no se borran: son archivos tuyos. Quedan estas carpetas con tu configuración, por si vuelves a instalarlo (bórralas a mano si no las quieres):
 
@@ -276,7 +276,8 @@ Jaiden busca una versión nueva al iniciar, como mucho una vez al día y sin int
 
 | Cómo lo instalaste | Quién lo actualiza | Qué verás |
 |---|---|---|
-| Instalador de Windows | Jaiden | «Actualizar» descarga la versión nueva, comprueba su firma y ejecuta el instalador por ti; Jaiden se reinicia con la versión nueva (antes te ofrece guardar la hoja). No pide permisos de administrador. <!-- WINDOWS-PENDIENTE: confirmar el flujo real del updater en Windows (instalación silenciosa/pasiva y reinicio automático) y el texto de los botones. --> |
+| Instalador de Windows | Jaiden | «Actualizar» descarga la versión nueva y comprueba su firma. La instalación ocurre al pulsar «Reiniciar ahora» (antes te ofrece guardar la hoja): Jaiden se cierra, el instalador corre con una barra de progreso y Jaiden se vuelve a abrir. Si eliges «Más tarde» y cierras Jaiden, la descarga no se instala y se ofrece de nuevo en la próxima búsqueda. No pide permisos de administrador. |
+| `.exe` portable de Windows | Tú | Un aviso con enlaces a las novedades y a la descarga. |
 | AppImage | Jaiden | «Actualizar» descarga la versión nueva, comprueba su firma y reemplaza el AppImage; luego «Reiniciar ahora» (antes te ofrece guardar la hoja). |
 | `.deb` desde el repositorio APT | apt | Un aviso con el comando `sudo apt update && sudo apt upgrade` y un botón para copiarlo. Jaiden nunca instala nada por su cuenta. |
 | `.deb` o `.rpm` sueltos, Arch, `.tar.gz`, compilado | Tú | Un aviso con enlaces a las novedades y a la descarga. Nunca pide contraseña. |
@@ -1866,14 +1867,14 @@ Ctrl+P o **Archivo → Exportar PDF…**. Primero eliges dónde guardarlo (la ex
 Al exportar, la hoja se imprime con estilos de impresión y sus gráficos se reemplazan por imágenes de alta resolución. El PDF sigue el tema de la aplicación:
 
 - Con el **tema claro**, el PDF sale con fondo blanco, como siempre.
-- Con el **tema oscuro**, el PDF sale oscuro: el fondo de la hoja, el texto y los gráficos usan los colores del tema. En Linux y Windows, el fondo cubre toda la página, también los márgenes. En macOS, el color de los márgenes lo decide el diálogo de impresión del sistema. <!-- WINDOWS-PENDIENTE: asume PDF directo con fondo oscuro en Windows (WebView2 PrintToPdf). Si cae al diálogo del sistema, volver a «En Linux… En macOS y Windows…». -->
+- Con el **tema oscuro**, el PDF sale oscuro: el fondo de la hoja, el texto y los gráficos usan los colores del tema. En Linux y Windows, el fondo cubre toda la página, también los márgenes. En macOS, el color de los márgenes lo decide el diálogo de impresión del sistema.
 
 El comportamiento depende del sistema:
 
 | Sistema | Qué ocurre |
 | --- | --- |
 | **Linux** | El PDF se escribe **directo** en la ruta elegida, sin diálogos, usando la impresión de WebKitGTK («Print to File», papel A4, márgenes de 8 mm). Aparece un aviso con la ruta. |
-| **Windows** | El PDF se escribe **directo** en la ruta elegida, sin diálogos, con la impresión a PDF de WebView2 (papel A4). Aparece un aviso con la ruta. <!-- WINDOWS-PENDIENTE: confirmar tamaño de papel y márgenes reales. --> |
+| **Windows** | El PDF se escribe **directo** en la ruta elegida, sin diálogos, con la impresión a PDF de WebView2 (papel A4 vertical, márgenes de 8 mm). Aparece un aviso con la ruta. Si tu versión de WebView2 no admite esta impresión, se abre el diálogo de impresión del sistema, como en macOS. |
 | **macOS** | Se abre el **diálogo de impresión del sistema**; elige «Guardar como PDF». Jaiden te lo recuerda con un aviso. |
 
 **Rutas**
@@ -2440,7 +2441,7 @@ Desactívalo si versionas tus hojas con **Git**: sin comprimir, el archivo es JS
 
 #### Límite de memoria
 
-Permite poner un **tope de RAM** a Jaiden y a su motor web. Se aplica en **Linux** y **Windows**; en macOS el control aparece deshabilitado («No disponible en este sistema»). <!-- WINDOWS-PENDIENTE: asume límite implementado en Windows (Job Objects). Si se oculta, volver a «Solo se aplica en Linux; en macOS y Windows…». -->
+Permite poner un **tope de RAM** a Jaiden y a su motor web. Solo se aplica en **Linux**. En macOS el control aparece deshabilitado («No disponible en este sistema») y en Windows no aparece el interruptor ni el campo del límite: solo ves el uso.
 
 El límite por defecto es de 1 GB (1024 MB) y se aplica sin que hagas nada, salvo en equipos con menos de 1,5 GB de RAM total, donde no hay límite.
 
@@ -2458,7 +2459,7 @@ Esto necesita `systemd` con cgroup v2 y sesión de usuario. Los procesos hijos (
 
 El uso que ves se lee del propio cgroup cuando hay límite; sin límite, es la suma de la memoria residente del proceso y sus descendientes. Se actualiza cada 2 segundos y Jaiden te avisa **una vez al 85 %** del límite (y se rearma si baja del 75 %).
 
-En **Windows**, Jaiden se asigna a sí mismo y a sus procesos hijos (el motor web, WebView2) a un objeto de trabajo (*Job Object*) con ese tope de memoria, sin relanzarse y sin necesitar nada extra. El uso que ves es la memoria del propio grupo de procesos. <!-- WINDOWS-PENDIENTE: describir el mecanismo real que implemente el agente de Rust (Job Objects) y si pide reinicio o se aplica al momento. -->
+En **Windows** no hay límite. Ajustes muestra el uso real: la suma de la memoria en uso de Jaiden y de los procesos de su motor web (WebView2), con el texto «Uso de memoria de Jaiden y su motor web. El límite solo se puede fijar en Linux (con systemd).»
 
 ##### Cosas a tener en cuenta
 
@@ -2978,10 +2979,11 @@ El instalador de Windows no tiene firma de código, así que Windows puede mostr
 #### Añadido
 
 - **Jaiden para Windows 10 y 11 (x64)**: instalador `Jaiden_<versión>_x64-setup.exe`, que se instala para tu usuario, asocia los archivos `.jaiden` y descarga WebView2 si tu sistema no lo tiene. Cada release incluye `SHA256SUMS-windows-x86_64.txt` para verificarlo. Ver [Descargar → Windows](https://beresiartejuan.github.io/jaiden/guia/descargar#windows).
-- **Actualizaciones automáticas en Windows**: **Actualizar** descarga el instalador nuevo, comprueba su firma con la clave del proyecto y lo ejecuta. <!-- WINDOWS-PENDIENTE: confirmar el flujo real del updater en Windows. -->
+- **Actualizaciones automáticas en Windows**: **Actualizar** descarga el instalador nuevo, comprueba su firma con la clave del proyecto. La instalación ocurre al pulsar **Reiniciar ahora**: Jaiden se cierra, el instalador corre en modo pasivo y Jaiden se vuelve a abrir. Solo con el instalador; un `.exe` suelto avisa y no instala.
 - La portada y la descarga detectan tu sistema y destacan el instalador de Windows o los paquetes de Linux.
 - Guía para compilar en Windows (Rust MSVC, Visual Studio Build Tools, WebView2) y para generar el instalador sin la clave del updater. Ver [Compilar desde el código](https://beresiartejuan.github.io/jaiden/guia/instalacion).
-- <!-- WINDOWS-PENDIENTE: límite de memoria (Job Objects) y PDF directo con fondo oscuro en Windows: añadir o quitar estas dos viñetas según lo que se implemente. --> **Límite de memoria y PDF directo en Windows**, como en Linux. Ver [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#limite-de-memoria) y [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#exportar-a-pdf).
+- **PDF directo en Windows**, con fondo oscuro como en Linux; si tu WebView2 no lo admite, se abre el diálogo de impresión. Ver [Hojas y exportación](https://beresiartejuan.github.io/jaiden/guia/hojas-y-exportacion#exportar-a-pdf).
+- **Uso de memoria en Windows**: Ajustes muestra lo que usan Jaiden y su motor web. El límite de memoria sigue siendo solo de Linux. Ver [Ajustes](https://beresiartejuan.github.io/jaiden/guia/ajustes#limite-de-memoria).
 
 #### Cambiado
 

@@ -112,14 +112,14 @@ Así puedes escribir una hoja entera en tu editor y abrirla en Jaiden. Se abre c
 Al exportar, la hoja se imprime con estilos de impresión y sus gráficos se reemplazan por imágenes de alta resolución. El PDF sigue el tema de la aplicación:
 
 - Con el **tema claro**, el PDF sale con fondo blanco, como siempre.
-- Con el **tema oscuro**, el PDF sale oscuro: el fondo de la hoja, el texto y los gráficos usan los colores del tema. En Linux y Windows, el fondo cubre toda la página, también los márgenes. En macOS, el color de los márgenes lo decide el diálogo de impresión del sistema. <!-- WINDOWS-PENDIENTE: asume PDF directo con fondo oscuro en Windows (WebView2 PrintToPdf). Si cae al diálogo del sistema, volver a «En Linux… En macOS y Windows…». -->
+- Con el **tema oscuro**, el PDF sale oscuro: el fondo de la hoja, el texto y los gráficos usan los colores del tema. En Linux y Windows, el fondo cubre toda la página, también los márgenes. En macOS, el color de los márgenes lo decide el diálogo de impresión del sistema.
 
 El comportamiento depende del sistema:
 
 | Sistema | Qué ocurre |
 | --- | --- |
 | **Linux** | El PDF se escribe **directo** en la ruta elegida, sin diálogos, usando la impresión de WebKitGTK («Print to File», papel A4, márgenes de 8 mm). Aparece un aviso con la ruta. |
-| **Windows** | El PDF se escribe **directo** en la ruta elegida, sin diálogos, con la impresión a PDF de WebView2 (papel A4). Aparece un aviso con la ruta. <!-- WINDOWS-PENDIENTE: confirmar tamaño de papel y márgenes reales. --> |
+| **Windows** | El PDF se escribe **directo** en la ruta elegida, sin diálogos, con la impresión a PDF de WebView2 (papel A4 vertical, márgenes de 8 mm). Aparece un aviso con la ruta. Si tu versión de WebView2 no admite esta impresión, se abre el diálogo de impresión del sistema, como en macOS. |
 | **macOS** | Se abre el **diálogo de impresión del sistema**; elige «Guardar como PDF». Jaiden te lo recuerda con un aviso. |
 
 ::: warning Rutas

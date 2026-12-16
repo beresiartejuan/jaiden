@@ -12,7 +12,7 @@ const items = [
   { t: 'Pantalla de inicio', d: 'Hojas recientes y fijadas, un buscador y grupos que ordenan tus hojas sin mover los archivos de su carpeta.', l: '/guia/inicio', p: 'M3 11l9-7 9 7M5 10v10h14V10' },
   { t: 'Markdown y PDF', d: 'Exporta a Markdown con las fórmulas en LaTeX y los gráficos como PNG, o a PDF con el tema claro u oscuro. También abre archivos Markdown.', l: '/guia/hojas-y-exportacion', p: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6' },
   { t: 'Actualizaciones', d: 'El AppImage se actualiza desde la app y comprueba la firma antes de instalar. Con el repositorio APT, las versiones nuevas llegan con apt upgrade.', l: '/guia/descargar', p: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5' },
-  { t: 'Límite de memoria', d: 'Jaiden se pone un tope de RAM (1 GB por defecto) y muestra el uso en vivo en Ajustes.' /* WINDOWS-PENDIENTE: asume que el límite existe en Windows; si se oculta, volver a «En Linux, …» */, l: '/guia/ajustes', p: 'M5 7h14v10H5zM9 7V4M15 7V4M9 20v-3M15 20v-3' },
+  { t: 'Límite de memoria', d: 'En Linux, Jaiden se pone un tope de RAM (1 GB por defecto). En Linux y Windows muestra el uso en vivo en Ajustes.', l: '/guia/ajustes', p: 'M5 7h14v10H5zM9 7V4M15 7V4M9 20v-3M15 20v-3' },
 ]
 const root = ref<HTMLElement | null>(null)
 let off = () => {}

@@ -3,7 +3,7 @@
   // on who updates this install (channelActions): the app itself, apt, or the user.
   import Icon from "./Icon.svelte";
   import type { Updates } from "../app/updater.svelte";
-  import { APT_UPGRADE_COMMAND, LINKS, channelActions, progressText } from "../app/updates";
+  import { APT_UPGRADE_COMMAND, LINKS, channelActions, progressText, updateTexts } from "../app/updates";
   import { openExternal } from "../ui/external";
   import { errMsg, showToast } from "../ui/state.svelte";
 
@@ -11,6 +11,7 @@
 
   const phase = $derived(updates.phase);
   const channel = $derived(updates.info?.channel ?? "manual");
+  const texts = $derived(updateTexts(updates.info));
   const actions = $derived(channelActions(channel));
   const pct = $derived(
     phase.kind === "downloading" && phase.total ? Math.min(100, (phase.downloaded / phase.total) * 100) : null,
@@ -46,7 +47,7 @@
       {:else if channel === "manual"}
         <p>Hay una versión nueva de Jaiden. Descárgala e instálala como la actual.</p>
       {:else}
-        <p>Se descarga, se comprueba su firma y se instala. Después reinicias Jaiden.</p>
+        <p>{texts.available}</p>
       {/if}
       <div class="acts">
         {#each actions as a (a)}
@@ -66,10 +67,10 @@
         <i class:indet={pct == null} style={pct == null ? "" : `width: ${pct}%`}></i>
       </div>
     {:else if phase.kind === "installing"}
-      <p>Comprobando la firma e instalando…</p>
+      <p>{texts.working}</p>
       <div class="bar" role="progressbar" aria-label="Instalación de la actualización"><i class="indet"></i></div>
     {:else if phase.kind === "ready"}
-      <p>La actualización se instaló. Reinicia Jaiden para usarla.</p>
+      <p>{texts.ready}</p>
       {#if dirty}<p class="hint">Tienes cambios sin guardar: antes de reiniciar podrás guardarlos.</p>{/if}
       <div class="acts">
         <button class="btn sm primary" onclick={() => updates.restartNow()}>Reiniciar ahora</button>

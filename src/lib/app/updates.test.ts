@@ -3,6 +3,7 @@ import {
   AUTO_CHECK_INTERVAL_MS,
   channelActions,
   channelDescription,
+  updateTexts,
   compareVersions,
   issueInstallOption,
   issueUrl,
@@ -102,5 +103,14 @@ describe("progressText", () => {
     expect(progressText(3 * 1024 * 1024, 100 * 1024 * 1024)).toBe("3,0 MB de 100,0 MB (3 %)");
     expect(progressText(5 * 1024 * 1024, null)).toBe("5,0 MB");
     expect(progressText(200, 100)).toMatch(/\(100 %\)$/);
+  });
+});
+
+describe("updateTexts", () => {
+  it("says the update installs on restart only on the NSIS install", () => {
+    expect(updateTexts({ bundle: "nsis" }).about("0.10.0")).toMatch(/descargada y verificada; se instala al reiniciar/);
+    expect(updateTexts({ bundle: "nsis" }).ready).toBe("Descargada y verificada; se instala al reiniciar.");
+    expect(updateTexts({ bundle: "appimage" }).about("0.10.0")).toBe("Jaiden 0.10.0 se instaló; reinicia para usarlo.");
+    expect(updateTexts(null).ready).toMatch(/se instaló/);
   });
 });

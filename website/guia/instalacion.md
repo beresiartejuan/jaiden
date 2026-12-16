@@ -25,7 +25,7 @@ sudo apt install pkg-config build-essential libwebkit2gtk-4.1-dev \
 Para otras distribuciones (Fedora, Arch, openSUSE…) consulta la [lista de prerrequisitos de Tauri 2](https://v2.tauri.app/start/prerequisites/#linux).
 
 ::: info Sobre el límite de memoria
-En Linux, el [límite de memoria](/guia/ajustes#limite-de-memoria) requiere `systemd` con cgroup v2 y una sesión de usuario (`systemd-run --user`). No hace falta instalar nada extra en una distribución de escritorio actual. <!-- WINDOWS-PENDIENTE: la frase asume que en Windows el límite se implementa aparte (Job Objects), sin requisitos extra. -->
+En Linux, el [límite de memoria](/guia/ajustes#limite-de-memoria) requiere `systemd` con cgroup v2 y una sesión de usuario (`systemd-run --user`). No hace falta instalar nada extra en una distribución de escritorio actual. En Windows no hay límite de memoria.
 :::
 
 ### macOS

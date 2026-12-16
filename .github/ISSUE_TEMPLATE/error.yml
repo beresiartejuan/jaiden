@@ -10,7 +10,7 @@ body:
     id: version
     attributes:
       label: Versión de Jaiden
-      description: Por ejemplo, 0.8.1. Si no la sabes, mira el nombre del paquete instalado (`dpkg -s jaiden`, `rpm -q jaiden`) o del archivo que descargaste.
+      description: Por ejemplo, 0.8.1. Si no la sabes, mira el nombre del paquete instalado (`dpkg -s jaiden`, `rpm -q jaiden`), el de «Acerca de Jaiden» o del archivo que descargaste.
       placeholder: "0.8.1"
     validations:
       required: true
@@ -22,6 +22,8 @@ body:
         - .deb
         - .rpm
         - AppImage
+        - Instalador de Windows (NSIS)
+        - Exe portable de Windows
         - Compilado desde el código
         - Otro
     validations:
@@ -30,7 +32,7 @@ body:
     id: sistema
     attributes:
       label: Sistema operativo y distribución
-      placeholder: "Ubuntu 24.04, GNOME/Wayland"
+      placeholder: "Ubuntu 24.04, GNOME/Wayland, o Windows 11 Pro 23H2"
     validations:
       required: true
   - type: textarea

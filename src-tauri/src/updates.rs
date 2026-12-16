@@ -164,6 +164,7 @@ pub fn pubkey_is_set(pubkey: Option<&str>) -> bool {
 }
 
 /// `PRETTY_NAME` de os-release (texto de una línea `CLAVE=valor`, con o sin comillas).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn pretty_name(os_release: &str) -> Option<String> {
     os_release.lines().find_map(|l| {
         let v = l.strip_prefix("PRETTY_NAME=")?.trim();

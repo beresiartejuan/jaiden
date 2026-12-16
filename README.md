@@ -36,7 +36,7 @@
 - **Hojas `.jaiden`**: archivos JSON simples y legibles; autoguardado, recuperación y deshacer/rehacer.
 - **Exportar a Markdown** (con los gráficos como PNG) y **a PDF** (claro u oscuro); importar Markdown.
 - **Chuleta de funciones** con ejemplos, tema claro/oscuro y unidad imaginaria configurable.
-- **Límite de memoria** de la aplicación (Linux con cgroups de systemd; Windows con un objeto de trabajo). <!-- WINDOWS-PENDIENTE: asume límite implementado en Windows; si se oculta, volver a «(Linux, cgroups de systemd)». -->
+- **Límite de memoria** de la aplicación (Linux, con cgroups de systemd). En Windows solo se muestra el uso.
 
 ## Descargar
 

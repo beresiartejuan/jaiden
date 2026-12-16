@@ -91,7 +91,7 @@ Desactívalo si versionas tus hojas con **Git**: sin comprimir, el archivo es JS
 
 ### Límite de memoria {#limite-de-memoria}
 
-Permite poner un **tope de RAM** a Jaiden y a su motor web. Se aplica en **Linux** y **Windows**; en macOS el control aparece deshabilitado («No disponible en este sistema»). <!-- WINDOWS-PENDIENTE: asume límite implementado en Windows (Job Objects). Si se oculta, volver a «Solo se aplica en Linux; en macOS y Windows…». -->
+Permite poner un **tope de RAM** a Jaiden y a su motor web. Solo se aplica en **Linux**. En macOS el control aparece deshabilitado («No disponible en este sistema») y en Windows no aparece el interruptor ni el campo del límite: solo ves el uso.
 
 El límite por defecto es de 1 GB (1024 MB) y se aplica sin que hagas nada, salvo en equipos con menos de 1,5 GB de RAM total, donde no hay límite.
 
@@ -109,7 +109,7 @@ Esto necesita `systemd` con cgroup v2 y sesión de usuario. Los procesos hijos (
 
 El uso que ves se lee del propio cgroup cuando hay límite; sin límite, es la suma de la memoria residente del proceso y sus descendientes. Se actualiza cada 2 segundos y Jaiden te avisa **una vez al 85 %** del límite (y se rearma si baja del 75 %).
 
-En **Windows**, Jaiden se asigna a sí mismo y a sus procesos hijos (el motor web, WebView2) a un objeto de trabajo (*Job Object*) con ese tope de memoria, sin relanzarse y sin necesitar nada extra. El uso que ves es la memoria del propio grupo de procesos. <!-- WINDOWS-PENDIENTE: describir el mecanismo real que implemente el agente de Rust (Job Objects) y si pide reinicio o se aplica al momento. -->
+En **Windows** no hay límite. Ajustes muestra el uso real: la suma de la memoria en uso de Jaiden y de los procesos de su motor web (WebView2), con el texto «Uso de memoria de Jaiden y su motor web. El límite solo se puede fijar en Linux (con systemd).»
 
 #### Cosas a tener en cuenta
 

@@ -22,10 +22,11 @@ El instalador de Windows no tiene firma de código, así que Windows puede mostr
 ### Añadido {.ignore-header}
 
 - **Jaiden para Windows 10 y 11 (x64)**: instalador `Jaiden_<versión>_x64-setup.exe`, que se instala para tu usuario, asocia los archivos `.jaiden` y descarga WebView2 si tu sistema no lo tiene. Cada release incluye `SHA256SUMS-windows-x86_64.txt` para verificarlo. Ver [Descargar → Windows](/guia/descargar#windows).
-- **Actualizaciones automáticas en Windows**: **Actualizar** descarga el instalador nuevo, comprueba su firma con la clave del proyecto y lo ejecuta. <!-- WINDOWS-PENDIENTE: confirmar el flujo real del updater en Windows. -->
+- **Actualizaciones automáticas en Windows**: **Actualizar** descarga el instalador nuevo, comprueba su firma con la clave del proyecto. La instalación ocurre al pulsar **Reiniciar ahora**: Jaiden se cierra, el instalador corre en modo pasivo y Jaiden se vuelve a abrir. Solo con el instalador; un `.exe` suelto avisa y no instala.
 - La portada y la descarga detectan tu sistema y destacan el instalador de Windows o los paquetes de Linux.
 - Guía para compilar en Windows (Rust MSVC, Visual Studio Build Tools, WebView2) y para generar el instalador sin la clave del updater. Ver [Compilar desde el código](/guia/instalacion).
-- <!-- WINDOWS-PENDIENTE: límite de memoria (Job Objects) y PDF directo con fondo oscuro en Windows: añadir o quitar estas dos viñetas según lo que se implemente. --> **Límite de memoria y PDF directo en Windows**, como en Linux. Ver [Ajustes](/guia/ajustes#limite-de-memoria) y [Hojas y exportación](/guia/hojas-y-exportacion#exportar-a-pdf).
+- **PDF directo en Windows**, con fondo oscuro como en Linux; si tu WebView2 no lo admite, se abre el diálogo de impresión. Ver [Hojas y exportación](/guia/hojas-y-exportacion#exportar-a-pdf).
+- **Uso de memoria en Windows**: Ajustes muestra lo que usan Jaiden y su motor web. El límite de memoria sigue siendo solo de Linux. Ver [Ajustes](/guia/ajustes#limite-de-memoria).
 
 ### Cambiado {.ignore-header}
 

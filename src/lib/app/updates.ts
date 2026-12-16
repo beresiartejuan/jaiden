@@ -97,6 +97,29 @@ export function channelDescription(info: Pick<UpdateChannelInfo, "channel" | "bu
   return `${how[info.bundle] ?? "Compilado desde el código u otra instalación"}. Jaiden te avisa cuando hay una versión nueva; la instalas tú.`;
 }
 
+/** On the NSIS install the update is only downloaded and verified; the installer runs on restart. */
+export function installsOnRestart(info: Pick<UpdateChannelInfo, "bundle"> | null | undefined): boolean {
+  return info?.bundle === "nsis";
+}
+
+/** Texts of the update flow that differ between "installed already" (Linux) and "installs on restart" (Windows). */
+export function updateTexts(info: Pick<UpdateChannelInfo, "bundle"> | null | undefined) {
+  const later = installsOnRestart(info);
+  return {
+    available: later
+      ? "Se descarga y se comprueba su firma. Se instala al reiniciar Jaiden."
+      : "Se descarga, se comprueba su firma y se instala. Después reinicias Jaiden.",
+    working: later ? "Comprobando la firma…" : "Comprobando la firma e instalando…",
+    ready: later
+      ? "Descargada y verificada; se instala al reiniciar."
+      : "La actualización se instaló. Reinicia Jaiden para usarla.",
+    about: (version: string) =>
+      later
+        ? `Jaiden ${version}: descargada y verificada; se instala al reiniciar.`
+        : `Jaiden ${version} se instaló; reinicia para usarlo.`,
+  };
+}
+
 /** Option of the «Cómo lo instalaste» dropdown of .github/ISSUE_TEMPLATE/error.yml. */
 export function issueInstallOption(bundle: string): string {
   switch (bundle) {

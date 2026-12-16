@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 pub const MIN_LIMIT_MB: u64 = config::MIN_LIMIT_MB;
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub const IDENTIFIER: &str = "com.jaiden.app";
 pub const ENV_MARKER: &str = "JAIDEN_MEM_SCOPE";
 pub const ENV_HOPS: &str = "JAIDEN_MEM_HOPS";
@@ -42,6 +43,7 @@ pub fn validate_limit(limit: Option<u64>, total_mb: u64) -> Result<Option<u64>, 
 }
 
 /// Igual que `app_config_dir()` de Tauri en Linux: `$XDG_CONFIG_HOME` (absoluto) o `~/.config`.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn config_dir_manual() -> Option<PathBuf> {
     let base = match std::env::var_os("XDG_CONFIG_HOME") {
         Some(v) if Path::new(&v).is_absolute() => PathBuf::from(v),
@@ -52,6 +54,7 @@ pub fn config_dir_manual() -> Option<PathBuf> {
 
 // ---------------------------------------------------------------- /proc y cgroup
 
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn parse_meminfo_total_mb(text: &str) -> Option<u64> {
     let line = text.lines().find(|l| l.starts_with("MemTotal:"))?;
     let kb: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
@@ -59,6 +62,7 @@ pub fn parse_meminfo_total_mb(text: &str) -> Option<u64> {
 }
 
 /// Ruta del cgroup v2 (línea `0::/ruta`) a partir de `/proc/self/cgroup`.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn parse_cgroup_path(text: &str) -> Option<String> {
     text.lines()
         .find_map(|l| l.strip_prefix("0::"))
@@ -67,6 +71,7 @@ pub fn parse_cgroup_path(text: &str) -> Option<String> {
 }
 
 /// `memory.max`: `"max"` → `None`, número → bytes.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn parse_memory_max(text: &str) -> Option<u64> {
     let t = text.trim();
     if t == "max" { None } else { t.parse().ok() }
@@ -101,6 +106,7 @@ fn parse_vmrss_kb(status: &str) -> u64 {
 
 // ---------------------------------------------------------------- decisión de re-exec
 
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 #[derive(Debug, PartialEq, Clone)]
 pub enum Action {
     /// Seguir arrancando en este proceso.
@@ -118,6 +124,7 @@ pub fn parse_marker(m: Option<&str>) -> Option<Option<u64>> {
 }
 
 /// Función pura: ¿hay que relanzar? `hops` = nº de relanzamientos ya hechos (guarda anti-bucle).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn decide(desired: Option<u64>, marker: Option<&str>, systemd_ok: bool, hops: u32) -> Action {
     if hops >= 1 || !systemd_ok {
         return Action::Proceed;
@@ -134,6 +141,7 @@ pub fn decide(desired: Option<u64>, marker: Option<&str>, systemd_ok: bool, hops
 }
 
 /// Argumentos de `systemd-run` (sin el ejecutable ni sus args). MemoryHigh = 90 % del máximo.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn systemd_run_args(limit: Option<u64>) -> Vec<String> {
     let mut a: Vec<String> = ["--user", "--scope", "--quiet"]
         .iter()
