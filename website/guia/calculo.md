@@ -82,18 +82,9 @@ defint(x^2, x, 0, 3)
 - `defint(x^3 - 3*x, x, -1, 2)` → $-\frac{3}{4}$
 - `defint(x^2, x, 0, 3)` → $9$
 
-::: warning defint no siempre devuelve una forma exacta
-A veces `defint` da una aproximación decimal, aunque el resultado sea exacto. Por ejemplo, `defint(x^2, x, 0, 1)` da `0.33333333333333333333` en lugar de $\frac{1}{3}$. Si necesitas la forma exacta, calcula primero la primitiva y evalúa la diferencia:
+Nerdamer calcula `defint` de forma numérica. Jaiden busca además la forma exacta: calcula la primitiva con `integrate`, la evalúa en los extremos (con un límite si el extremo es infinito o la primitiva no está definida ahí) y se queda con ese valor solo si coincide con el numérico. Así `defint(x^2, x, 0, 1)` da $\frac{1}{3}$ y `defint(e^(-x), x, 0, inf)` da $1$.
 
-```nerdamer
-F(x) = x^3/3
-F(1) - F(0)
-```
-
-Resultado: $\frac{1}{3}$
-
-Y si el límite es infinito, `defint` no lo resuelve y la expresión se queda sin calcular. Para eso está `nintegrate`, más abajo.
-:::
+Cuando no hay forma exacta, el resultado se muestra con $\approx$ y una nota que dice que es aproximado; con extremos infinitos lo calcula el mismo integrador que `nintegrate`. Si el integrando no es finito dentro del intervalo y la integral no converge, como `defint(1/x, x, -1, 1)`, Jaiden da un error en lugar de un número.
 
 :::: tip Ejercicio
 Calcula la integral de $x$ entre $0$ y $2$.
@@ -121,7 +112,12 @@ limit(x^2, x, 3)
 - `limit((x^2 - 1)/(x - 1), x, 1)` → $2$
 - `limit(x^2, x, 3)` → $9$
 
-Nerdamer no siempre resuelve límites al infinito o en puntos donde la función se rompe. Por ejemplo, `limit(1/x, x, 0)` se queda sin calcular, y `limit(1/x, x, inf)` devuelve `inf^-1`, que significa $\frac{1}{\infty}$, es decir, $0$.
+Jaiden comprueba cada límite evaluando la función cada vez más cerca del punto (o en valores cada vez más grandes, si el punto es `Infinity`):
+
+- Si Nerdamer da un valor que no concuerda con esa evaluación, Jaiden muestra el valor numérico con $\approx$ y una nota. Por ejemplo, Nerdamer da $\infty$ para `limit(x - log(cosh(x)), x, Infinity)`, y Jaiden muestra $\approx 0.6931471806$ (es $\log 2$).
+- Si Nerdamer no lo calcula y los valores se estabilizan, Jaiden muestra la estimación como aproximada: `limit(sqrt(x^2 + x) - x, x, Infinity)` da $\approx 0.5$.
+- Si los límites laterales son distintos, como en `limit(1/x, x, 0)` o `limit(abs(x)/x, x, 0)`, la nota dice que el límite no existe.
+- Con parámetros, como en `limit((1 + x/n)^n, n, Infinity)`, Jaiden no estima nada: solo prueba unos valores de `x` y, si el resultado de Nerdamer no concuerda, da un error en lugar de mostrarlo.
 
 ## Sumar o multiplicar términos
 
@@ -137,7 +133,7 @@ product(k, k, 1, 5)
 - `sum(1/k^2, k, 1, 5)` → $\frac{5269}{3600}$ · ≈ 1.463611111
 - `product(k, k, 1, 5)` → $120$
 
-Las sumas infinitas no siempre se resuelven. `sum(1/k^2, k, 1, inf)` se queda sin calcular.
+Nerdamer no resuelve todas las sumas infinitas. Cuando deja una sin calcular y la suma converge con claridad, Jaiden la estima sumando muchos términos y extrapolando, y la marca como aproximada: `sum(1/k^2, k, 1, inf)` da $\approx 1.64493407$ (es $\frac{\pi^2}{6}$). Una suma divergente, como `sum(1/k, k, 1, inf)`, se queda sin calcular.
 
 :::: tip Ejercicio
 ¿Cuánto suman los números del 1 al 100?

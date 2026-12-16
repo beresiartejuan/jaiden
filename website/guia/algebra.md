@@ -100,6 +100,24 @@ Resultado: $\left\{3,-3\right\}$
 Una línea como `x = 2` define la variable `x`, y `x^2 + 1 = 0` solo se muestra como igualdad, sin resolverla. Para resolver, usa `solve(...)`.
 :::
 
+## Resolver una inecuación {#inecuaciones}
+
+Con `<`, `<=`, `>` o `>=`, `solve` resuelve inecuaciones de una variable. También puedes escribir la inecuación sola, sin `solve`:
+
+```nerdamer
+solve(x^2 - 4 > 0, x)
+(x - 1)/(x + 2) >= 0
+abs(x) < 3
+-1 < 2*x + 1 <= 5
+```
+
+- `solve(x^2 - 4 > 0, x)` → $x < -2 \lor x > 2$
+- `(x - 1)/(x + 2) >= 0` → $x < -2 \lor x \ge 1$ (el $-2$ queda fuera: ahí el denominador vale 0)
+- `abs(x) < 3` → $-3 < x < 3$
+- `-1 < 2*x + 1 <= 5` → $-1 < x \le 2$
+
+Jaiden busca las raíces del numerador y del denominador y estudia el signo entre ellas. Funciona con polinomios, cocientes de polinomios y valores absolutos de ellos, con coeficientes numéricos. Si una raíz no tiene forma exacta, el extremo sale en decimal y una nota avisa de que es aproximado. `\lor` significa «o»; sin solución verás $\varnothing$, y si se cumple siempre, $x \in \mathbb{R}$.
+
 ## Resolver un sistema de ecuaciones {#sistemas-de-ecuaciones}
 
 `solveEquations` recibe una sola lista con todas las ecuaciones:

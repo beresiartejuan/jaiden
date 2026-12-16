@@ -742,7 +742,7 @@ Las funciones de álgebra, cálculo, matrices y complejos tienen su propia pági
 | --- | --- | --- |
 | Álgebra | `expand`, `factor`, `simplify`, `solve`, `solveEquations`, `roots`, `partfrac` | [Álgebra](https://beresiartejuan.github.io/jaiden/guia/algebra) |
 | Cálculo | `diff`, `integrate`, `defint`, `limit`, `sum`, `product`, `taylor`, `nintegrate` | [Cálculo](https://beresiartejuan.github.io/jaiden/guia/calculo) |
-| Matrices y vectores | `matrix`, `determinant`, `invert`, `transpose`, `dot`, `cross` | [Matrices y complejos](https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos) |
+| Matrices y vectores | `matrix`, `determinant`, `invert`, `transpose`, `dot`, `cross`, `charpoly`, `eigenvalues`, `eigenvectors` | [Matrices y complejos](https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos) |
 | Números complejos | `i` (o `j`), `sqrt(-4)`, `realpart`, `imagpart`, `abs`, `conjugate` | [Matrices y complejos](https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos) |
 
 La lista completa de funciones, agrupada por tema, está en la [referencia de funciones](https://beresiartejuan.github.io/jaiden/referencia/funciones).
@@ -901,6 +901,23 @@ Resultado: $\left\{3,-3\right\}$
 **El signo = fuera de solve**
 Una línea como `x = 2` define la variable `x`, y `x^2 + 1 = 0` solo se muestra como igualdad, sin resolverla. Para resolver, usa `solve(...)`.
 
+### Resolver una inecuación
+Con `<`, `<=`, `>` o `>=`, `solve` resuelve inecuaciones de una variable. También puedes escribir la inecuación sola, sin `solve`:
+
+```nerdamer
+solve(x^2 - 4 > 0, x)
+(x - 1)/(x + 2) >= 0
+abs(x) < 3
+-1 < 2*x + 1 <= 5
+```
+
+- `solve(x^2 - 4 > 0, x)` → $x < -2 \lor x > 2$
+- `(x - 1)/(x + 2) >= 0` → $x < -2 \lor x \ge 1$ (el $-2$ queda fuera: ahí el denominador vale 0)
+- `abs(x) < 3` → $-3 < x < 3$
+- `-1 < 2*x + 1 <= 5` → $-1 < x \le 2$
+
+Jaiden busca las raíces del numerador y del denominador y estudia el signo entre ellas. Funciona con polinomios, cocientes de polinomios y valores absolutos de ellos, con coeficientes numéricos. Si una raíz no tiene forma exacta, el extremo sale en decimal y una nota avisa de que es aproximado. `\lor` significa «o»; sin solución verás $\varnothing$, y si se cumple siempre, $x \in \mathbb{R}$.
+
 ### Resolver un sistema de ecuaciones
 `solveEquations` recibe una sola lista con todas las ecuaciones:
 
@@ -1048,17 +1065,9 @@ defint(x^2, x, 0, 3)
 - `defint(x^3 - 3*x, x, -1, 2)` → $-\frac{3}{4}$
 - `defint(x^2, x, 0, 3)` → $9$
 
-**defint no siempre devuelve una forma exacta**
-A veces `defint` da una aproximación decimal, aunque el resultado sea exacto. Por ejemplo, `defint(x^2, x, 0, 1)` da `0.33333333333333333333` en lugar de $\frac{1}{3}$. Si necesitas la forma exacta, calcula primero la primitiva y evalúa la diferencia:
+Nerdamer calcula `defint` de forma numérica. Jaiden busca además la forma exacta: calcula la primitiva con `integrate`, la evalúa en los extremos (con un límite si el extremo es infinito o la primitiva no está definida ahí) y se queda con ese valor solo si coincide con el numérico. Así `defint(x^2, x, 0, 1)` da $\frac{1}{3}$ y `defint(e^(-x), x, 0, inf)` da $1$.
 
-```nerdamer
-F(x) = x^3/3
-F(1) - F(0)
-```
-
-Resultado: $\frac{1}{3}$
-
-Y si el límite es infinito, `defint` no lo resuelve y la expresión se queda sin calcular. Para eso está `nintegrate`, más abajo.
+Cuando no hay forma exacta, el resultado se muestra con $\approx$ y una nota que dice que es aproximado; con extremos infinitos lo calcula el mismo integrador que `nintegrate`. Si el integrando no es finito dentro del intervalo y la integral no converge, como `defint(1/x, x, -1, 1)`, Jaiden da un error en lugar de un número.
 
 **Ejercicio**
 Calcula la integral de $x$ entre $0$ y $2$.
@@ -1084,7 +1093,12 @@ limit(x^2, x, 3)
 - `limit((x^2 - 1)/(x - 1), x, 1)` → $2$
 - `limit(x^2, x, 3)` → $9$
 
-Nerdamer no siempre resuelve límites al infinito o en puntos donde la función se rompe. Por ejemplo, `limit(1/x, x, 0)` se queda sin calcular, y `limit(1/x, x, inf)` devuelve `inf^-1`, que significa $\frac{1}{\infty}$, es decir, $0$.
+Jaiden comprueba cada límite evaluando la función cada vez más cerca del punto (o en valores cada vez más grandes, si el punto es `Infinity`):
+
+- Si Nerdamer da un valor que no concuerda con esa evaluación, Jaiden muestra el valor numérico con $\approx$ y una nota. Por ejemplo, Nerdamer da $\infty$ para `limit(x - log(cosh(x)), x, Infinity)`, y Jaiden muestra $\approx 0.6931471806$ (es $\log 2$).
+- Si Nerdamer no lo calcula y los valores se estabilizan, Jaiden muestra la estimación como aproximada: `limit(sqrt(x^2 + x) - x, x, Infinity)` da $\approx 0.5$.
+- Si los límites laterales son distintos, como en `limit(1/x, x, 0)` o `limit(abs(x)/x, x, 0)`, la nota dice que el límite no existe.
+- Con parámetros, como en `limit((1 + x/n)^n, n, Infinity)`, Jaiden no estima nada: solo prueba unos valores de `x` y, si el resultado de Nerdamer no concuerda, da un error en lugar de mostrarlo.
 
 ### Sumar o multiplicar términos
 
@@ -1100,7 +1114,7 @@ product(k, k, 1, 5)
 - `sum(1/k^2, k, 1, 5)` → $\frac{5269}{3600}$ · ≈ 1.463611111
 - `product(k, k, 1, 5)` → $120$
 
-Las sumas infinitas no siempre se resuelven. `sum(1/k^2, k, 1, inf)` se queda sin calcular.
+Nerdamer no resuelve todas las sumas infinitas. Cuando deja una sin calcular y la suma converge con claridad, Jaiden la estima sumando muchos términos y extrapolando, y la marca como aproximada: `sum(1/k^2, k, 1, inf)` da $\approx 1.64493407$ (es $\frac{\pi^2}{6}$). Una suma divergente, como `sum(1/k, k, 1, inf)`, se queda sin calcular.
 
 **Ejercicio**
 ¿Cuánto suman los números del 1 al 100?
@@ -1218,6 +1232,26 @@ determinant(matrix([2, 0], [0, 5]))
 
 Resultado: $10$
 
+### Autovalores y autovectores
+
+Para una matriz cuadrada, `charpoly` da el polinomio característico, `eigenvalues` los autovalores y `eigenvectors` una base del espacio propio de cada uno:
+
+```nerdamer
+charpoly(matrix([2, 1], [1, 2]), x)
+eigenvalues(matrix([2, 1], [1, 2]))
+eigenvectors(matrix([2, 1], [1, 2]))
+```
+
+- `charpoly(...)` → $x^2 - 4x + 3$
+- `eigenvalues(...)` → $\{1, 3\}$
+- `eigenvectors(...)` → $\lambda = 1$ con $(-1, 1)$ y $\lambda = 3$ con $(1, 1)$
+
+Un autovalor repetido se muestra con su multiplicidad, por ejemplo $2\ (\times 2)$. En `eigenvectors(matrix([2, 1], [0, 2]))` solo sale un vector: la matriz es defectuosa, con multiplicidad algebraica 2 y geométrica 1.
+
+Jaiden da resultados exactos cuando puede: enteros, fracciones, raíces, complejos como $i$ y matrices con símbolos (`matrix([a, b], [b, a])` da $a+b$ y $a-b$). Cuando el polinomio no tiene raíces legibles (por ejemplo, un cubo irreducible o una matriz 4×4 típica), calcula los valores numéricamente y lo avisa con una nota: son aproximados y no debes tratarlos como exactos. En una matriz con símbolos el resultado es genérico: se supone que expresiones como `b` no valen cero.
+
+Si la matriz no es cuadrada, o el argumento no es una matriz, verás un error que lo explica. Estas funciones deben ir en su propia línea, no dentro de otra expresión ni de una asignación.
+
 ### Multiplicar vectores
 
 Un vector es una lista entre corchetes, sin `matrix`:
@@ -1257,6 +1291,8 @@ imagpart(3 + 4*i)
 - `conjugate(3 + 4*i)` → $3-4 \cdot i$
 - `realpart(3 + 4*i)` → $3$, la parte real
 - `imagpart(3 + 4*i)` → $4$, la parte imaginaria
+
+También puedes escribir `re`, `im` y `conj`: Jaiden los traduce a `realpart`, `imagpart` y `conjugate`.
 
 Cuando una ecuación no tiene soluciones reales, `solve` devuelve las complejas:
 
@@ -1621,9 +1657,17 @@ Para volver a usar `x` como símbolo, quita la línea `x = 3` y ejecuta **toda l
 
 ### Funciones que no existen
 
-Si escribes una función que Nerdamer no conoce, Jaiden te dice que no está definida. Por ejemplo, no existe `solveSystem`: para sistemas usa `solveEquations`, como en [Álgebra](https://beresiartejuan.github.io/jaiden/guia/algebra#sistemas-de-ecuaciones).
+Nerdamer lee `nombre(...)` con un nombre que no conoce como una multiplicación: `normpdf(0)` sería `normpdf` por 0, es decir, 0. Para que eso no pase en silencio, Jaiden revisa cada línea y da un error si llamas a una función que no existe en Nerdamer ni en Jaiden ni definiste en la hoja. Si hay un nombre parecido, lo sugiere: con `simplfy(x)` te pregunta «¿Quisiste decir simplify?». Por ejemplo, no existe `solveSystem`: para sistemas usa `solveEquations`, como en [Álgebra](https://beresiartejuan.github.io/jaiden/guia/algebra#sistemas-de-ecuaciones).
 
-Tampoco existe `re(z)`: Nerdamer lo lee como la variable `re` multiplicada por `(3+4*i)`. Usa `realpart(z)` para la parte real e `imagpart(z)` para la imaginaria.
+La multiplicación implícita sigue funcionando cuando el nombre se lee como una variable:
+
+- una letra, con números o un subíndice opcionales: `a(b + c)`, `x(x + 1)`, `R1(2)`, `x_0(t)`;
+- una letra griega o una constante: `alpha(x + 1)`, `pi(2)`;
+- una variable que ya tiene valor en la hoja: con `base = 3`, `base(2)` da 6.
+
+Para multiplicar por un nombre más largo que no tiene valor, escribe el `*`: `masa*(v + 1)`.
+
+Algunos nombres habituales funcionan como alias de la función de Nerdamer: `re` → `realpart`, `im` → `imagpart`, `conj` → `conjugate`, `ln` → `log`, `log2(x)` → `log(x, 2)`, `sen` → `sin`, `deg2rad` → `radians` y `rad2deg` → `degrees`. Si defines una función o una variable con uno de esos nombres, manda la tuya.
 
 ### Sistemas e integrales con la sintaxis equivocada
 
@@ -2676,6 +2720,20 @@ Nerdamer tiene más funciones que las del autocompletado. Si una de su [document
 | `plot3d` | `plot3d(f(x,y), x, xMin, xMax, y, yMin, yMax)` | Superficie 3D z = f(x, y). Forma corta: `plot3d(f(x,y), x, y)`. Ver [Gráficos 3D](https://beresiartejuan.github.io/jaiden/guia/graficos#graficos-3d). |
 | `nintegrate` | `nintegrate(f, x, a, b)` | Integral definida numérica. Acepta `inf` y `-inf`. |
 
+### Alias
+
+Nombres habituales que Nerdamer no tiene; Jaiden los traduce antes de calcular. Una función o variable tuya con el mismo nombre tiene prioridad.
+
+| Alias | Equivale a |
+| --- | --- |
+| `re(z)`, `im(z)`, `conj(z)` | `realpart(z)`, `imagpart(z)`, `conjugate(z)` |
+| `ln(x)` | `log(x)` |
+| `log2(x)` | `log(x, 2)` |
+| `sen(x)` | `sin(x)` |
+| `deg2rad(x)`, `rad2deg(x)` | `radians(x)`, `degrees(x)` |
+
+Una llamada a una función que no existe (ni en Nerdamer ni en Jaiden ni definida en la hoja) da un error, con una sugerencia si hay un nombre parecido. Ver [Funciones que no existen](https://beresiartejuan.github.io/jaiden/guia/errores-comunes#funciones-que-no-existen).
+
 ### Constantes
 
 | Nombre | Descripción |
@@ -2691,9 +2749,9 @@ Nerdamer tiene más funciones que las del autocompletado. Si una de su [document
 | --- | --- |
 | `diff(f, x, n)` | Derivada (de orden `n`, opcional) |
 | `integrate(f, x)` | Integral indefinida |
-| `defint(f, x, a, b)` | Integral definida simbólica |
-| `limit(f, x, a)` | Límite |
-| `sum(f, k, desde, hasta)` | Sumatoria |
+| `defint(f, x, a, b)` | Integral definida. Acepta `Infinity`. Exacta cuando la primitiva sirve y coincide con el valor numérico; si no, numérica y marcada como aproximada. Error si la integral no converge. Ver [Cálculo](https://beresiartejuan.github.io/jaiden/guia/calculo#calcular-una-integral-definida-con-defint) |
+| `limit(f, x, a)` / `limit(f, x, a, left)` / `limit(f, x, a, right)` | Límite (por ambos lados, por la izquierda o por la derecha). Jaiden lo comprueba numéricamente; ver [Cálculo](https://beresiartejuan.github.io/jaiden/guia/calculo#calcular-un-limite-con-limit) |
+| `sum(f, k, desde, hasta)` | Sumatoria. Una suma infinita que Nerdamer no resuelve se estima numéricamente si converge (resultado aproximado) |
 | `product(f, k, desde, hasta)` | Productoria |
 | `taylor(f, x, a, n)` | Serie de Taylor alrededor de `a`, hasta el orden `n` |
 | `laplace(f, t, s)` | Transformada de Laplace. `laplace(t, t, s)` da `s^-2` |
@@ -2704,6 +2762,7 @@ Nerdamer tiene más funciones que las del autocompletado. Si una de su [document
 | Función | Descripción |
 | --- | --- |
 | `solve(ecuación, x)` | Resolver una ecuación. `solve(x^2-4, x)` da `{2, -2}` |
+| `solve(inecuación, x)` | Resolver una inecuación de una variable con `<`, `<=`, `>`, `>=` (polinomios, cocientes y `abs`). `solve(x^2-4 > 0, x)` da `x < -2 ∨ x > 2`. También sin `solve`. Ver [Álgebra](https://beresiartejuan.github.io/jaiden/guia/algebra#inecuaciones) |
 | `solveEquations([eq1, eq2])` | Resolver un sistema. `solveEquations([x+y=3, x-y=1])` da `[{x => 2, y => 1}]` |
 | `roots(p)` | Raíces de un polinomio. `roots(x^2-1)` da `[1, -1]` |
 | `simplify(e)` | Simplificar. `simplify(sin(x)^2+cos(x)^2)` da `1` |
@@ -2731,7 +2790,7 @@ Nerdamer tiene más funciones que las del autocompletado. Si una de su [document
 | Función | Descripción |
 | --- | --- |
 | `exp` | Exponencial $e^x$ |
-| `log` | Logaritmo natural |
+| `log` | Logaritmo natural (también `ln`). `log(x, b)`: en base `b` |
 | `log10` | Logaritmo en base 10 |
 | `sqrt` | Raíz cuadrada |
 | `cbrt` | Raíz cúbica |
@@ -2765,6 +2824,11 @@ Nerdamer tiene más funciones que las del autocompletado. Si una de su [document
 | `cross(u, v)` | Producto vectorial. `cross([1,0,0],[0,1,0])` da `[0, 0, 1]` |
 | `trace(M)` | Traza |
 | `rank(M)` | Rango |
+| `charpoly(M)` / `charpoly(M, x)` | Polinomio característico $\det(\lambda I - M)$ (por defecto en `lambda`; si ya la usas como variable, en `x`). Sirve con matrices con símbolos |
+| `eigenvalues(M)` | Autovalores de una matriz cuadrada, con su multiplicidad: `eigenvalues(matrix([2,1],[1,2]))` da `{1, 3}`. Exactos cuando Nerdamer los resuelve de forma legible (también complejos); si no, numéricos y con una nota que avisa de que son aproximados |
+| `eigenvectors(M)` | Una base del espacio propio de cada autovalor. Exactos si los autovalores lo son; si no, numéricos de norma 1 y con nota |
+
+`charpoly`, `eigenvalues` y `eigenvectors` se escriben como línea propia (no dentro de otra expresión ni en una asignación) y piden una matriz cuadrada.
 
 ### Estadística
 
@@ -2808,6 +2872,26 @@ Una expresión con la unidad imaginaria o una matriz no es escalar-real, y `plot
 Fuente: https://beresiartejuan.github.io/jaiden/novedades
 
 Aquí tienes los cambios de cada versión de Jaiden, escritos desde el punto de vista de quien lo usa. La más reciente va primero. La lista completa de cambios técnicos está en el [historial del repositorio](https://github.com/beresiartejuan/jaiden/commits/main).
+
+### 0.9.1
+
+Jaiden cubre varios huecos de Nerdamer, su motor de cálculo. Cuando Nerdamer da un resultado correcto, nada cambia; los añadidos actúan cuando falla o no tiene la función, y todo valor numérico se marca con ≈.
+
+Añadido:
+
+- **Autovalores y autovectores**: `charpoly(M)`, `eigenvalues(M)` y `eigenvectors(M)`, exactos cuando se puede y aproximados si no. Ver [Matrices y complejos](https://beresiartejuan.github.io/jaiden/guia/matrices-y-complejos).
+- **Inecuaciones** de una variable: `solve(x^2 - 4 > 0, x)` da `x < -2 ∨ x > 2`. También funcionan sin `solve`, con fracciones, cadenas como `-1 < 2*x + 1 <= 5` y valores absolutos.
+- **Integrales definidas exactas**: `defint(sin(x)^2, x, 0, 2*pi)` da `pi`, y las integrales con extremos infinitos se calculan.
+- **Sumas infinitas** que Nerdamer no resuelve, como `sum(1/k^2, k, 1, Infinity)`, se estiman cuando convergen.
+- **Alias**: `re`, `im`, `conj`, `ln`, `log2`, `sen`, `deg2rad` y `rad2deg`.
+
+Corregido:
+
+- Escribir una función que no existe daba un resultado falso sin aviso (`re(3+4*i)` se convertía en una multiplicación). Ahora da un error con una sugerencia («¿Quisiste decir…?»).
+- `defint(1/x, x, -1, 1)` daba 0; ahora avisa de que la integral no converge.
+- Los límites se comprueban numéricamente: si el resultado no cuadra, ves la estimación con ≈ en lugar de un valor incorrecto.
+- `nintegrate` y los rangos de `plot` aceptan fracciones como `1/2`.
+- La hoja de bienvenida indica el menú correcto y los permisos reales del asistente.
 
 ### 0.9.0
 

@@ -15,6 +15,10 @@ import type { Bound, IntegrateResult, SampleResult, SurfaceResult } from "../api
 import type { CellOutput, OutputItem, PlotSeries, RunOptions, Settings, SurfaceSeries } from "../types";
 import { BUILTIN_COMPLETIONS, type Completion } from "./completions";
 import { UserError, translateError } from "./errors";
+import { findUnknownCall, registerFunctionNames, rewriteAliases, unknownFunctionMessage } from "./calls";
+import { runFallback, type FallbackContext } from "./fallbacks";
+import { matchInequality, solveInequality, type Inequality } from "./inequalities";
+import { LINALG_NAMES, matchLinalg, mentionsLinalg, runLinalg } from "./linalg";
 import { hasUnevaluated, unevaluatedNote } from "./notes";
 import {
   IDENT,
@@ -85,6 +89,7 @@ function setUnit(unit: string) {
 
 /** Jaiden's own commands and names that are not nerdamer functions but must not be reassigned. */
 const JAIDEN_NAMES = ["plot", "plot3d", "nintegrate", "inf", "infinity", "Infinity"];
+registerFunctionNames(...LINALG_NAMES);
 const NON_UNIT_NAMES = new Set(["e", "pi", ...JAIDEN_NAMES.map((n) => n.toLowerCase())]);
 
 let builtinFunctions: Set<string> | null = null;
@@ -161,7 +166,8 @@ function numericValue(src: string): number | null {
   try {
     const r = N(src).evaluate();
     if (r.variables().length > 0) return null;
-    const v = Number(r.text("decimals"));
+    // numeric() also turns rationals (1/3) into decimals; text("decimals") keeps them.
+    const v = Number(r.numeric().toString());
     return Number.isFinite(v) ? v : null;
   } catch {
     return null;
@@ -576,6 +582,65 @@ export function createRunner(backend: RustBackend): Runner {
     }
   }
 
+  /** Shared names: a user function or variable shadows an alias of the same name. */
+  const shadowed = (name: string) => userFunctions.has(name) || name in userVars();
+
+  /**
+   * Rewrite aliases (`re(z)` → `realpart(z)`) and reject calls to functions that do not exist
+   * (see calls.ts). Definitions `f(x) = ...` are checked when f is used, not when defined.
+   */
+  function prepareLine(raw: string): string {
+    const pre = parseAssignment(raw);
+    const own = (name: string) => shadowed(name) || (pre?.type === "func" && pre.name === name);
+    const text = rewriteAliases(raw, own);
+    const a = parseAssignment(text);
+    if (a?.type === "func") return text;
+    const bad = findUnknownCall(a ? a.rhs : text, callContext);
+    if (bad) throw new UserError(unknownFunctionMessage(bad, callContext.knownNames()));
+    return text;
+  }
+
+  const callContext = {
+    isBuiltin: (name: string) => nerdamerFunctions().has(name) || JAIDEN_NAMES.includes(name),
+    isVariable: (name: string) => name in userVars() || name === currentUnit || N.isReserved(name),
+    userFunction: (name: string) => userFunctions.get(name),
+    knownNames: () => [...nerdamerFunctions(), ...userFunctions.keys(), ...BUILTIN_COMPLETIONS.filter((c) => c.type !== "constant").map((c) => c.label)],
+  };
+
+  function withUnbound<T>(name: string, fn: () => T): T {
+    const saved = userVars();
+    if (!(name in saved)) return fn();
+    N.setVar(name, "delete");
+    const restore = () => N.setVar(name, saved[name]);
+    try {
+      const r = fn();
+      if (r instanceof Promise) return r.finally(restore) as T;
+      restore();
+      return r;
+    } catch (e) {
+      restore();
+      throw e;
+    }
+  }
+
+  function fallbackContext(settings: Settings): FallbackContext {
+    return {
+      integrateNumeric: (args) => backend.integrateNumeric(args),
+      unit: currentUnit,
+      settings,
+      tex: texOf,
+      texOfSource,
+      withUnbound,
+    };
+  }
+
+  function runInequality(line: number, q: Inequality, settings: Settings): OutputItem {
+    const r = solveInequality(q, currentUnit, { tex: texOfSource, precision: settings.precision });
+    const item: OutputItem = { kind: "result", line, inputLatex: "", latex: r.latex, text: r.text };
+    if (r.approximate) item.note = "Los extremos con decimales son aproximados: son raíces calculadas numéricamente.";
+    return item;
+  }
+
   async function runLines(
     source: string,
     settings: Settings,
@@ -584,18 +649,37 @@ export function createRunner(backend: RustBackend): Runner {
     params?: RunOptions["params"],
   ): Promise<CellOutput> {
     const items: OutputItem[] = notices;
-    for (const { line, text } of splitLines(source)) {
+    for (const { line, text: raw } of splitLines(source)) {
       try {
+        const text = prepareLine(raw);
         const plotArgs = matchCall(text, "plot");
         const plot3Args = matchCall(text, "plot3d");
         const nintArgs = matchCall(text, "nintegrate");
-        const assign = plotArgs === null && plot3Args === null && nintArgs === null ? parseAssignment(text) : null;
+        const linalg = matchLinalg(text);
+        const nested = linalg === null ? mentionsLinalg(text) : null;
+        if (nested) {
+          throw new UserError(
+            `${nested} solo se puede usar como instrucción independiente (una línea con ${nested}(M)), no dentro de otra expresión ni en una asignación.`,
+          );
+        }
+        const assign =
+          plotArgs === null && plot3Args === null && nintArgs === null && linalg === null ? parseAssignment(text) : null;
         const pb = params && { values: params.values, fallback: params.fallback, found: new Set<string>() };
         if (plotArgs !== null) items.push(await runPlot(line, plotArgs, settings, pb));
         else if (plot3Args !== null) items.push(await runPlot3D(line, plot3Args, settings, pb));
         else if (nintArgs !== null) items.push(await runNIntegrate(line, nintArgs));
+        else if (linalg) items.push(runLinalg(line, linalg.name, linalg.args, settings, currentUnit));
         else if (assign) items.push(runAssign(line, assign, settings));
-        else items.push(...runExpression(line, text, settings));
+        else {
+          const ineq = matchInequality(text);
+          if (ineq) {
+            items.push(runInequality(line, ineq, settings));
+            continue;
+          }
+          const fb = await runFallback(line, text, fallbackContext(settings));
+          if (fb) items.push(fb);
+          else items.push(...runExpression(line, text, settings));
+        }
       } catch (e) {
         items.push({ kind: "error", line, message: translateError(e) });
       }

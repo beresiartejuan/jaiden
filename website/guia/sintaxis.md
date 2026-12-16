@@ -286,7 +286,7 @@ Las funciones de álgebra, cálculo, matrices y complejos tienen su propia pági
 | --- | --- | --- |
 | Álgebra | `expand`, `factor`, `simplify`, `solve`, `solveEquations`, `roots`, `partfrac` | [Álgebra](/guia/algebra) |
 | Cálculo | `diff`, `integrate`, `defint`, `limit`, `sum`, `product`, `taylor`, `nintegrate` | [Cálculo](/guia/calculo) |
-| Matrices y vectores | `matrix`, `determinant`, `invert`, `transpose`, `dot`, `cross` | [Matrices y complejos](/guia/matrices-y-complejos) |
+| Matrices y vectores | `matrix`, `determinant`, `invert`, `transpose`, `dot`, `cross`, `charpoly`, `eigenvalues`, `eigenvectors` | [Matrices y complejos](/guia/matrices-y-complejos) |
 | Números complejos | `i` (o `j`), `sqrt(-4)`, `realpart`, `imagpart`, `abs`, `conjugate` | [Matrices y complejos](/guia/matrices-y-complejos) |
 
 La lista completa de funciones, agrupada por tema, está en la [referencia de funciones](/referencia/funciones).

@@ -68,7 +68,8 @@ describe("symbolic results", () => {
     const m = await one("invert(matrix([1,2],[3,4]))");
     expect(m.text).toBe("matrix([-2, 1], [3/2, -1/2])");
     expect(m.latex.length).toBeGreaterThan(0);
-    expect((await one("defint(x^2, x, 0, 1)")).text).toMatch(/^0\.3333/);
+    // Nerdamer integrates defint numerically (0.3333…); Jaiden recovers the exact value.
+    expect((await one("defint(x^2, x, 0, 1)")).text).toBe("1/3");
   });
   it("unsolvable integral is a result with a nintegrate note", async () => {
     const items = await run("integrate(tan(x^3), x)");
@@ -383,8 +384,9 @@ describe("imaginary unit", () => {
 
 describe("unevaluated results get a note", () => {
   const cases: [string, RegExp][] = [
-    ["defint(e^(-x^2), x, -inf, inf)", /integral definida.*nintegrate/],
-    ["limit(1/x, x, 0)", /límite de forma exacta/],
+    ["defint(e^(-x^2), x, -inf, inf)", /^Valor aproximado \(integración numérica/],
+    ["limit(1/x, x, 0)", /límite no existe: los límites laterales son distintos/],
+    ["limit(sin(1/x), x, 0)", /límite de forma exacta/],
     ["sum(1/k^2, k, 1, inf)", /suma de forma exacta/],
     ["integrate(e^(x^2), x)", /integral de forma simbólica.*nintegrate/],
     ["product(1/k, k, 1, inf)", /producto de forma exacta/],

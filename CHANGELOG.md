@@ -2,6 +2,24 @@
 
 Todos los cambios relevantes para quien usa Jaiden. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/). La versión con enlaces está en las [Novedades](https://beresiartejuan.github.io/jaiden/novedades) de la documentación.
 
+## [0.9.1] - 2026-12-16
+
+### Añadido
+
+- Álgebra lineal: `charpoly(M)`, `eigenvalues(M)` y `eigenvectors(M)`. Antes se convertían en silencio en un producto con la matriz. Dan resultados exactos cuando Nerdamer los resuelve de forma legible (con multiplicidades, complejos y matrices con símbolos); si no, valores numéricos marcados como aproximados con una nota. Una matriz no cuadrada o un argumento que no es una matriz dan un error claro.
+- Inecuaciones de una variable: `solve(x^2 - 4 > 0, x)` o directamente `(x - 1)/(x + 2) >= 0`, con `<`, `<=`, `>`, `>=`, cadenas como `-1 < 2*x + 1 <= 5` y valores absolutos. La solución se muestra como `x < -2 ∨ x > 2` y excluye los polos; los extremos sin forma exacta salen en decimal con una nota. Antes daban error.
+- Alias: `re`, `im`, `conj`, `ln`, `log2`, `sen`, `deg2rad` y `rad2deg` se traducen a `realpart`, `imagpart`, `conjugate`, `log`, `log(x, 2)`, `sin`, `radians` y `degrees`.
+- `defint` busca la forma exacta (primitiva evaluada en los extremos, comprobada contra el valor numérico): `defint(sin(x)^2, x, 0, 2*pi)` da `pi` en lugar de `3.14159…`, y las integrales con extremos infinitos (`defint(e^(-x), x, 0, Infinity)`) ya se calculan. Sin forma exacta, el valor numérico se muestra con ≈ y una nota.
+- Las sumas infinitas que Nerdamer no resuelve, como `sum(1/k^2, k, 1, Infinity)`, se estiman numéricamente cuando convergen (con ≈ y una nota).
+
+### Corregido
+
+- Llamar a una función que no existe ya no se convierte en silencio en una multiplicación (`re(3+4*i)` daba `re*(3+4*i)`, `normpdf(0)` daba 0): da un error en español con una sugerencia si hay un nombre parecido. `a(b+c)`, `x(x+1)` y los nombres con valor en la hoja siguen multiplicando.
+- `defint(1/x, x, -1, 1)` daba 0: ahora avisa de que la integral no converge.
+- Los límites se comprueban numéricamente: si el resultado de Nerdamer no concuerda (por ejemplo, `limit(x - log(cosh(x)), x, Infinity)` daba ∞), se muestra la estimación numérica marcada como aproximada; si Nerdamer no lo calcula y los valores se estabilizan, también. Si los límites laterales difieren, se avisa de que el límite no existe, y con parámetros un resultado contradicho da error (`limit((1 + x/n)^n, n, Infinity)` daba ∞).
+- `nintegrate` y los rangos de `plot` aceptan fracciones como `1/2` en los extremos.
+- Hoja de bienvenida: indica el menú correcto (**Más opciones → Hoja de bienvenida**) y describe los permisos reales del asistente.
+
 ## [0.9.0] - 2026-12-16
 
 ### Añadido
@@ -126,6 +144,7 @@ No hubo versión 0.4.0.
 
 - Primera versión: celdas de cálculo y de texto sobre Nerdamer, gráficos 2D, integración numérica en Rust, hojas `.jaiden`, exportación a Markdown y PDF, paquetes para Linux.
 
+[0.9.1]: https://github.com/beresiartejuan/jaiden/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/beresiartejuan/jaiden/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/beresiartejuan/jaiden/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/beresiartejuan/jaiden/compare/v0.8.0...v0.8.1

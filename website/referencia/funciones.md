@@ -12,6 +12,20 @@ Nerdamer tiene más funciones que las del autocompletado. Si una de su [document
 | `plot3d` | `plot3d(f(x,y), x, xMin, xMax, y, yMin, yMax)` | Superficie 3D z = f(x, y). Forma corta: `plot3d(f(x,y), x, y)`. Ver [Gráficos 3D](/guia/graficos#graficos-3d). |
 | `nintegrate` | `nintegrate(f, x, a, b)` | Integral definida numérica. Acepta `inf` y `-inf`. |
 
+## Alias
+
+Nombres habituales que Nerdamer no tiene; Jaiden los traduce antes de calcular. Una función o variable tuya con el mismo nombre tiene prioridad.
+
+| Alias | Equivale a |
+| --- | --- |
+| `re(z)`, `im(z)`, `conj(z)` | `realpart(z)`, `imagpart(z)`, `conjugate(z)` |
+| `ln(x)` | `log(x)` |
+| `log2(x)` | `log(x, 2)` |
+| `sen(x)` | `sin(x)` |
+| `deg2rad(x)`, `rad2deg(x)` | `radians(x)`, `degrees(x)` |
+
+Una llamada a una función que no existe (ni en Nerdamer ni en Jaiden ni definida en la hoja) da un error, con una sugerencia si hay un nombre parecido. Ver [Funciones que no existen](/guia/errores-comunes#funciones-que-no-existen).
+
 ## Constantes
 
 | Nombre | Descripción |
@@ -27,9 +41,9 @@ Nerdamer tiene más funciones que las del autocompletado. Si una de su [document
 | --- | --- |
 | `diff(f, x, n)` | Derivada (de orden `n`, opcional) |
 | `integrate(f, x)` | Integral indefinida |
-| `defint(f, x, a, b)` | Integral definida simbólica |
-| `limit(f, x, a)` | Límite |
-| `sum(f, k, desde, hasta)` | Sumatoria |
+| `defint(f, x, a, b)` | Integral definida. Acepta `Infinity`. Exacta cuando la primitiva sirve y coincide con el valor numérico; si no, numérica y marcada como aproximada. Error si la integral no converge. Ver [Cálculo](/guia/calculo#calcular-una-integral-definida-con-defint) |
+| `limit(f, x, a)` / `limit(f, x, a, left)` / `limit(f, x, a, right)` | Límite (por ambos lados, por la izquierda o por la derecha). Jaiden lo comprueba numéricamente; ver [Cálculo](/guia/calculo#calcular-un-limite-con-limit) |
+| `sum(f, k, desde, hasta)` | Sumatoria. Una suma infinita que Nerdamer no resuelve se estima numéricamente si converge (resultado aproximado) |
 | `product(f, k, desde, hasta)` | Productoria |
 | `taylor(f, x, a, n)` | Serie de Taylor alrededor de `a`, hasta el orden `n` |
 | `laplace(f, t, s)` | Transformada de Laplace. `laplace(t, t, s)` da `s^-2` |
@@ -40,6 +54,7 @@ Nerdamer tiene más funciones que las del autocompletado. Si una de su [document
 | Función | Descripción |
 | --- | --- |
 | `solve(ecuación, x)` | Resolver una ecuación. `solve(x^2-4, x)` da `{2, -2}` |
+| `solve(inecuación, x)` | Resolver una inecuación de una variable con `<`, `<=`, `>`, `>=` (polinomios, cocientes y `abs`). `solve(x^2-4 > 0, x)` da `x < -2 ∨ x > 2`. También sin `solve`. Ver [Álgebra](/guia/algebra#inecuaciones) |
 | `solveEquations([eq1, eq2])` | Resolver un sistema. `solveEquations([x+y=3, x-y=1])` da `[{x => 2, y => 1}]` |
 | `roots(p)` | Raíces de un polinomio. `roots(x^2-1)` da `[1, -1]` |
 | `simplify(e)` | Simplificar. `simplify(sin(x)^2+cos(x)^2)` da `1` |
@@ -67,7 +82,7 @@ Nerdamer tiene más funciones que las del autocompletado. Si una de su [document
 | Función | Descripción |
 | --- | --- |
 | `exp` | Exponencial $e^x$ |
-| `log` | Logaritmo natural |
+| `log` | Logaritmo natural (también `ln`). `log(x, b)`: en base `b` |
 | `log10` | Logaritmo en base 10 |
 | `sqrt` | Raíz cuadrada |
 | `cbrt` | Raíz cúbica |
@@ -101,6 +116,11 @@ Nerdamer tiene más funciones que las del autocompletado. Si una de su [document
 | `cross(u, v)` | Producto vectorial. `cross([1,0,0],[0,1,0])` da `[0, 0, 1]` |
 | `trace(M)` | Traza |
 | `rank(M)` | Rango |
+| `charpoly(M)` / `charpoly(M, x)` | Polinomio característico $\det(\lambda I - M)$ (por defecto en `lambda`; si ya la usas como variable, en `x`). Sirve con matrices con símbolos |
+| `eigenvalues(M)` | Autovalores de una matriz cuadrada, con su multiplicidad: `eigenvalues(matrix([2,1],[1,2]))` da `{1, 3}`. Exactos cuando Nerdamer los resuelve de forma legible (también complejos); si no, numéricos y con una nota que avisa de que son aproximados |
+| `eigenvectors(M)` | Una base del espacio propio de cada autovalor. Exactos si los autovalores lo son; si no, numéricos de norma 1 y con nota |
+
+`charpoly`, `eigenvalues` y `eigenvectors` se escriben como línea propia (no dentro de otra expresión ni en una asignación) y piden una matriz cuadrada.
 
 ## Estadística
 

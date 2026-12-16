@@ -112,9 +112,17 @@ Para volver a usar `x` como símbolo, quita la línea `x = 3` y ejecuta **toda l
 
 ## Funciones que no existen
 
-Si escribes una función que Nerdamer no conoce, Jaiden te dice que no está definida. Por ejemplo, no existe `solveSystem`: para sistemas usa `solveEquations`, como en [Álgebra](/guia/algebra#sistemas-de-ecuaciones).
+Nerdamer lee `nombre(...)` con un nombre que no conoce como una multiplicación: `normpdf(0)` sería `normpdf` por 0, es decir, 0. Para que eso no pase en silencio, Jaiden revisa cada línea y da un error si llamas a una función que no existe en Nerdamer ni en Jaiden ni definiste en la hoja. Si hay un nombre parecido, lo sugiere: con `simplfy(x)` te pregunta «¿Quisiste decir simplify?». Por ejemplo, no existe `solveSystem`: para sistemas usa `solveEquations`, como en [Álgebra](/guia/algebra#sistemas-de-ecuaciones).
 
-Tampoco existe `re(z)`: Nerdamer lo lee como la variable `re` multiplicada por `(3+4*i)`. Usa `realpart(z)` para la parte real e `imagpart(z)` para la imaginaria.
+La multiplicación implícita sigue funcionando cuando el nombre se lee como una variable:
+
+- una letra, con números o un subíndice opcionales: `a(b + c)`, `x(x + 1)`, `R1(2)`, `x_0(t)`;
+- una letra griega o una constante: `alpha(x + 1)`, `pi(2)`;
+- una variable que ya tiene valor en la hoja: con `base = 3`, `base(2)` da 6.
+
+Para multiplicar por un nombre más largo que no tiene valor, escribe el `*`: `masa*(v + 1)`.
+
+Algunos nombres habituales funcionan como alias de la función de Nerdamer: `re` → `realpart`, `im` → `imagpart`, `conj` → `conjugate`, `ln` → `log`, `log2(x)` → `log(x, 2)`, `sen` → `sin`, `deg2rad` → `radians` y `rad2deg` → `degrees`. Si defines una función o una variable con uno de esos nombres, manda la tuya.
 
 ## Sistemas e integrales con la sintaxis equivocada
 

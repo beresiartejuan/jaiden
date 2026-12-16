@@ -271,6 +271,10 @@ engine/
 ├── runner.ts        # Intérprete puro (createRunner(backend)): usa nerdamer, recibe Rust inyectado
 ├── errors.ts        # Traducción de errores (tabla) — puro
 ├── notes.ts         # Notas de resultados sin evaluar — puro
+├── calls.ts         # Funciones desconocidas (error en vez de producto implícito) y alias (re → realpart) — puro
+├── inequalities.ts  # Inecuaciones de una variable: puntos críticos y tabla de signos
+├── fallbacks.ts     # Complementos numéricos de defint, limit y sum (resultados marcados como aproximados)
+├── numeric.ts       # Raíces de polinomios, estimación de límites y de series — puro
 ├── parse.ts         # Utilidades de texto de la sintaxis de celdas — puro
 ├── completions.ts   # Lista de autocompletado (funciones, constantes, palabras clave)
 ├── protocol.ts      # Tipos de los mensajes hilo principal ↔ worker

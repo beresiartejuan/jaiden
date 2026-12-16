@@ -6,6 +6,26 @@ description: Qué cambió en cada versión de Jaiden, de la más reciente a la m
 
 Aquí tienes los cambios de cada versión de Jaiden, escritos desde el punto de vista de quien lo usa. La más reciente va primero. La lista completa de cambios técnicos está en el [historial del repositorio](https://github.com/beresiartejuan/jaiden/commits/main).
 
+## 0.9.1
+
+Jaiden cubre varios huecos de Nerdamer, su motor de cálculo. Cuando Nerdamer da un resultado correcto, nada cambia; los añadidos actúan cuando falla o no tiene la función, y todo valor numérico se marca con ≈.
+
+Añadido:
+
+- **Autovalores y autovectores**: `charpoly(M)`, `eigenvalues(M)` y `eigenvectors(M)`, exactos cuando se puede y aproximados si no. Ver [Matrices y complejos](/guia/matrices-y-complejos).
+- **Inecuaciones** de una variable: `solve(x^2 - 4 > 0, x)` da `x < -2 ∨ x > 2`. También funcionan sin `solve`, con fracciones, cadenas como `-1 < 2*x + 1 <= 5` y valores absolutos.
+- **Integrales definidas exactas**: `defint(sin(x)^2, x, 0, 2*pi)` da `pi`, y las integrales con extremos infinitos se calculan.
+- **Sumas infinitas** que Nerdamer no resuelve, como `sum(1/k^2, k, 1, Infinity)`, se estiman cuando convergen.
+- **Alias**: `re`, `im`, `conj`, `ln`, `log2`, `sen`, `deg2rad` y `rad2deg`.
+
+Corregido:
+
+- Escribir una función que no existe daba un resultado falso sin aviso (`re(3+4*i)` se convertía en una multiplicación). Ahora da un error con una sugerencia («¿Quisiste decir…?»).
+- `defint(1/x, x, -1, 1)` daba 0; ahora avisa de que la integral no converge.
+- Los límites se comprueban numéricamente: si el resultado no cuadra, ves la estimación con ≈ en lugar de un valor incorrecto.
+- `nintegrate` y los rangos de `plot` aceptan fracciones como `1/2`.
+- La hoja de bienvenida indica el menú correcto y los permisos reales del asistente.
+
 ## 0.9.0
 
 Añadido:

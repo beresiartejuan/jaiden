@@ -190,7 +190,9 @@ function outputBlock(items: OutputItem[], imageFor: (itemIndex: number) => strin
 function renderItem(item: OutputItem, image?: string): string {
   switch (item.kind) {
     case "result": {
-      const lines = [`$$ ${item.inputLatex} = ${item.latex} $$`];
+      // No inputLatex: the latex already carries its own relation (≈, ⟺), as on screen.
+      const eq = item.inputLatex ? `${item.inputLatex} = ${item.latex}` : item.latex;
+      const lines = [`$$ ${eq} $$`];
       if (item.decimal) lines.push(` ≈ ${item.decimal}`);
       if (item.note) lines.push("", `> ℹ️ ${item.note}`);
       return lines.join("\n");

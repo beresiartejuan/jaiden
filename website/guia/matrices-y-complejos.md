@@ -43,6 +43,26 @@ Resultado: $10$
 :::
 ::::
 
+## Autovalores y autovectores
+
+Para una matriz cuadrada, `charpoly` da el polinomio característico, `eigenvalues` los autovalores y `eigenvectors` una base del espacio propio de cada uno:
+
+```nerdamer
+charpoly(matrix([2, 1], [1, 2]), x)
+eigenvalues(matrix([2, 1], [1, 2]))
+eigenvectors(matrix([2, 1], [1, 2]))
+```
+
+- `charpoly(...)` → $x^2 - 4x + 3$
+- `eigenvalues(...)` → $\{1, 3\}$
+- `eigenvectors(...)` → $\lambda = 1$ con $(-1, 1)$ y $\lambda = 3$ con $(1, 1)$
+
+Un autovalor repetido se muestra con su multiplicidad, por ejemplo $2\ (\times 2)$. En `eigenvectors(matrix([2, 1], [0, 2]))` solo sale un vector: la matriz es defectuosa, con multiplicidad algebraica 2 y geométrica 1.
+
+Jaiden da resultados exactos cuando puede: enteros, fracciones, raíces, complejos como $i$ y matrices con símbolos (`matrix([a, b], [b, a])` da $a+b$ y $a-b$). Cuando el polinomio no tiene raíces legibles (por ejemplo, un cubo irreducible o una matriz 4×4 típica), calcula los valores numéricamente y lo avisa con una nota: son aproximados y no debes tratarlos como exactos. En una matriz con símbolos el resultado es genérico: se supone que expresiones como `b` no valen cero.
+
+Si la matriz no es cuadrada, o el argumento no es una matriz, verás un error que lo explica. Estas funciones deben ir en su propia línea, no dentro de otra expresión ni de una asignación.
+
 ## Multiplicar vectores
 
 Un vector es una lista entre corchetes, sin `matrix`:
@@ -82,6 +102,8 @@ imagpart(3 + 4*i)
 - `conjugate(3 + 4*i)` → $3-4 \cdot i$
 - `realpart(3 + 4*i)` → $3$, la parte real
 - `imagpart(3 + 4*i)` → $4$, la parte imaginaria
+
+También puedes escribir `re`, `im` y `conj`: Jaiden los traduce a `realpart`, `imagpart` y `conjugate`.
 
 Cuando una ecuación no tiene soluciones reales, `solve` devuelve las complejas:
 
